@@ -2,7 +2,10 @@
 
 Dieses Verzeichnis dokumentiert die technische Architektur des Projekts.
 
-Die konkreten Architekturentscheidungen werden im Verlauf der Projektplanung ergänzt.
+Die tragenden Architekturentscheidungen sind unter
+[`../decisions/`](../decisions/README.md) als ADR-001 bis ADR-010 festgehalten.
+Die Dateien in diesem Verzeichnis beschreiben die daraus folgende
+Implementierung und werden mit ihr angelegt.
 
 Die erste Ausbaustufe ist eine lokale iPhone-App. iPad, macOS und private
 iCloud-Synchronisation werden von Beginn an im Datenmodell und an den
