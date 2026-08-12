@@ -32,3 +32,6 @@ Package.resolved
 *.swp
 *.swo
 *~
+
+# Obsidian
+.obsidian
