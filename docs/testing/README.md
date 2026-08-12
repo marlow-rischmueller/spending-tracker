@@ -1,0 +1,166 @@
+# Teststrategie
+
+## Übersicht
+
+Die Teststrategie für die Ausgaben-Tracking-App umfasst mehrere Ebenen. In Paket P0 existiert nur die Infrastruktur. Tests für Fachlogik entstehen mit den ersten Implementierungen in P1.
+
+## Testebenen
+
+### Ebene 1: Unit-Tests der Fachlogik (Swift Testing im Paket)
+
+**Wo:** `Tests/AusgabenDomainTests/`  
+**Framework:** Swift Testing (`import Testing`)  
+**Abhängigkeit:** `AusgabenDomain`  
+**Plattform:** macOS, kein Simulator erforderlich  
+**Ausführung:** `swift test`  
+**Geschwindigkeit:** Sekunden bis wenige Sekunden pro Suite
+
+In dieser Ebene laufen Tests für:
+- Wertetypen nach ADR-006: `Geldbetrag` (ganzzahlige Cent), `Kalendertag` (lokales Datum ohne Uhrzeit)
+- Geschäftslogik: Filterung, Summation, Wiederholungsregeln
+- Grenzfälle: Monatsenden, Schaltjahre, Jahreswechsel, Betragsgrenzen
+
+**Determinismus:** Tests nutzen eine injizierte `Uhr` (ADR-006) statt `Date()`. Die Uhr wird in Tests auf feste Werte gesetzt (z.B. 2026-08-12), damit Schaltjahrtests und Monatsende-Szenarien reproduzierbar sind.
+
+### Ebene 2: Persistenz- und Integrationstests (Swift Testing im Paket, ab P3)
+
+**Wo:** Neues Target `AusgabenPersistenzTests` in `Tests/` (ab P3)  
+**Framework:** Swift Testing  
+**Abhängigkeiten:** `AusgabenPersistenz`, `AusgabenDomain`  
+**Plattform:** macOS, In-Memory-Container (ADR-003)  
+**Ausführung:** `swift test`
+
+Diese Ebene testet die SwiftData-Umsetzung der Repository-Protokolle aus `AusgabenDomain`:
+- Speichern und Abrufen von Entitäten
+- Abfragen und Filter
+- Transaktionsverhalten
+- Fehlerbehandlung
+
+### Ebene 3: UI-Tests (XCUITest im App-Projekt, ab P2)
+
+**Wo:** Neues Target `AusgabenUITests` im Xcode-Projekt `Ausgaben.xcodeproj` (ab P2)  
+**Framework:** XCUITest  
+**Plattform:** iOS-26-Simulator  
+**Ausführung:** Manuell zur Abnahme, nicht täglich in der Schleife  
+**Geschwindigkeit:** 30 Sekunden bis mehrere Minuten pro Test
+
+Diese Ebene testet End-to-End-Workflows:
+- Ausgabe erfassen → speichern → in der Liste sehen
+- Navigation zwischen Tabs und Modals
+- Formularvalidierung und Fehlermeldungen
+- Zustandswechsel
+
+Diese Tests laufen gegen die echte UI und benötigen daher den Simulator.
+
+### Ebene 4: Abnahmetests (P11, manuell auf echtem Gerät)
+
+**Plattform:** iPhone mit iOS 26  
+**Umfang:** Realistische Szenarien über mehrere Tage oder Wochen
+**Fokus:** Stabilität, Datenintegrität, Bedienbarkeit
+
+## Swift Testing nutzen
+
+Das Testing-Framework in `AusgabenDomainTests` ist **Swift Testing** (seit Swift 6.0), nicht XCTest.
+
+### Syntax
+
+Der Import erfolgt regulär (`import AusgabenDomain`), da Tests die öffentliche Schnittstelle prüfen. `@testable import` kommt nur dort zum Einsatz, wo interne, nicht-öffentliche Details geprüft werden müssen.
+
+```swift
+import AusgabenDomain
+import Testing
+
+@Suite("Name der Testsuite")
+struct MeineTests {
+    @Test("Beschreibung des Tests")
+    func testEtwas() {
+        // Arrange
+        let eingabe = ...
+
+        // Act
+        let ergebnis = ...
+
+        // Assert
+        #expect(ergebnis == erwartet, "Deutsche Beschreibung bei Fehler")
+    }
+}
+```
+
+### Wichtig: Force-Unwrap vermeiden
+
+In der `.swift-format`-Konfiguration sind `NeverForceUnwrap` und `NeverUseForceTry` aktiviert (true). Das bedeutet:
+
+- `let x = optional!` ist nicht erlaubt.
+- `try! function()` ist nicht erlaubt.
+
+**In Tests:** `try #require(...)` aus Swift Testing dient als Ersatz. `#require` liefert den entpackten Wert direkt zurück; die Testfunktion muss dafür `throws` deklariert sein.
+
+```swift
+// Falsch:
+let optional: Int? = maybeValue()
+let unwrapped = optional!  // Fehler: Force-Unwrap verboten
+
+// Richtig:
+@Test("Beschreibung des Tests")
+func testEtwas() throws {
+    let optional: Int? = maybeValue()
+    let wert = try #require(optional)  // wert ist Int, nicht Int?
+    // ...
+}
+```
+
+Dies erzwingt eine Fehlerbehandlung anstelle versteckter Assertions.
+
+## Reproduzierbarkeit und Determinismus
+
+Anforderung (ADR-006): Tests dürfen nicht von der aktuellen Uhrzeit, dem Wochentag oder der Timezone abhängen.
+
+**Falsch:**
+```swift
+func nextMonth() -> Kalendertag {
+    let today = Date()  // ❌ Hängt vom Ausführungstag ab
+    // ...
+}
+```
+
+**Richtig:**
+```swift
+protocol Uhr {
+    func heute() -> Kalendertag
+}
+
+func nextMonth(uhr: Uhr) -> Kalendertag {
+    let today = uhr.heute()  // ✓ Testbar mit festen Werten
+    // ...
+}
+
+// Im Test:
+struct TestUhr: Uhr {
+    func heute() -> Kalendertag {
+        Kalendertag(2026, 8, 12)  // Festes Referenzdatum
+    }
+}
+```
+
+**Zu testende Grenzfälle:**
+- Schaltjahre: 2024 (Schaltjahr), 2026 (normales Jahr)
+- Monatsende mit Anker > 28: 31. März, dann April (hat nur 30 Tage)
+- Jahresende: Dezember → Januar
+
+## Bekannte Einschränkungen in P0
+
+- **Keine Persistenzschicht:** Persistenz- und Integrationstests entstehen in P3 mit `AusgabenPersistenz`.
+- **Keine Simulator-Runtime:** UI-Tests laufen erst ab P2 im App-Projekt.
+- **Noch keine Fachlogik:** Der erste echte Test belegt nur, dass das Modul importierbar ist (Infrastrukturnachweis).
+
+## Prüfkette stellt sicher
+
+Die lokale Prüfkette `scripts/pruefen.sh` erzwingt:
+
+1. **Formatierung:** Code nach Vorgabe formatiert (Einrückung 4, Zeilenlänge 120).
+2. **Kompilation:** Fehlerfreier Build im Swift-6-Modus.
+3. **Tests:** Alle Tests bestehen.
+4. **Architektur:** Keine `Date()` oder `Calendar.current` in `Sources/` (nur injizierte `Uhr`).
+5. **Warnungen:** Werden als Fehler behandelt (Swift-Compiler-Flag `-warnings-as-errors`).
+
+Jede Verletzung stoppt die Prüfkette mit Exit-Code 1 und deutscher Fehlermeldung.
