@@ -15,12 +15,12 @@ Dieses Dokument hält jede dieser Stellen fest — Befund, Wirkung, Entscheidung
 |---|---|---|---|
 | K1 | Idempotenzschlüssel an die Serie binden, nicht an die Regelversion | F-12, F-14, Kap. 5 | ADR-005 |
 | K2 | „Nur ab heute erzeugen" braucht eine persistierte Untergrenze | F-16 | ADR-005 |
-| K3 | Terminanker gehört zur Serie, nicht zur Version | F-11, F-14 | ADR-005 |
+| K3 | Zeitplan ändert sich nur bei ausdrücklicher Änderung; erste Fälligkeit nach Stichtag definiert | F-11, F-14 | ADR-005 |
 | K4 | Pause und Kündigung getrennt von der Inhaltsversionierung | F-15 | ADR-005 |
 | K5 | Papierkorb und Grabstein sind zwei verschiedene Konzepte | F-10, Kap. 8 | ADR-009 |
 | K5a | Wiederherstellung gegen Grabstein in beiden Richtungen regeln | F-10, UC-08 | ADR-009 |
 | K6 | Merge-Semantik des Imports festlegen | F-21, UC-10 | ADR-009 |
-| K6a | Tie-Breaker braucht `geraeteID`; Entitäts-UUID taugt nicht | Kap. 8 | ADR-009 |
+| K6a | Logischer Zähler je Installation; Gleichstand ist ein sichtbarer Konflikt | Kap. 8 | ADR-009 |
 | K7 | Sicherungsindex außerhalb des gesicherten Datenbestands | F-21, F-22 | ADR-007 |
 | K8 | CloudKit-Auflagen ab Schemaversion 1 einhalten | Kap. 8, „Erweiterbarkeit" | ADR-004 |
 | K9 | Erzeugung ist ein Vorgang, kein Nebeneffekt des Lesens | Kap. 5 | ADR-005 |
@@ -48,13 +48,20 @@ Dieses Dokument hält jede dieser Stellen fest — Befund, Wirkung, Entscheidung
 
 **Entscheidung.** Feld `erzeugungAb` an der Serie als harte Untergrenze. Termine davor werden nie erzeugt und in der Regelansicht als „nicht nacherzeugt" ausgewiesen. Die Alternative, jeden übergangenen Termin als `uebersprungen` zu materialisieren, wurde verworfen: bei täglichen Regeln mit Jahren Rückstand entstünden tausende Datensätze, und die Historie würde eine Entscheidung suggerieren, die nie getroffen wurde.
 
-### K3 — Terminanker gegen Regelversionen
+### K3 — Zeitplan gegen Regelversionen
 
-**Befund.** `RecurringRuleVersion` enthält laut Kapitel 5 einen Terminanker. Leitet eine neue Version ihn aus ihrem Wirksamkeitsdatum ab, verschiebt eine reine Betragsänderung zum 15. eines Monats alle künftigen Fälligkeiten vom Monatsersten auf den Fünfzehnten.
+**Befund.** `RecurringRuleVersion` enthält laut Kapitel 5 einen Terminanker. Zwei Fragen blieben offen: Was geschieht mit dem Anker bei einer reinen Inhaltsänderung, und wie wird der Zeitplan bestimmt, wenn Intervall oder Anker ab einem Stichtag bewusst geändert werden?
 
-**Wirkung.** Stillschweigende Datumsverschiebung, die erst Monate später auffällt.
+**Wirkung.** Leitet eine neue Version ihren Anker aus dem eigenen Wirksamkeitsdatum ab, verschiebt eine reine Betragsänderung zum 15. eines Monats alle künftigen Fälligkeiten vom Monatsersten auf den Fünfzehnten — eine stillschweigende Datumsverschiebung, die erst Monate später auffällt. Umgekehrt wäre ohne festgelegte Berechnungsregel die erste Fälligkeit nach einem gewollten Zeitplanwechsel implementierungsabhängig.
 
-**Entscheidung.** Der Anker gehört zur **Serie** und bleibt stabil. Eine Version ändert ihn nur, wenn Intervall oder Anker ausdrücklich geändert werden; „wirksam ab" steuert ausschließlich die inhaltliche Bewertung.
+**Entscheidung.**
+
+- Eine Version, die nur Inhalt ändert (Betrag, Vorlagenfelder), **übernimmt den Zeitplan der Vorgängerversion unverändert**. Die Fälligkeitsdaten bleiben identisch; `wirksamAb` steuert dann ausschließlich die inhaltliche Bewertung.
+- Wird Intervall oder Anker **ausdrücklich** ab einem Stichtag geändert, beschreibt die neue Version den ab diesem Stichtag geltenden Zeitplan vollständig und aus sich heraus.
+- **Erste Fälligkeit nach einem Zeitplanwechsel:** der früheste Termin des neuen Zeitplans, der auf oder nach dem Stichtag liegt, berechnet allein aus Intervall und Anker der neuen Version. Es wird keine Kadenz fortgesetzt und keine Restlaufzeit verrechnet. Der Anker wird standardmäßig aus dem Stichtag abgeleitet — dann ist der Stichtag selbst die erste Fälligkeit —, kann aber abweichend gesetzt werden; die Oberfläche zeigt die Folge vor dem Bestätigen.
+- **Vergangenheit bleibt unverändert:** Die Vorgängerversion endet am Tag vor dem Stichtag, ohne Überlappung und ohne Lücke. Bereits materialisierte Vorkommnisse werden nie neu bewertet. Ein rückwirkender Stichtag ist zulässig, wirkt aber ausschließlich auf noch nicht erzeugte Termine; eine gesetzte Erzeugungsuntergrenze (K2) bleibt maßgeblich.
+
+Die zugehörigen Pflicht-Testfälle sind in ADR-005, Abschnitt 6 aufgeführt.
 
 ### K4 — Pause und Kündigung gegen die Versionierung
 
@@ -78,7 +85,7 @@ Dieses Dokument hält jede dieser Stellen fest — Befund, Wirkung, Entscheidung
 
 **Wirkung.** Ohne Regel entscheidet die Verarbeitungsreihenfolge darüber, ob die Wiederherstellung Bestand hat.
 
-**Entscheidung.** Eine Wiederherstellung schreibt eine höhere Revision und überstimmt damit einen vorhandenen Grabstein, der anschließend entfernt wird. Ein später eintreffender älterer Grabstein darf die Wiederherstellung nicht erneut löschen. Beide Richtungen sind Pflichttestfälle.
+**Entscheidung.** Eine Wiederherstellung ist eine lokale fachliche Änderung und erhält damit eine höhere Revision (K6a). Sie überstimmt einen vorhandenen Grabstein mit niedrigerer Revision, der anschließend entfernt wird; ein später eintreffender älterer Grabstein darf die Wiederherstellung nicht erneut löschen. Treffen Wiederherstellung und Grabstein mit gleicher Revision aus unterschiedlichen Installationen aufeinander, ist das ein Konflikt und wird vorgelegt. Alle drei Fälle sind Pflichttestfälle.
 
 ### K6 — Merge-Semantik des Imports
 
@@ -88,13 +95,23 @@ Dieses Dokument hält jede dieser Stellen fest — Befund, Wirkung, Entscheidung
 
 **Entscheidung.** Die UUID ist die einzige Identität; kein Abgleich über Inhalte. Bei gleicher UUID gewinnt eine Fassung vollständig — kein feldweises Mischen, weil sonst eine Ausgabe entstehen kann, die es nie gegeben hat. Unbekannte Formatversion führt zur vollständigen Ablehnung, niemals zum Teilimport.
 
-### K6a — Der Tie-Breaker
+### K6a — Ordnungskriterium und Gleichstand
 
-**Befund.** Als Ordnungskriterium war zunächst ein Änderungszeitpunkt vorgesehen. Zeitstempel allein sind bei abweichenden Geräteuhren unzuverlässig; eine rein lokale Revisionsnummer ist nicht global eindeutig; und die Entitäts-UUID taugt nicht als letzter Schiedsrichter, weil sie bei beiden Kandidaten desselben Konflikts zwangsläufig identisch ist.
+**Befund.** Als Ordnungskriterium war zunächst ein Änderungszeitpunkt vorgesehen. Zeitstempel sind bei abweichenden Geräteuhren unzuverlässig; eine rein entitätslokale Revisionsnummer ist nicht global eindeutig, weil zwei Geräte unabhängig dieselbe Zahl vergeben; und die Entitäts-UUID taugt nicht als Schiedsrichter, weil sie bei beiden Kandidaten desselben Konflikts zwangsläufig identisch ist.
 
-**Wirkung.** Ein nicht auflösbarer Gleichstand führt dazu, dass zwei Geräte unterschiedlich entscheiden und sich dauerhaft gegenseitig überschreiben.
+**Wirkung.** Ohne verlässliche Ordnung entscheiden zwei Geräte unterschiedlich und überschreiben sich dauerhaft gegenseitig.
 
-**Entscheidung.** Jede Installation erzeugt eine stabile `geraeteID`, die kein Import überschreibt. Die Änderungskennung besteht aus `(revision, geaendertAm, geraeteID)`; verglichen wird in dieser Reihenfolge, mit der größeren `geraeteID` als rein deterministischem Schiedsrichter. Beim Übernehmen einer fremden Fassung gilt `revision = max(lokal, fremd) + 1`, damit eine Installation mit niedrigem Zählerstand nicht dauerhaft verliert. Entscheidend ist nicht, welche Fassung gewinnt, sondern dass alle Geräte dieselbe wählen.
+**Entscheidung.**
+
+- Jede Installation hält eine stabile `geraeteID` **und** einen persistenten, installationsweiten logischen Zähler (Lamport-Uhr). Beide gehören zum Installationszustand, liegen außerhalb des exportierten Bestands und werden von keinem Import überschrieben.
+- Die Änderungskennung einer Entität besteht aus `(revision, geraeteID)`. Der Zeitstempel `geaendertAm` bleibt erhalten, dient aber ausschließlich Anzeige und Diagnose und geht in keine Vorrangentscheidung ein.
+- **Nur eine lokale fachliche Änderung** — Anlegen, Bearbeiten, Wiederherstellen, endgültiges Löschen — vergibt eine neue Kennung: `revision = max(lokalerZaehler, revision der Entität) + 1` mit der eigenen `geraeteID`; der Zähler wird auf diesen Wert gesetzt.
+- **Beim Empfang** wird ausschließlich der Zähler angehoben: `lokalerZaehler = max(lokalerZaehler, empfangene revision)`. Eine übernommene Fassung behält ihre Änderungskennung unverändert; es entsteht keine neue Revision, und die `geraeteID` wird nicht umgeschrieben.
+- **Gleichstand ist kein Sonderfall der Sortierung, sondern ein Konflikt:** Gleiche Revision bei unterschiedlicher `geraeteID` bedeutet eine echte parallele Änderung. Beide Fassungen bleiben erhalten und werden zur Entscheidung vorgelegt; keine wird allein aufgrund der `geraeteID` still verworfen.
+
+**Warum die zunächst vorgesehene Regel falsch war.** Hätte das Übernehmen einer fremden Fassung eine neue Revision mit eigener `geraeteID` erzeugt, entstünde bei jedem gegenseitigen Import eine neue Fassung: Gerät A übernimmt von B und schreibt eine höhere Revision, B übernimmt das und schreibt wieder eine höhere. Der Abgleich erreichte nie einen stabilen Zustand, obwohl fachlich niemand etwas geändert hat, und die Änderungskennung behauptete fälschlich, die übernehmende Installation habe die Änderung vorgenommen. Der installationsweite Zähler trennt beides: Die Installation merkt sich, was sie gesehen hat, ohne die fremde Änderung zu verfälschen.
+
+Ein stiller Schiedsrichter über die größere `geraeteID` wurde ebenfalls verworfen: Er würde genau in dem einzigen Fall, in dem zwei gleichberechtigte Wahrheiten existieren, willkürlich eine davon verwerfen — ohne dass die Person je erführe, dass sie etwas verloren hat. Die Anforderung „Konflikte transparent behandeln, statt Daten still zu verlieren" ist genau hier zu erfüllen.
 
 ### K7 — Sicherungsindex im gesicherten Bestand
 

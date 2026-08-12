@@ -36,7 +36,9 @@ Sicherung, Export und Wiederherstellung sind deshalb im MVP keine Komfortfunktio
 
 **4.5 Externer Zielordner.** Zusätzlich zu den lokalen Ständen wählt die Person einmalig einen Zielordner in der Dateien-App (etwa im privaten iCloud Drive). Der Zugriff wird über ein sicherheitsbezogenes Lesezeichen dauerhaft gespeichert. Liegt der letzte externe Export mehr als 14 Tage zurück, weist die App ruhig und nicht blockierend darauf hin. Der Export in diesen Ordner geschieht auf Auslösung, nicht automatisch bei jeder Sicherung.
 
-**4.6 Modus des Imports.** „Vollständig wiederherstellen" ersetzt den Bestand; „Zusammenführen" wendet die Regeln aus ADR-009 an. Beide Modi zeigen vorher eine Wirkungsübersicht (Anzahl neu, geändert, gelöscht, unverändert) und laufen als ein einziger Speichervorgang: Bei einem Fehler bleibt der vorherige Zustand vollständig erhalten.
+**4.6 Modus des Imports.** „Vollständig wiederherstellen" ersetzt den Bestand; „Zusammenführen" wendet die Regeln aus ADR-009 an. Beide Modi zeigen vorher eine Wirkungsübersicht (Anzahl neu, geändert, gelöscht, unverändert sowie **Konflikte**) und laufen als ein einziger Speichervorgang: Bei einem Fehler bleibt der vorherige Zustand vollständig erhalten. Konflikte werden vor dem Schreiben zur Entscheidung vorgelegt (ADR-009, 4.6); ohne Entscheidung wird nichts überschrieben.
+
+Beide Modi heben zudem den logischen Zähler der Installation an (ADR-009, 4.4). Die `geraeteID` der Installation wird dabei nicht verändert, auch wenn die Datei die `geraeteID` eines anderen Geräts im Kopf führt.
 
 ## 5. Begründung
 
