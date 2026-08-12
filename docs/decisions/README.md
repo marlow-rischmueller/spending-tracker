@@ -18,4 +18,11 @@ Beispiel:
 
 `ADR-001-platform-strategy.md`
 
+Die erste ADR-Reihe soll insbesondere Plattformstrategie, SwiftUI,
+lokale Persistenz und Migration, Modellierung wiederkehrender Ausgaben,
+Geld- und Datumsmodell, Sicherung/Wiederherstellung sowie die spätere
+CloudKit-Strategie nachvollziehbar festhalten. ADRs werden erstellt, sobald
+eine Entscheidung konkret geprüft und getroffen wurde; leere Vorlagen sind
+nicht Teil der Projektdokumentation.
+
 Die Dokumentation soll verhindern, dass wichtige Entscheidungen später ohne Kenntnis ihrer ursprünglichen Gründe erneut getroffen oder unbeabsichtigt rückgängig gemacht werden.

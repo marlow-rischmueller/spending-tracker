@@ -4,6 +4,12 @@ Dieses Verzeichnis dokumentiert die technische Architektur des Projekts.
 
 Die konkreten Architekturentscheidungen werden im Verlauf der Projektplanung ergänzt.
 
+Die erste Ausbaustufe ist eine lokale iPhone-App. iPad, macOS und private
+iCloud-Synchronisation werden von Beginn an im Datenmodell und an den
+Architekturgrenzen berücksichtigt, aber erst später umgesetzt. Ein eigenes
+Backend, eine Website als Funktionsvoraussetzung, externe Dienste und
+KI-Komponenten sind im aktuellen Produktumfang bewusst nicht vorgesehen.
+
 ## Grundsätze
 
 - Die Architektur soll modular und wartbar sein.
@@ -18,9 +24,8 @@ Die konkreten Architekturentscheidungen werden im Verlauf der Projektplanung erg
 - App-Architektur
 - Datenmodell
 - Persistenz
-- Synchronisation
-- Backend
-- externe Services
-- KI-Komponenten
+- Datenmigration und Sicherung/Wiederherstellung
+- Synchronisation (erst bei späterer CloudKit-Einführung)
+- Plattformintegration für iPad und macOS (später)
 - Datenschutz
 - Deployment
