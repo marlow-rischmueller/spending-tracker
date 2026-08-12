@@ -95,6 +95,8 @@ Die zugehörigen Pflicht-Testfälle sind in ADR-005, Abschnitt 6 aufgeführt.
 
 **Entscheidung.** Die UUID ist die einzige Identität; kein Abgleich über Inhalte. Bei gleicher UUID gewinnt eine Fassung vollständig — kein feldweises Mischen, weil sonst eine Ausgabe entstehen kann, die es nie gegeben hat. Unbekannte Formatversion führt zur vollständigen Ablehnung, niemals zum Teilimport.
 
+**Nur der Modus „zusammenführen" ist ein Abgleich.** „Vollständig wiederherstellen" ersetzt nach zwingender vorheriger Sicherung den gesamten Nutzerbestand bewusst; er vergleicht keine Fassungen, erzeugt keine Konflikte und wendet diese Regeln nicht an. Seine Wirkungsübersicht erklärt stattdessen Umfang und Wirkung der Ersetzung. Der installationslokale Zustand (`geraeteID`, `lokalerZaehler`) bleibt in beiden Modi erhalten; der Zähler wird auch nach einer vollständigen Wiederherstellung mindestens auf die höchste importierte Revision angehoben (ADR-007, 4.6 und 4.7).
+
 ### K6a — Ordnungskriterium und Gleichstand
 
 **Befund.** Als Ordnungskriterium war zunächst ein Änderungszeitpunkt vorgesehen. Zeitstempel sind bei abweichenden Geräteuhren unzuverlässig; eine rein entitätslokale Revisionsnummer ist nicht global eindeutig, weil zwei Geräte unabhängig dieselbe Zahl vergeben; und die Entitäts-UUID taugt nicht als Schiedsrichter, weil sie bei beiden Kandidaten desselben Konflikts zwangsläufig identisch ist.

@@ -65,7 +65,7 @@ lokalerZaehler = max(lokalerZaehler, empfangene revision)
 
 Wird eine fremde Fassung übernommen, **behält sie ihre Änderungskennung unverändert**. Es entsteht keine neue Revision, und die `geraeteID` des Ursprungsgeräts bleibt stehen. Das Übernehmen ist keine fachliche Änderung, sondern das Nachvollziehen einer fremden Änderung.
 
-Das gilt auch für den Modus „vollständig wiederherstellen": Nach jedem Import muss `lokalerZaehler` mindestens der höchsten im Bestand vorkommenden Revision entsprechen.
+Die Vergleichsregeln dieser ADR gelten ausschließlich für den Modus „zusammenführen" und später für die Synchronisation. Der Modus „vollständig wiederherstellen" ersetzt den Bestand bewusst und vergleicht keine Fassungen (ADR-007, 4.6) — die Zählerregel gilt aber auch dort: Nach **jedem** Import muss `lokalerZaehler` mindestens der höchsten im Bestand vorkommenden Revision entsprechen.
 
 ### 4.5 Vergleichsregel
 

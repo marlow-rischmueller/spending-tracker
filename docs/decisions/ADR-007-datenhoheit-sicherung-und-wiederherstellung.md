@@ -36,9 +36,13 @@ Sicherung, Export und Wiederherstellung sind deshalb im MVP keine Komfortfunktio
 
 **4.5 Externer Zielordner.** Zusätzlich zu den lokalen Ständen wählt die Person einmalig einen Zielordner in der Dateien-App (etwa im privaten iCloud Drive). Der Zugriff wird über ein sicherheitsbezogenes Lesezeichen dauerhaft gespeichert. Liegt der letzte externe Export mehr als 14 Tage zurück, weist die App ruhig und nicht blockierend darauf hin. Der Export in diesen Ordner geschieht auf Auslösung, nicht automatisch bei jeder Sicherung.
 
-**4.6 Modus des Imports.** „Vollständig wiederherstellen" ersetzt den Bestand; „Zusammenführen" wendet die Regeln aus ADR-009 an. Beide Modi zeigen vorher eine Wirkungsübersicht (Anzahl neu, geändert, gelöscht, unverändert sowie **Konflikte**) und laufen als ein einziger Speichervorgang: Bei einem Fehler bleibt der vorherige Zustand vollständig erhalten. Konflikte werden vor dem Schreiben zur Entscheidung vorgelegt (ADR-009, 4.6); ohne Entscheidung wird nichts überschrieben.
+**4.6 Die beiden Modi des Imports.** Sie sind fachlich verschiedene Vorgänge und werden nicht gemeinsam behandelt. Gemeinsam ist ihnen nur dreierlei: Vorher wird zwingend eine Sicherung erzeugt (4.4), vorher wird die Wirkung angezeigt, und geschrieben wird in genau einem Speichervorgang — bei einem Fehler bleibt der vorherige Zustand vollständig erhalten.
 
-Beide Modi heben zudem den logischen Zähler der Installation an (ADR-009, 4.4). Die `geraeteID` der Installation wird dabei nicht verändert, auch wenn die Datei die `geraeteID` eines anderen Geräts im Kopf führt.
+**„Vollständig wiederherstellen" ist kein Zusammenführen.** Der Modus ersetzt den gesamten Nutzerbestand bewusst durch den Inhalt der Datei. Es findet kein Abgleich mit dem bisherigen lokalen Bestand statt, und es entstehen deshalb **keine inhaltlichen Konflikte**; die Regeln aus ADR-009 kommen nicht zur Anwendung. Die Wirkungsübersicht erklärt stattdessen den Ersetzungsvorgang: wie viele Datensätze der bisherige Bestand umfasst, wie viele die Datei enthält, aus welchem Zeitpunkt sie stammt und dass der bisherige Bestand vollständig entfällt. Der Rückweg ist die unmittelbar zuvor erzeugte, angeheftete Sicherung (4.4).
+
+**„Zusammenführen" wendet ADR-009 an.** Nur dieser Modus vergleicht Fassungen, kann Konflikte erzeugen und benötigt Entscheidungen zwischen lokaler und eingehender Fassung. Seine Wirkungsübersicht weist neu, geändert, gelöscht, unverändert und **Konflikte** getrennt aus. Konflikte werden vor dem Schreiben zur Entscheidung vorgelegt (ADR-009, 4.6); ohne Entscheidung wird nichts überschrieben.
+
+**4.7 Installationszustand beim Import.** `geraeteID` und `lokalerZaehler` gehören zur Installation, nicht zum Nutzerinhalt (ADR-009, 4.2). Sie bleiben in **beiden** Modi erhalten: Die `geraeteID` wird nie übernommen, auch wenn die Datei die `geraeteID` eines anderen Geräts im Kopf führt. Der `lokalerZaehler` wird in beiden Modi mindestens auf die höchste importierte Revision angehoben — nach einer vollständigen Wiederherstellung ebenso wie nach einem Zusammenführen —, damit spätere lokale Änderungen verlässlich über allem liegen, was der Bestand mitbringt.
 
 ## 5. Begründung
 
@@ -50,6 +54,10 @@ Beide Modi heben zudem den logischen Zähler der Installation an (ADR-009, 4.4).
 
 **Zu 4.2:** Ein toleranter Import ist bei Finanzdaten die schlechtere Wahl. Ein teilweise übernommener Bestand ist schwerer zu erkennen und zu reparieren als eine klare Ablehnung.
 
+**Zu 4.6 — warum die beiden Modi getrennt beschrieben sind.** „Vollständig wiederherstellen" und „Zusammenführen" beantworten verschiedene Fragen. Die Wiederherstellung ist die Antwort auf „Ich will den Stand von damals zurück" — hier ist das Ersetzen des bisherigen Bestands die ausdrücklich gewünschte Wirkung und kein Konflikt, den es aufzulösen gälte. Würde die Wiederherstellung Fassungen vergleichen und Entscheidungen verlangen, wäre sie im Ernstfall unbenutzbar und ihre Wirkung nicht mehr vorhersagbar. Die Absicherung liegt an anderer Stelle: in der zwingenden, angehefteten Sicherung unmittelbar davor und in einer Wirkungsübersicht, die den Umfang des Ersetzens klar benennt, statt ihn als Zusammenführung zu tarnen.
+
+**Zu 4.7:** Der Installationszustand ist kein Nutzerinhalt. Würde er aus der Datei übernommen, hätten nach einer Wiederherstellung zwei Installationen dieselbe `geraeteID` — womit parallele Änderungen nicht mehr unterscheidbar wären (ADR-009, 4.5). Bliebe umgekehrt der Zähler nach einer Wiederherstellung stehen, erhielten spätere lokale Änderungen Revisionen unterhalb der wiederhergestellten Fassungen und würden bei einem späteren Abgleich verlieren.
+
 JSON wurde CSV vorgezogen, weil verschachtelte Strukturen — Regelversionen, Vorkommnisse, Ausnahmen — in CSV nur verlustbehaftet abbildbar sind. CSV bleibt als spätere Auswertungshilfe vorgesehen, nicht als Sicherungsformat.
 
 ## 6. Konsequenzen
@@ -57,6 +65,7 @@ JSON wurde CSV vorgezogen, weil verschachtelte Strukturen — Regelversionen, Vo
 - Der Export enthält vollständige Finanzdaten im Klartext. Beim Export weist die App ausdrücklich darauf hin und empfiehlt eine sichere Ablage. Eine Passwortverschlüsselung ist eine spätere Option (ADR-008).
 - Die Sicherungsverwaltung erhält eine eigene Schnittstelle im Fachdomänen-Paket und arbeitet dateibasiert, damit sie unabhängig von SwiftData testbar ist.
 - Pflichttestfälle: Rundlauf Export/Import, zweimaliger Import derselben Datei, unbekannte und fehlerhafte Formatversion, unvollständige Datei, Abbruch während des Imports, Aufbewahrungsgrenzen an beiden Rändern, angeheftete Sicherung bleibt erhalten, Wiederherstellung mit vorhandenen Papierkorbobjekten und Grabsteinen.
+- Pflichttestfälle zur Modus-Trennung: Eine vollständige Wiederherstellung erzeugt **keine** Konfliktvorlage, auch wenn der lokale Bestand abweichende Fassungen derselben UUIDs enthält; sie hinterlässt exakt den Inhalt der Datei. Die `geraeteID` der Installation ist nach beiden Modi unverändert. Der `lokalerZaehler` liegt nach beiden Modi mindestens auf der höchsten importierten Revision, und eine unmittelbar danach vorgenommene lokale Änderung gewinnt gegen jede importierte Fassung.
 - Der vollständige JSON-Pfad ist zugleich der Ausweichweg für einen möglichen Persistenzwechsel (ADR-003).
 
 ## 7. Spätere Änderungsmöglichkeiten
