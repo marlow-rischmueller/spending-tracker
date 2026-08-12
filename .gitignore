@@ -27,6 +27,7 @@ Package.resolved
 # Claude Code local/session files
 .claude/*.local.*
 .claude/settings.local.json
+.claude/.obsidian
 
 # OS/editor temporary files
 *.swp
