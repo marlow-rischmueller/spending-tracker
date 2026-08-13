@@ -48,30 +48,50 @@ fi
 echo -e "${GREEN}✓ Tests erfolgreich${NC}"
 echo ""
 
-# 4. Architekturprüfung: Keine direkten Zugriffe auf Date() oder Calendar.current in Sources/
+# 4. Architekturprüfung: Keine direkten Zugriffe auf Date(), Date.now oder Calendar.current in
+#    Sources/, mit genau einer dokumentierten Ausnahme für die Systemuhr (SystemUhr.heute() in
+#    Uhr.swift, markiert mit dem Marker-Kommentar unten).
 echo "Schritt 4: Architekturprüfung..."
 
-# Sammle potenzielle Violations und filtere Kommentare aus
+MARKER="ARCHITEKTUR-AUSNAHME-SYSTEMUHR"
+
+# Sammle potenzielle Violations und filtere Kommentare sowie die eine erlaubte Ausnahme aus.
 # Grep gibt aus: Datei:Zeile:Inhalt
-# Wir wollen nur Zeilen, die NICHT nur Kommentare sind (// oder ///)
+# Wir wollen nur Zeilen, die NICHT nur Kommentare sind (// oder /*) und NICHT den Marker tragen.
 VIOLATIONS=$(find Sources -name "*.swift" 2>/dev/null | while read file; do
-    grep -n -E '(^|[^A-Za-z0-9_.])Date\(\)|Calendar\.current' "$file" 2>/dev/null | while read line; do
+    grep -n -E '(^|[^A-Za-z0-9_.])Date\(\)|Date\.now|Calendar\.current' "$file" 2>/dev/null | while read line; do
         zeile_nr=$(echo "$line" | cut -d: -f1)
         zeile_text=$(sed -n "${zeile_nr}p" "$file")
 
-        # Prüfe, ob die echte Zeile nur ein Kommentar ist (beginnt mit // oder ///)
+        # Prüfe, ob die echte Zeile nur ein Kommentar ist (beginnt mit // oder /*)
         if [[ ! "$zeile_text" =~ ^[[:space:]]*(//|/\*) ]]; then
-            # Das ist echter Code, keine Dokumentation
-            echo "$file:$line"
+            # Prüfe, ob dieselbe Zeile die eine dokumentierte Ausnahme trägt
+            if [[ "$zeile_text" != *"$MARKER"* ]]; then
+                # Das ist echter, nicht ausgenommener Code
+                echo "$file:$line"
+            fi
         fi
     done
 done)
 
 if [ -n "$VIOLATIONS" ]; then
-    echo -e "${RED}✗ Architekturverletzung: Direkter Zugriff auf Date() oder Calendar.current in Sources/ gefunden${NC}"
+    echo -e "${RED}✗ Architekturverletzung: Direkter Zugriff auf Date(), Date.now oder Calendar.current in Sources/ gefunden${NC}"
     echo "  Grund: ADR-006 verlangt eine injizierte Uhr für reproduzierbare Tests"
     echo ""
     echo "$VIOLATIONS" | sed 's/^/    /'
+    exit 1
+fi
+
+# Der Marker darf weder kopiert werden (um einen weiteren, tatsächlich unerwünschten
+# Date.now-Zugriff zu verstecken) noch verschwinden, während SystemUhr.heute() Date.now weiter
+# benutzt. Deshalb: Der Marker muss in Sources/ exakt einmal vorkommen, unabhängig davon, ob oben
+# überhaupt Violations gefunden wurden.
+MARKER_ANZAHL=$(grep -rho "$MARKER" Sources --include="*.swift" 2>/dev/null | wc -l | tr -d ' ')
+if [ "$MARKER_ANZAHL" -ne 1 ]; then
+    echo -e "${RED}✗ Architekturverletzung: Der Marker '$MARKER' kommt ${MARKER_ANZAHL}-mal statt genau einmal in Sources/ vor${NC}"
+    echo "  Grund: Es darf genau eine dokumentierte Ausnahme für die Systemuhr geben – weder eine"
+    echo "  kopierte Ausnahme für weitere Date.now-Zugriffe noch eine entfernte Markierung bei"
+    echo "  fortbestehendem Zugriff"
     exit 1
 fi
 

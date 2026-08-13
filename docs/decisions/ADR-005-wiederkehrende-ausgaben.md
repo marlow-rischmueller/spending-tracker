@@ -39,6 +39,17 @@ Es bleibt bei Serie, Version und Vorkommnis, mit fünf verbindlichen Präzisieru
 - Eine Version, die nur Inhalt ändert (Betrag, Kategorie, Unterkategorie, Händler, Zahlungsquelle, Notiz), **übernimmt den Zeitplan der Vorgängerversion unverändert**. Die Fälligkeitsdaten bleiben dieselben. `wirksamAb` steuert in diesem Fall ausschließlich, welche Version einen Termin inhaltlich bewertet.
 - Wird Intervall oder Anker **ausdrücklich** ab einem Stichtag geändert, beschreibt die neue Version den ab diesem Stichtag geltenden Zeitplan **vollständig und aus sich heraus**. Sie leitet nichts aus der Vorgängerversion ab.
 
+**Umfang des Terminankers je Einheit.** Damit „vollständig und aus sich heraus" einlösbar ist, muss der Anker so viel Information tragen, wie die jeweilige Einheit zur eindeutigen Bestimmung eines Termins braucht:
+
+| Einheit | Anker |
+|---|---|
+| Tage | keiner — das Startdatum bzw. der Stichtag bestimmt die Kadenz |
+| Wochen | Wochentag |
+| Monate | Tag im Monat (1–31) |
+| Jahre | **Monat und Tag im Monat** |
+
+Ein jährlicher Zeitplan, dessen Anker nur den Tag im Monat kennt, kann „jedes Jahr am 15. Januar" nicht ausdrücken; der Monat käme dann aus dem Aufrufkontext, und die Version beschriebe ihren Zeitplan gerade nicht mehr vollständig. Die Monatsende-Regel bleibt davon unberührt: Ein Jahresanker auf dem 29. Februar fällt in Nichtschaltjahren auf den 28. Februar, ohne den Anker zu verlieren.
+
 **4.3.1 Erste Fälligkeit nach einem Zeitplanwechsel.** Sie ist der **früheste Termin des neuen Zeitplans, der auf oder nach dem Stichtag liegt**, berechnet allein aus Intervall und Anker der neuen Version — unabhängig davon, wann der letzte Termin der Vorgängerversion lag. Es wird keine Kadenz fortgesetzt und keine Restlaufzeit verrechnet.
 
 Der Anker der neuen Version wird standardmäßig aus dem gewählten Stichtag abgeleitet; dann ist der Stichtag selbst die erste Fälligkeit. Die Person kann ihn abweichend setzen. Die Oberfläche zeigt die daraus folgende erste Fälligkeit vor dem Bestätigen an.

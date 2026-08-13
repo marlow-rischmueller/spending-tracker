@@ -92,8 +92,13 @@ Die Prüfkette läuft auf der lokalen macOS-Umgebung und deckt die Fachlogik ab,
    - Swift Testing (`import Testing`, nicht XCTest).
 
 4. **Architekturprüfung**
-   - Grep in `Sources/` nach direkten Zugriffen auf `Date()` oder `Calendar.current`.
+   - Grep in `Sources/` nach direkten Zugriffen auf `Date()`, `Date.now` oder `Calendar.current`.
    - ADR-006 verlangt eine injizierte Uhr für reproduzierbare Tests (Schaltjahr, Monatsende).
+   - Genau eine dokumentierte Ausnahme ist zulässig: `SystemUhr.heute()` (`Uhr.swift`), markiert
+     mit dem Kommentar `ARCHITEKTUR-AUSNAHME-SYSTEMUHR` auf derselben Zeile wie der Zugriff. Das
+     Skript zählt zusätzlich, wie oft dieser Marker in `Sources/` insgesamt vorkommt, und bricht ab,
+     wenn es nicht exakt einmal ist – das verhindert sowohl eine kopierte Ausnahme für einen
+     versteckten weiteren Zugriff als auch eine entfernte Markierung bei fortbestehendem Zugriff.
    - Bei Fund: Fehler mit klarer deutscher Meldung und Fundstelle, Exit-Code 1.
 
 ### Ausführung

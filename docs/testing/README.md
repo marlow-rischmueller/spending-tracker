@@ -147,11 +147,31 @@ struct TestUhr: Uhr {
 - Monatsende mit Anker > 28: 31. März, dann April (hat nur 30 Tage)
 - Jahresende: Dezember → Januar
 
-## Bekannte Einschränkungen in P0
+## Testgruppen in P1a (Geld- und Kalenderkern)
+
+Mit Paket P1a entstehen die ersten fachlichen Tests unter `Tests/AusgabenDomainTests/Basistypen/`,
+alle als `@Suite` je Basistyp:
+
+| Datei | Suite | Schwerpunkt |
+|---|---|---|
+| `GeldbetragTests.swift` | „Geldbetrag" | Wertebereich (1 bis 9.999.999.999 Cent), 0/negativ ungültig, Additions-/Subtraktionsüberlauf, deutsches Euroformat (`1.234,56 €`), Eingabeauswertung gültiger und ungültiger deutscher Zahleneingaben. |
+| `KalendertagTests.swift` | „Kalendertag" + „Zeitzonenunabhängigkeit" (verschachtelt) | Validierung (Monat/Tag-Bereich, Schaltjahr), Vergleich, Schaltjahresregel, Tage-/Wochenarithmetik, Tagesdifferenz, Grenzübergang zu `Date` (UTC-Mitternacht), Zeitzonenunabhängigkeit unter Europe/Berlin, Pacific/Kiritimati (UTC+14) und Pacific/Midway (UTC−11), Sommerzeitgrenzen Europe/Berlin 2026 (Frühjahr 29.03., Herbst 25.10.), `wochentag()` (ISO 8601) gegen unabhängig mit `date +%u` ermittelte Referenzdaten (u. a. 1.1.1970 Donnerstag, 1.1.2000 Samstag) sowie ein zyklischer Sieben-Tage-Durchlauf. |
+| `KalendertagAnkerTests.swift` | „Kalendertag – Monats- und Jahresanker" | Monatsanker 29/30/31 über 24 Folgemonate (2024 Schaltjahr, 2025 Nichtschaltjahr), expliziter Nachweis 31.01.→28.02.→31.03., Jahresanker 29.02. über mehrere Jahre. |
+| `KalenderzeitraumTests.swift` | „Kalenderzeitraum" | Start/Ende-Validierung, `tageAnzahl()`, `enthaelt(_:)`. |
+| `AuswertungszeitraumTests.swift` | „Auswertungszeitraum" | Auflösung aller sieben F-18-Zeitraumarten sowie die Vorperiodenregel K11: Februar/März gegen den jeweiligen Vormonat (unterschiedliche Tagesanzahl), Kalenderjahr, Year-to-date einschließlich Stichtag 29.02. eines Schaltjahres, letzte 365 Tage (auch über einen Jahreswechsel), benutzerdefiniert (auch über einen Jahreswechsel), Ablehnung eines benutzerdefinierten Zeitraums über einem Jahr. |
+| `WiederholungsintervallTests.swift` | „Wiederholungsintervall" | Validierung von `Terminanker` je Einheit (Wochentag 1...7, Tag-im-Monat 1...31, Monat-und-Tag 1...12/1...31), Schrittweiten für Tage/Wochen/Monate/Jahre mit den Vielfachen 1/2/3/12, „vierteljährlich" als Monate×3, erster Termin auf oder nach einem Stichtag nach ADR-005 §4.3.1 (inklusive des Falls, dass der Stichtag selbst ein Termin ist), Wochentag-Anker in `ersterTermin` (Stichtag trifft Anker, Anker weicht ab, kein Anker gesetzt), Jahresanker mit `Terminanker.monatUndTag`: Ankermonat bleibt unabhängig vom Stichtagsmonat erhalten, sowohl beim Jahressprung als auch wenn der Ankermonat noch vor dem Stichtag im selben Jahr liegt. |
+| `UhrUndKalenderProviderTests.swift` | „Uhr und KalenderProvider" | `TestUhr` liefert ein festes Datum, `SystemKalenderProvider` verwendet die injizierte statt der globalen Zeitzone, `SystemUhr` liefert ein plausibles, mit einer unabhängig berechneten Referenz übereinstimmendes Datum. |
+
+Alle Zeitangaben in diesen Tests sind entweder feste Kalendertage (`TestUhr`/direkte
+`Kalendertag`-Konstruktion) oder – bei `SystemUhr` – als Plausibilitätsprüfung gegen eine im Test
+selbst unabhängig berechnete Referenz formuliert; kein Test hängt vom tatsächlichen Ausführungstag
+ab.
+
+## Bekannte Einschränkungen in P1a
 
 - **Keine Persistenzschicht:** Persistenz- und Integrationstests entstehen in P3 mit `AusgabenPersistenz`.
 - **Keine Simulator-Runtime:** UI-Tests laufen erst ab P2 im App-Projekt.
-- **Noch keine Fachlogik:** Der erste echte Test belegt nur, dass das Modul importierbar ist (Infrastrukturnachweis).
+- **Noch keine Domänenentitäten:** `Ausgabe`, `Kategorie`, Serien/Regelversionen und die zugehörige Erzeugungslogik entstehen erst in P1b bzw. P7; P1a deckt ausschließlich die Basistypen Geld und Zeit ab.
 
 ## Prüfkette stellt sicher
 
