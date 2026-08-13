@@ -61,6 +61,29 @@ Installationszustand aus ADR-009 §4.2 ab. Bewusst **nicht** `Codable`: Er gehö
 ADR-007 §4.7 nicht zum Nutzerinhalt, liegt außerhalb des exportierten Bestands und wird von keinem
 Import überschrieben – eine `Codable`-Konformität würde das Gegenteil nahelegen.
 
+### Verbindliche Anforderung an P3: Atomarität von Entität und Installationszustand
+
+**Das Schreiben der Entität (`speichern(_:heute:)`) und das Fortschreiben von
+`Installationszustand.lokalerZaehler` (`InstallationszustandSpeicher.schreiben(_:)`) müssen in
+derselben SwiftData-Transaktion stattfinden.** Das ist an dieser Stelle nur eine
+Vertragspräzisierung für P3 – die Umsetzung selbst (`ModelContext`, konkrete Transaktionsgrenzen)
+bleibt Aufgabe von `AusgabenPersistenz`.
+
+**Warum das keine übliche Zwei-Schreibvorgänge-Toleranz verträgt:** `Aenderungskennungsvergabe`
+berechnet Entitäts-Revision und neuen `lokalerZaehler`-Wert gemeinsam aus demselben
+Installationszustand (`vergeben(installationszustand:vorherigeRevision:)` mutiert `lokalerZaehler`
+als Nebeneffekt der Revisionsvergabe). Liefen beide Schreibvorgänge getrennt und schlüge einer fehl,
+entstünden zwei Fehlerarten, die beide ADR-003 verletzen („Speichervorgänge sind atomar: … nie ein
+Teilzustand"):
+
+- Die Entität wird mit der neuen Revision gespeichert, aber `lokalerZaehler` wird nicht fortgeschrieben:
+  Die nächste lokale Änderung berechnet ihre Revision aus einem zu niedrigen Zähler und kann eine
+  bereits vergebene Revision erneut vergeben – ein Bruch der Eindeutigkeit, auf die sich eine spätere
+  Synchronisation (ADR-009 §4.5) verlässt.
+- `lokalerZaehler` wird fortgeschrieben, aber die Entität wird nicht gespeichert: Die vergebene Revision
+  „verpufft" (kein Datensatz trägt sie), was harmlos wäre, wenn nicht die zurückgegebene Entität dem
+  Aufrufer bereits als gespeichert gälte, obwohl sie es nicht ist – ein stiller Teilzustand.
+
 ## Abfragen für `Ausgabe` (F-17, F-20, UC-09)
 
 `AusgabeRepository.suchen(_:sortierung:limit:)` mit `AusgabenFilter` (Zeitraum, Kategorie,
@@ -71,6 +94,28 @@ Listen, Diagramme und Vergleichswerte einer Ansicht verwenden immer denselben Fi
 `limit` ist die einzige Zugeständnis an Performance auf Protokollebene (K14: gefilterte Listenabfrage
 unter 100 ms bei 25.000 Ausgaben) – es deckt F-17 „jüngste Ausgaben" ab, ohne eine vollständige
 Seitenblätterung (Offset/Cursor) zu entwerfen, die keiner der bekannten Anwendungsfälle braucht.
+
+**`limit`-Vertrag.** Ein negatives `limit` ist ein eindeutiger fachlicher Abfragefehler und wird als
+solcher abgelehnt, statt implementierungsabhängig durchgereicht zu werden (Absturz, stillschweigend
+ignoriert oder leeres Ergebnis wären drei unterschiedliche, aber alle plausible Interpretationen einer
+SwiftData-Umsetzung – der Vertrag legt sich stattdessen auf `AusgabenSuchfehler.ungueltigesLimit`
+fest). `AusgabenSuche.validiertesLimit(_:)` ist die reine, gemeinsam zu verwendende Prüfung dafür
+(`Sources/AusgabenDomain/Repositories/AusgabenSuchfehler.swift`) – dieselbe Begründung wie bei
+`Aenderungskennungsvergabe`: eine Prüfung, keine Kopien davon in jeder Implementierung. `limit == 0`
+ist dagegen **kein** Fehler, sondern liefert bewusst ein leeres Ergebnis: „liefere die letzten 0
+Ausgaben" ist eine sinnvolle, wenn auch triviale Anfrage (z. B. ein deaktiviertes, aber nicht
+entferntes Übersichts-Widget), keine, die auf einen Programmierfehler hindeutet wie ein negativer Wert.
+
+**Stabile Sekundärsortierung.** Alle vier `AusgabenSortierung`-Varianten sortieren bei Gleichstand im
+primären Schlüssel (gleiches `datum` bzw. gleicher `betrag`) zusätzlich stabil sekundär aufsteigend
+nach `metadaten.id.uuidString` – dokumentiert direkt an `AusgabenSortierung`, weil der Vertrag
+unabhängig vom jeweiligen Repository für jede Implementierung gilt. Ohne dieses Kriterium wäre die
+Reihenfolge gleichrangiger Treffer von der internen Speicherordnung abhängig (z. B. der
+Iterationsreihenfolge eines Dictionarys im Test-Doppelgänger oder eines SwiftData-`ModelContext` ohne
+explizites zweites Sortierkriterium) und könnte zwischen zwei Aufrufen wechseln, obwohl sich der
+Datenbestand nicht geändert hat. In Kombination mit `limit` wäre das besonders sichtbar: Bei mehreren
+Ausgaben desselben Tages könnte eine auf wenige Einträge begrenzte Anzeige (F-17 „jüngste Ausgaben")
+bei jedem Aufruf andere Ausgaben zeigen.
 
 `AusgabeRepository` enthält **keine** Aggregation (Summen, Kategorie-Verteilung für das
 Kreisdiagramm). Das ist Fachlogik der jeweiligen Auswertung (P9) auf den von `suchen(...)`

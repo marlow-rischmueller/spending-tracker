@@ -22,13 +22,20 @@ public protocol AusgabeRepository: Sendable {
     @discardableResult
     func speichern(_ ausgabe: Ausgabe, heute: Kalendertag) async throws -> Ausgabe
 
-    /// Liefert die Ausgaben, die auf `filter` passen, in der gegebenen `sortierung`.
+    /// Liefert die Ausgaben, die auf `filter` passen, in der gegebenen `sortierung`. Bei Gleichstand
+    /// im Sortierschlüssel gilt die in `AusgabenSortierung` dokumentierte stabile Sekundärordnung.
     ///
     /// - Parameter limit: Begrenzt die Anzahl der zurückgelieferten Ausgaben (z. B. F-17 „jüngste
-    ///   Ausgaben"). `nil` bedeutet: keine Begrenzung. Bewusst keine weitergehende Seitenblätterung
-    ///   (Offset/Cursor) – die Übersicht/Auswertungen (F-17ff.) brauchen nur eine begrenzte Kopfmenge,
-    ///   keine Seiten, und die durchsuchbare Liste (F-20) ist mit `zeitraum`/`volltext` bereits
-    ///   eingegrenzt, bevor Seitenblätterung überhaupt zum Thema würde.
+    ///   Ausgaben"). `nil` bedeutet: keine Begrenzung. `0` ist gültig und liefert ein leeres Ergebnis –
+    ///   kein Fehler, weil „liefere die letzten 0 Ausgaben" eine sinnvolle, wenn auch triviale Anfrage
+    ///   ist (z. B. ein deaktiviertes, aber nicht entferntes Übersichts-Widget). Bewusst keine
+    ///   weitergehende Seitenblätterung (Offset/Cursor) – die Übersicht/Auswertungen (F-17ff.)
+    ///   brauchen nur eine begrenzte Kopfmenge, keine Seiten, und die durchsuchbare Liste (F-20) ist
+    ///   mit `zeitraum`/`volltext` bereits eingegrenzt, bevor Seitenblätterung überhaupt zum Thema
+    ///   würde.
+    /// - Throws: `AusgabenSuchfehler.ungueltigesLimit`, wenn `limit` negativ ist (siehe
+    ///   `AusgabenSuche.validiertesLimit(_:)`, das jede Implementierung dafür verwenden soll statt die
+    ///   Prüfung zu duplizieren).
     func suchen(
         _ filter: AusgabenFilter,
         sortierung: AusgabenSortierung,

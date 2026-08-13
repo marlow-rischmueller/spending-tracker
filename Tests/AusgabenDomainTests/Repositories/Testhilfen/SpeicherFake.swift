@@ -221,6 +221,8 @@ extension SpeicherFake: AusgabeRepository {
         sortierung: AusgabenSortierung,
         limit: Int?
     ) async throws -> [Ausgabe] {
+        let limit = try AusgabenSuche.validiertesLimit(limit)
+
         var treffer =
             ausgaben.values
             .filter { ausgabe in
@@ -249,15 +251,30 @@ extension SpeicherFake: AusgabeRepository {
                 return true
             }
 
+        // Sekundäre Sortierung nach `metadaten.id.uuidString` aufsteigend bei Gleichstand im primären
+        // Schlüssel (dokumentierter Vertrag von `AusgabenSortierung`) – ohne sie wäre die Reihenfolge
+        // gleichrangiger Treffer von der Iterationsreihenfolge des Dictionarys abhängig.
         switch sortierung {
         case .datumAbsteigend:
-            treffer.sort { $0.datum > $1.datum }
+            treffer.sort {
+                $0.datum != $1.datum
+                    ? $0.datum > $1.datum : $0.metadaten.id.uuidString < $1.metadaten.id.uuidString
+            }
         case .datumAufsteigend:
-            treffer.sort { $0.datum < $1.datum }
+            treffer.sort {
+                $0.datum != $1.datum
+                    ? $0.datum < $1.datum : $0.metadaten.id.uuidString < $1.metadaten.id.uuidString
+            }
         case .betragAbsteigend:
-            treffer.sort { $0.betrag.cent > $1.betrag.cent }
+            treffer.sort {
+                $0.betrag.cent != $1.betrag.cent
+                    ? $0.betrag.cent > $1.betrag.cent : $0.metadaten.id.uuidString < $1.metadaten.id.uuidString
+            }
         case .betragAufsteigend:
-            treffer.sort { $0.betrag.cent < $1.betrag.cent }
+            treffer.sort {
+                $0.betrag.cent != $1.betrag.cent
+                    ? $0.betrag.cent < $1.betrag.cent : $0.metadaten.id.uuidString < $1.metadaten.id.uuidString
+            }
         }
 
         if let limit {

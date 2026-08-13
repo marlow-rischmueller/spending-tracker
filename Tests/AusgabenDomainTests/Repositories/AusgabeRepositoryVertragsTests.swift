@@ -200,4 +200,86 @@ struct AusgabeRepositoryVertragsTests {
         let ergebnis = try await speicher.suchen(AusgabenFilter(), sortierung: .datumAbsteigend, limit: 2)
         #expect(ergebnis.count == 2)
     }
+
+    @Test("suchen mit negativem limit wirft ungueltigesLimit")
+    func testSuchenMitNegativemLimitWirftFehler() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        _ = try await speicher.speichern(ausgabe(datum: tag, heute: tag), heute: tag)
+
+        await #expect(throws: AusgabenSuchfehler.ungueltigesLimit(-1)) {
+            try await speicher.suchen(AusgabenFilter(), sortierung: .datumAbsteigend, limit: -1)
+        }
+    }
+
+    @Test("suchen mit limit 0 liefert ein leeres Ergebnis statt eines Fehlers")
+    func testSuchenMitLimitNullLiefertLeeresErgebnis() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        _ = try await speicher.speichern(ausgabe(datum: tag, heute: tag), heute: tag)
+
+        let ergebnis = try await speicher.suchen(AusgabenFilter(), sortierung: .datumAbsteigend, limit: 0)
+        #expect(ergebnis.isEmpty)
+    }
+
+    // MARK: - Stabile Sekundärsortierung bei Gleichstand
+
+    @Test("Gleichstand bei Datum wird sekundär stabil nach UUID aufsteigend sortiert")
+    func testGleichstandBeiDatumSortiertNachUUID() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        let a = try ausgabe(datum: tag, heute: tag)
+        let b = try ausgabe(datum: tag, heute: tag)
+        // Bewusst in umgekehrter UUID-Reihenfolge gespeichert, damit ein Test, der zufällig die
+        // Einfügereihenfolge widerspiegelt, nicht fälschlich grün wird.
+        let erwarteteReihenfolge = [a, b].sorted { $0.metadaten.id.uuidString < $1.metadaten.id.uuidString }
+        for ausgabe in erwarteteReihenfolge.reversed() {
+            _ = try await speicher.speichern(ausgabe, heute: tag)
+        }
+
+        let absteigend = try await speicher.suchen(AusgabenFilter(), sortierung: .datumAbsteigend)
+        #expect(absteigend.map(\.metadaten.id) == erwarteteReihenfolge.map(\.metadaten.id))
+
+        let aufsteigend = try await speicher.suchen(AusgabenFilter(), sortierung: .datumAufsteigend)
+        #expect(aufsteigend.map(\.metadaten.id) == erwarteteReihenfolge.map(\.metadaten.id))
+    }
+
+    @Test("Gleichstand bei Betrag wird sekundär stabil nach UUID aufsteigend sortiert")
+    func testGleichstandBeiBetragSortiertNachUUID() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        let a = try ausgabe(betrag: 500, datum: tag, heute: tag)
+        let b = try ausgabe(betrag: 500, datum: tag, heute: tag)
+        let erwarteteReihenfolge = [a, b].sorted { $0.metadaten.id.uuidString < $1.metadaten.id.uuidString }
+        for ausgabe in erwarteteReihenfolge.reversed() {
+            _ = try await speicher.speichern(ausgabe, heute: tag)
+        }
+
+        let aufsteigend = try await speicher.suchen(AusgabenFilter(), sortierung: .betragAufsteigend)
+        #expect(aufsteigend.map(\.metadaten.id) == erwarteteReihenfolge.map(\.metadaten.id))
+
+        let absteigend = try await speicher.suchen(AusgabenFilter(), sortierung: .betragAbsteigend)
+        #expect(absteigend.map(\.metadaten.id) == erwarteteReihenfolge.map(\.metadaten.id))
+    }
+
+    @Test("limit liefert bei Gleichständen über wiederholte Aufrufe dieselbe begrenzte Menge")
+    func testLimitMitGleichstaendenIstDeterministisch() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        var gespeichert: [Ausgabe] = []
+        for _ in 0..<5 {
+            gespeichert.append(try await speicher.speichern(ausgabe(datum: tag, heute: tag), heute: tag))
+        }
+        let erwarteteKopfmenge =
+            gespeichert
+            .sorted { $0.metadaten.id.uuidString < $1.metadaten.id.uuidString }
+            .prefix(3)
+            .map(\.metadaten.id)
+
+        let ersterAufruf = try await speicher.suchen(AusgabenFilter(), sortierung: .datumAbsteigend, limit: 3)
+        let zweiterAufruf = try await speicher.suchen(AusgabenFilter(), sortierung: .datumAbsteigend, limit: 3)
+
+        #expect(ersterAufruf.map(\.metadaten.id) == Array(erwarteteKopfmenge))
+        #expect(zweiterAufruf.map(\.metadaten.id) == Array(erwarteteKopfmenge))
+    }
 }

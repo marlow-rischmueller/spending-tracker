@@ -21,7 +21,9 @@ public protocol KategorieRepository: Sendable {
     /// **nicht** übernommen, sondern von der Repository-Schicht nach ADR-009 §4.3 neu berechnet
     /// (`Aenderungskennungsvergabe.metadatenFuerSchreiben`); nur `metadaten.id` und – bei Neuanlage –
     /// `metadaten.erstelltAm` gehen vom Aufrufer aus. `heute` belegt `erstelltAm` (bei Neuanlage) und
-    /// `geaendertAm` (immer).
+    /// `geaendertAm` (immer). Für P3 verbindlich: Das Schreiben der Entität und das Fortschreiben von
+    /// `Installationszustand.lokalerZaehler` müssen in derselben Transaktion stattfinden – Details und
+    /// Begründung in `docs/architecture/repository-vertraege.md`.
     @discardableResult
     func speichern(_ kategorie: Kategorie, heute: Kalendertag) async throws -> Kategorie
 
