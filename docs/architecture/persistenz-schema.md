@@ -86,10 +86,41 @@ fehlschlägt, hinterließe ohne Rollback die bereits vorgenommene `context.delet
 „pending change" im geteilten Kontext – der Aufrufer hat einen Fehler erhalten und hält die Löschung
 für nicht erfolgt, trotzdem würde sie beim nächsten erfolgreichen `save()` eines völlig anderen,
 unabhängigen Aufrufs unbeabsichtigt mitcommittet. Dieser Fund einer unabhängigen Opus-Prüfung führte
-dazu, dass **jeder** `context.save()`-Aufruf – auch in den vier `loeschen(...)`-Methoden, in
-`InstallationszustandSpeicher.schreiben(_:)` und im einmaligen Bootstrap der
-`SDInstallationszustand`-Zeile – über `sichernMitRollback()` läuft, nicht nur im `speichern`-Pfad der
-Entitäten.
+dazu, dass jeder `context.save()`-Aufruf **innerhalb von `SwiftDataSpeicher`** – auch in den vier
+`loeschen(...)`-Methoden und in `InstallationszustandSpeicher.schreiben(_:)` – über
+`sichernMitRollback()` läuft, nicht nur im `speichern`-Pfad der Entitäten. (Der einzige
+`context.save()`-Aufruf außerhalb dieses Actors liegt im `didMigrate`-Block von
+`AusgabenMigrationPlan` und arbeitet auf einem von SwiftData während der Migration selbst
+bereitgestellten, separaten Kontext – siehe unten.) `TransaktionsFehlerinjektionTests.swift` prüft
+den Rollback-Pfad
+zusätzlich direkt: `SwiftDataSpeicher.naechsterTestFehlerBeimSpeichern` (nur über `@testable import`
+sichtbar) erzwingt einen `save()`-Fehlschlag, ohne einen echten Fehler auf Betriebssystemebene
+provozieren zu müssen, und belegt für Neuanlage, Aktualisierung und Löschung, dass weder die
+Entität noch `lokalerZaehler` einen Teilzustand zurücklassen.
+
+**Der einmalige Bootstrap der `SDInstallationszustand`-Zeile speichert nicht separat.**
+`installationszustandZeile()` legt eine fehlende Zeile nur an (`context.insert(...)`), speichert sie
+aber **nicht** selbst. Aufgerufen wird sie aus `metadatenFuerSchreiben(...)`, das wiederum aus jeder
+`speichern(...)`-Methode kommt – deren abschließendes `sichernMitRollback()` sichert dadurch Entität,
+Metadaten und eine gegebenenfalls neu angelegte Installationszustand-Zeile gemeinsam in **einem**
+`save()`, auch beim allerersten Schreibvorgang einer frischen Installation.
+`SwiftDataSpeicher.anzahlSpeichernAufrufe` (ebenfalls nur über `@testable import`) macht das direkt
+zählbar; `testErsterSchreibvorgangSpeichertGenauEinmal` in `TransaktionsFehlerinjektionTests.swift`
+belegt `anzahlSpeichernAufrufe == 1` nach dem ersten `speichern(...)`-Aufruf einer frischen
+Installation. Eine frühere Fassung rief hier zusätzlich ein eigenes, vorgezogenes `save()` auf –
+zwei getrennte Transaktionen statt einer.
+
+Diese Vereinfachung wäre für `lesen()`/`schreiben(_:)` **nicht** korrekt: Beide sind selbst keine
+größeren Schreibvorgänge, die eine neu angelegte Zeile nachträglich sichern würden. Ein
+alleinstehendes erstes `lesen()` – ohne jeden folgenden Schreibvorgang – muss die dabei neu erzeugte
+`geraeteID` trotzdem dauerhaft persistieren, sonst verstieße es gegen die Zusicherung „stabile, beim
+ersten Start erzeugte Kennung" aus `Installationszustand`: Ein zweiter Prozessstart ohne
+zwischenzeitlichen Schreibvorgang müsste sonst eine neue `geraeteID` erzeugen. Beide Methoden rufen
+deshalb `installationszustandZeileGespeichert()` auf, die diese Garantie zusätzlich selbst übernimmt
+(ein eigenes `save()`, falls die Zeile neu angelegt wurde). `testErstesLesenSpeichertSofort` belegt
+die Aufrufzählung innerhalb desselben Kontexts; `testErstesLesenPersistiertGeraeteIDUeberNeustart`
+belegt die eigentliche Zusicherung – Stabilität über einen echten Neustart hinweg – anhand eines
+dateibasierten Containers, der geschlossen und unabhängig neu geöffnet wird.
 
 `loeschen(...)` vergibt bewusst **keine** neue Änderungskennung: Die physische Löschung von
 Stammdaten ist – anders als das in ADR-009 §4.3 genannte „endgültige Löschen" einer `Ausgabe` mit

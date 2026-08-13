@@ -4,12 +4,15 @@ import Foundation
 import Testing
 
 /// Prüft die in `docs/architecture/repository-vertraege.md` verbindlich geforderte Atomarität von
-/// Entitätsschreiben und `Installationszustand.lokalerZaehler` (ADR-003, ADR-009 §4.3).
+/// Entitätsschreiben und `Installationszustand.lokalerZaehler` (ADR-003, ADR-009 §4.3) über
+/// fachliche Validierungsfehler, die laut Implementierung **vor** jeder Kontextmutation geworfen
+/// werden – der Installationszustand darf davon unberührt bleiben.
 ///
-/// Ein echter Absturz mitten in `ModelContext.save()` lässt sich in einem Unit-Test nicht
-/// reproduzieren; stattdessen wird die Atomarität über den einzigen Weg geprüft, den die
-/// Repository-Schicht selbst kennt: Ein fachlicher Validierungsfehler, der laut Implementierung
-/// **vor** jeder Kontextmutation geworfen wird, darf den Installationszustand nicht verändert haben.
+/// Für den ergänzenden Fall eines tatsächlichen `ModelContext.save()`-Fehlschlags (der über eine
+/// fachliche Validierung hinausgeht) siehe `TransaktionsFehlerinjektionTests.swift`: Dort erzwingt
+/// eine `@testable`-Fehlerinjektion (`SwiftDataSpeicher.naechsterTestFehlerBeimSpeichern`) einen
+/// `save()`-Fehlschlag gezielt nach einer bereits erfolgten Kontextmutation, was hier – bei rein
+/// fachlichen Ablehnungen vor jeder Mutation – nicht geprüft wird.
 @Suite("Atomarität von Entität und Installationszustand")
 struct AtomaritaetTests {
     private func heute() throws -> Kalendertag { try Kalendertag(jahr: 2026, monat: 8, tag: 13) }

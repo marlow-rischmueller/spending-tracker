@@ -17,24 +17,77 @@ import SwiftData
 public actor SwiftDataSpeicher {
     let context: ModelContext
 
+    /// Nur für Tests (`@testable import`): Wenn gesetzt, schlägt der nächste
+    /// `sichernMitRollback()`-Aufruf mit diesem Fehler fehl, statt `context.save()` überhaupt
+    /// aufzurufen, und wird danach automatisch zurückgesetzt. Ein echter `ModelContext.save()`-
+    /// Fehlschlag (voller Datenträger, SQLite-Beschädigung) lässt sich in einem Unit-Test nicht
+    /// zuverlässig erzwingen; diese Injektion prüft stattdessen den Rollback-Pfad selbst –
+    /// unabhängig vom tatsächlichen Auslöser eines Fehlschlags.
+    ///
+    /// **Wichtig für `sichernMitRollback()`:** Der Fehler muss innerhalb desselben `do`-Blocks wie
+    /// `context.save()` geworfen werden, nicht davor. Ein separater `if`/`throw` vor dem `do`-Block
+    /// (frühere Fassung) würde den produktiven `catch { context.rollback() }`-Zweig bei jedem
+    /// injizierten Fehler umgehen – die Tests hätten dann nie den tatsächlichen Rollback-Code
+    /// ausgeführt, sondern nur ein Duplikat davon (in Code-Review gefunden).
+    var naechsterTestFehlerBeimSpeichern: (any Error)?
+
+    /// Nur für Tests (`@testable import`): setzt `naechsterTestFehlerBeimSpeichern`. Eine eigene
+    /// Methode statt einer direkten Zuweisung von außen, damit der Aufruf unabhängig davon
+    /// funktioniert, ob Swift eine cross-Actor-Zuweisung an eine gespeicherte Eigenschaft syntaktisch
+    /// zulässt.
+    func setzeNaechstenTestFehlerBeimSpeichern(_ fehler: (any Error)?) {
+        naechsterTestFehlerBeimSpeichern = fehler
+    }
+
+    /// Nur für Tests (`@testable import`): Anzahl der bisherigen `sichernMitRollback()`-Aufrufe,
+    /// erfolgreich oder nicht. Belegt insbesondere, dass der allererste Schreibvorgang einer frischen
+    /// Installation Entität und neu angelegte Installationszustand-Zeile in genau einem `save()`
+    /// zusammenfasst (siehe `installationszustandZeile()`).
+    private(set) var anzahlSpeichernAufrufe = 0
+
     public init(container: ModelContainer) {
         self.context = ModelContext(container)
     }
 
     // MARK: - Installationszustand (ADR-009 §4.2)
 
-    /// Liefert die einzige Installationszustand-Zeile, oder legt bei der allerersten Ausführung eine
-    /// neue an (neue `geraeteID`, Zähler 0) – siehe `InstallationszustandSpeicher.lesen()`.
+    /// Liefert die einzige Installationszustand-Zeile, legt bei Bedarf eine neue an (neue
+    /// `geraeteID`, Zähler 0) – **speichert dabei aber nichts**. Für die Verwendung innerhalb eines
+    /// umschließenden Schreibvorgangs (`metadatenFuerSchreiben(...)`, aufgerufen aus jeder
+    /// `speichern(...)`-Methode): Die aufrufende Methode speichert ohnehin am Ende über
+    /// `sichernMitRollback()`, wodurch Entität, Metadaten **und** eine gegebenenfalls neu angelegte
+    /// Installationszustand-Zeile gemeinsam in genau einem `save()` landen – auch beim allerersten
+    /// Schreibvorgang einer frischen Installation.
+    ///
+    /// `lesen()` und `schreiben(_:)` sind selbst keine größeren Schreibvorgänge, die das nachholen
+    /// würden; sie rufen stattdessen `installationszustandZeileGespeichert()` auf, die diese
+    /// Garantie zusätzlich selbst übernimmt. Ohne sie bliebe eine bei einem alleinstehenden
+    /// `lesen()` neu erzeugte `geraeteID` nur unsichtbar im Kontext vorgehalten und ginge beim
+    /// nächsten Prozessstart verloren – ein Bruch von `Installationszustand.geraeteID`s Zusicherung
+    /// „stabile, beim ersten Start erzeugte Kennung".
     func installationszustandZeile() throws -> SDInstallationszustand {
+        try fetchOderNeueInstallationszustandZeile().zeile
+    }
+
+    /// Wie `installationszustandZeile()`, garantiert aber zusätzlich, dass eine neu angelegte Zeile
+    /// sofort gespeichert wird. Siehe Dokumentation dort für die Begründung der Unterscheidung.
+    func installationszustandZeileGespeichert() throws -> SDInstallationszustand {
+        let (zeile, istNeu) = try fetchOderNeueInstallationszustandZeile()
+        if istNeu {
+            try sichernMitRollback()
+        }
+        return zeile
+    }
+
+    private func fetchOderNeueInstallationszustandZeile() throws -> (zeile: SDInstallationszustand, istNeu: Bool) {
         var deskriptor = FetchDescriptor<SDInstallationszustand>()
         deskriptor.fetchLimit = 1
         if let vorhandene = try context.fetch(deskriptor).first {
-            return vorhandene
+            return (vorhandene, false)
         }
         let neue = SDInstallationszustand(id: UUID(), geraeteID: UUID(), lokalerZaehler: 0)
         context.insert(neue)
-        try sichernMitRollback()
-        return neue
+        return (neue, true)
     }
 
     /// Ruft `context.save()` auf und macht bei einem Fehlschlag alle noch nicht gespeicherten
@@ -47,7 +100,12 @@ public actor SwiftDataSpeicher {
     /// und hält die Änderung für nicht erfolgt – trotzdem würde sie beim nächsten erfolgreichen
     /// `save()` eines völlig anderen, unabhängigen Aufrufs unbeabsichtigt mitcommittet.
     func sichernMitRollback() throws {
+        anzahlSpeichernAufrufe += 1
         do {
+            if let fehler = naechsterTestFehlerBeimSpeichern {
+                naechsterTestFehlerBeimSpeichern = nil
+                throw fehler
+            }
             try context.save()
         } catch {
             context.rollback()
@@ -80,7 +138,7 @@ public actor SwiftDataSpeicher {
 
 extension SwiftDataSpeicher: InstallationszustandSpeicher {
     public func lesen() async throws -> Installationszustand {
-        let zeile = try installationszustandZeile()
+        let zeile = try installationszustandZeileGespeichert()
         return Installationszustand(geraeteID: zeile.geraeteID, lokalerZaehler: zeile.lokalerZaehler)
     }
 

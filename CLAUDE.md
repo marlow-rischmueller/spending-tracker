@@ -196,6 +196,35 @@ Die gewählte Lösung oder zugrunde liegende Annahme ist ungeeignet.
 
 Die Aufgabe muss auf Planungs-/Architekturebene neu bewertet werden.
 
+## Nachbesserung und Nachprüfung
+
+Bei `REVISION_REQUIRED` behebt der Hauptagent die konkreten Befunde selbst und lässt anschließend
+gezielt nachprüfen, ob genau diese Befunde behoben sind und ob die Nachbesserung selbst neue
+Probleme einführt.
+
+- Unterstützt Claude Code die Fortsetzung derselben Review-Sitzung, wird diese fortgesetzt.
+- Andernfalls erhält ein neu gestarteter Opus-Reviewer den persistierten Erstbericht, den
+  Fix-Commit bzw. die vorgenommenen Änderungen und den aktuellen Diff als Kontext.
+
+In beiden Fällen ist das eine **gezielte Nachprüfung derselben Befunde**, kein zweiter,
+unabhängig von vorn beginnender Review. Sie wird auch so bezeichnet und dokumentiert – nicht als
+„zweiter unabhängiger Review".
+
+## Review-Dokumentation
+
+Jeder nach diesem Abschnitt verpflichtende Opus-Review wird vom Hauptagenten nachvollziehbar im
+Repository abgelegt, z. B. unter `docs/reviews/`. Enthalten sein müssen mindestens:
+
+- Auftrag und geprüfter Stand (Basis-Commit bzw. Diff),
+- Erstbefund (inklusive Status),
+- vorgenommene Nachbesserungen, falls `REVISION_REQUIRED`,
+- Ergebnis der Nachprüfung,
+- finales Urteil.
+
+Opus selbst bleibt rein lesend und schreibt keine Projektdateien, auch keine Review-Berichte – das
+Ablegen des Berichts ist Aufgabe des Hauptagenten, der Opus' Antworten dafür zusammenfasst bzw.
+wörtlich übernimmt.
+
 ---
 
 # 9. Dokumentation

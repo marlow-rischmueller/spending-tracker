@@ -58,6 +58,12 @@ Die erste Reihe ist vor Beginn der Implementierung beschlossen:
 | [ADR-009](decisions/ADR-009-konfliktstrategie.md) | Konflikt- und Zusammenführungsstrategie |
 | [ADR-010](decisions/ADR-010-projekt-und-modulstruktur.md) | Projekt- und Modulstruktur |
 
+### `reviews/`
+
+Berichte der nach `CLAUDE.md` §8 verpflichtenden unabhängigen Opus-Reviews für riskante oder
+schwer reversible Pakete: Auftrag, geprüfter Stand, Erstbefund, vorgenommene Nachbesserungen,
+Ergebnis der Nachprüfung und finales Urteil. Vom Hauptagenten angelegt, nicht von Opus selbst.
+
 Weitere Dokumentationsbereiche werden bei Bedarf ergänzt.
 
 Voraussichtlich kommen mit der Projektgrundlage `testing/` für die Teststrategie
