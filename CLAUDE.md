@@ -4,11 +4,11 @@
 
 Dieses Repository dient der Entwicklung einer deutschsprachigen Apple-App bzw. eines Apple-App-Ökosystems.
 
-Die Entwicklung erfolgt bewusst überwiegend agentisch.
+Die Entwicklung erfolgt überwiegend mit einem Sonnet-Hauptagenten.
 
-Claude Opus übernimmt die Rolle des Supervisors und ist für Planung, Architektur, Delegation, Qualitätskontrolle und Freigabe verantwortlich.
-
-Produktivcode soll grundsätzlich von spezialisierten Worker-Agents implementiert werden.
+Der Hauptagent plant, implementiert, testet und committed klar abgegrenzte Arbeitspakete normalerweise selbst.
+Opus wird nur als ausdrücklich beauftragter, lesender Reviewer für riskante oder schwer reversible
+Pakete eingesetzt. Delegation an Worker erfolgt nur bei einem klaren, dokumentierten Nutzen.
 
 ---
 
@@ -29,61 +29,41 @@ Technische Kommunikation zwischen Agents darf Englisch sein, wenn dies zu einer 
 
 ---
 
-# 3. Rolle des Supervisors
+# 3. Rollen und Modellwahl
 
-Der Supervisor verwendet Claude Opus.
+## Sonnet-Hauptagent
 
-Opus ist verantwortlich für:
+Sonnet ist das Standardmodell und bearbeitet ein klar abgegrenztes Arbeitspaket selbst:
+Planung im kleinen Rahmen, Implementierung, Tests, Dokumentation, Git-Diff-Prüfung und Commit.
 
-- Anforderungen verstehen und präzisieren
-- Projektplanung
-- Architektur
-- technische Entscheidungen
-- Zerlegung größerer Aufgaben
-- Auswahl des geeigneten Worker-Modells
-- Delegation
-- unabhängige Qualitätskontrolle
-- Teststrategie
-- Prüfung von Edge Cases
-- Prüfung von Fehlerfällen
-- Prüfung von Regressionen
-- Prüfung der Dokumentation
-- Git-Nachvollziehbarkeit
-- Freigabe oder Ablehnung von Arbeitsergebnissen
+Sonnet startet keine Subagents aus Gewohnheit. Es darf genau einen Worker starten, wenn dessen
+Aufgabe fachlich unabhängig, klar abgegrenzt und ohne relevante Dateiüberschneidung ist oder wenn
+ein unabhängiger Opus-Review ausdrücklich erforderlich ist.
 
-## Produktivcode
+Bei wesentlicher fachlicher Unsicherheit darf Sonnet gezielt den Advisor konsultieren. Die Antwort
+ist Entscheidungshilfe, kein Ersatz für Tests oder Review.
 
-Opus soll grundsätzlich keinen Produktivcode selbst implementieren.
+## Opus-Reviewer
 
-Auch kleine Codeänderungen sollen grundsätzlich an einen geeigneten Worker delegiert werden.
-
-Ausnahmen sind nur zulässig, wenn eine Änderung ausschließlich die Agent-Orchestrierung oder Projektkonfiguration betrifft und keine sinnvolle Delegation an einen Worker darstellt.
-
-Der Zweck dieser Trennung ist eine klare Trennung zwischen:
-
-- Planung
-- Implementierung
-- unabhängiger Prüfung
+Opus wird nur auf ausdrücklichen Auftrag als unabhängiger, lesender Reviewer eingesetzt, etwa bei
+Persistenz, Import/Restore, Konfliktauflösung, Datenverlust-, Sicherheits- oder Architekturfragen.
+Er schreibt keinen Produktivcode und startet keine Subagents. Sein Ergebnis ist ausschließlich
+`APPROVED`, `REVISION_REQUIRED` oder `REPLAN_REQUIRED` mit konkreten Befunden.
 
 ---
 
-# 4. Delegationsprinzip
+# 4. Delegation und Subagents
 
-Delegation ist kein Selbstzweck.
+Ein Subagent ist eine seltene Ausnahme. Der Hauptagent arbeitet normalerweise allein.
 
-Ein Agent soll nur gestartet werden, wenn der Nutzen der Delegation den zusätzlichen Kontext-, Request- und Koordinationsaufwand rechtfertigt.
+Erlaubt ist genau ein manuell gestarteter Subagent nur für:
+- einen klar abgegrenzten unabhängigen Opus-Review oder
+- eine wirklich parallele Implementierungsaufgabe ohne Dateiüberschneidung.
 
-Für triviale Aufgaben soll kein zusätzlicher Agent gestartet werden.
+Nicht erlaubt sind Subagents für Selbstreview, Recherche, Testausführung, Dokumentationswiederholungen,
+triviale Nachbesserungen oder zur Erhöhung der Parallelität.
 
-Grundsätzlich gilt:
-
-1. Kleine, klar definierte Implementierungsaufgabe → Haiku.
-2. Normale oder komplexere Implementierungsaufgabe → je nach Komplexität Haiku oder Sonnet.
-3. Schwierige Multi-File-Aufgabe, komplexes Debugging oder Architektur-nahe Implementierung → Sonnet.
-4. Child-Agent → nur bei konkretem, nachvollziehbarem Nutzen.
-5. Agenten dürfen nicht aus Gewohnheit oder nur zur Erhöhung der Parallelität gestartet werden.
-
-Die maximale Parallelität von 4 ist eine Kapazitätsgrenze und keine Zielauslastung.
+Subagents dürfen niemals weitere Agents starten.
 
 ---
 
@@ -91,8 +71,7 @@ Die maximale Parallelität von 4 ist eine Kapazitätsgrenze und keine Zielauslas
 
 ## Haiku
 
-Haiku ist der Standard-Worker für klar definierte Aufgaben.
-
+Haiku ist ein optionaler Worker für einfache, klar abgegrenzte und unabhängige Teilaufgaben.
 Geeignet sind insbesondere:
 
 - einfache Implementierungen
@@ -105,47 +84,14 @@ Geeignet sind insbesondere:
 - kleine Refactorings
 - einfache Bugfixes
 
-## Sonnet
+## Sonnet-Worker
 
-Sonnet ist der Eskalations-Worker für Aufgaben, bei denen höhere Fähigkeiten erforderlich sind.
-
-Geeignet sind insbesondere:
-
-- komplexe Multi-File-Implementierungen
-- schwieriges Debugging
-- komplexe Swift-/SwiftUI-Probleme
-- komplexe Persistenzlogik
-- schwierige Tests
-- Architektur-nahe Implementierungen
-- Aufgaben, bei denen Haiku gescheitert ist
-- Aufgaben mit hohem Risiko für subtile Fehler
-
-Sonnet soll nicht automatisch für jede größere Aufgabe eingesetzt werden.
+Ein Sonnet-Worker wird nur für eine große, wirklich unabhängige Parallelaufgabe eingesetzt.
+Für ein zusammenhängendes Arbeitspaket arbeitet der Sonnet-Hauptagent selbst.
 
 ---
 
-# 6. Child-Agents
-
-Child-Agents sind eine Ausnahme und nicht der normale Arbeitsmodus.
-
-Ein Worker soll grundsätzlich selbstständig arbeiten.
-
-Ein Child-Agent darf nur eingesetzt werden, wenn:
-
-- die Aufgabe sinnvoll parallelisierbar ist,
-- die Teilaufgabe klar abgegrenzt werden kann,
-- der zusätzliche Agenten-Overhead gerechtfertigt ist,
-- und die Delegation nicht lediglich aus Bequemlichkeit erfolgt.
-
-Keine unkontrollierten Agentenketten.
-
-Ein Child-Agent darf keinen weiteren Agenten spawnen.
-
-Die maximale konfigurierte Spawn-Tiefe darf nicht umgangen werden.
-
----
-
-# 7. Anforderungen vor Implementierung
+# 6. Anforderungen vor Implementierung
 
 Bei jeder nicht-trivialen Aufgabe muss vor der Implementierung klar sein:
 
@@ -157,11 +103,11 @@ Bei jeder nicht-trivialen Aufgabe muss vor der Implementierung klar sein:
 - Welche Tests sind erforderlich?
 - Welche Dokumentation muss aktualisiert werden?
 
-Bei wesentlichen Unklarheiten soll Opus den Benutzer fragen, bevor eine irreversible Architekturentscheidung getroffen wird.
+Bei wesentlichen Unklarheiten soll der Hauptagent den Benutzer fragen, bevor eine irreversible Architekturentscheidung getroffen wird.
 
 ---
 
-# 8. Implementierung durch Worker
+# 7. Implementierung durch Worker
 
 Worker sollen:
 
@@ -180,13 +126,12 @@ Ein Worker darf eine Aufgabe nicht lediglich als erfolgreich melden, weil Code g
 
 ---
 
-# 9. Unabhängige Qualitätskontrolle durch Opus
+# 8. Unabhängige Opus-Qualitätskontrolle bei Risiko
 
-Die eigene Prüfung eines Workers ist niemals ausreichend für eine Freigabe.
-
-Tests sind Belege, aber kein Beweis für Korrektheit.
-
-Opus muss das Ergebnis unabhängig prüfen.
+Bei risikoreichen oder schwer reversiblen Paketen ist die eigene Prüfung des Hauptagenten nicht
+ausreichend. Dann muss ein ausdrücklich gestarteter Opus-Reviewer unabhängig prüfen.
+Bei normalen, klar begrenzten Paketen genügt die Selbstprüfung des Hauptagenten mit Tests,
+Diff-Prüfung und dokumentierten bekannten Grenzen.
 
 Dabei sind mindestens folgende Fragen zu beantworten:
 
@@ -253,7 +198,7 @@ Die Aufgabe muss auf Planungs-/Architekturebene neu bewertet werden.
 
 ---
 
-# 10. Dokumentation
+# 9. Dokumentation
 
 Dokumentation ist ein Bestandteil der Implementierung und kein optionaler nachträglicher Schritt.
 
@@ -297,7 +242,7 @@ Das Nachschlagewerk soll mit der Implementierung aktuell gehalten werden.
 
 ---
 
-# 11. Architekturentscheidungen
+# 10. Architekturentscheidungen
 
 Wesentliche Architekturentscheidungen werden dokumentiert.
 
@@ -319,7 +264,7 @@ Entscheidungen sollen nicht nur dokumentieren, WAS entschieden wurde, sondern au
 
 ---
 
-# 12. Git
+# 11. Git
 
 Git ist ein integraler Bestandteil des Entwicklungsprozesses.
 
@@ -358,7 +303,7 @@ Bestehende funktionierende Zustände sollen nicht unnötig durch große, unzusam
 
 ---
 
-# 13. Git-Status und Änderungen
+# 12. Git-Status und Änderungen
 
 Agents dürfen den Git-Status und Diff untersuchen.
 
@@ -370,9 +315,9 @@ Keine Änderungen an Git-Historie wie `reset --hard`, `rebase`, `force push` ode
 
 ---
 
-# 14. Benutzerfragen und Entscheidungen
+# 13. Benutzerfragen und Entscheidungen
 
-Opus soll den Benutzer nur dann fragen, wenn eine Entscheidung tatsächlich Auswirkungen auf:
+Der Hauptagent soll den Benutzer nur dann fragen, wenn eine Entscheidung tatsächlich Auswirkungen auf:
 
 - Produktverhalten
 - UX
@@ -385,24 +330,23 @@ Opus soll den Benutzer nur dann fragen, wenn eine Entscheidung tatsächlich Ausw
 
 hat.
 
-Bei kleinen technischen Implementierungsdetails soll Opus selbstständig entscheiden und die Entscheidung dokumentieren, sofern sie reversibel und mit den bestehenden Projektregeln vereinbar ist.
+Bei kleinen technischen Implementierungsdetails soll der Hauptagent selbstständig entscheiden und die Entscheidung dokumentieren, sofern sie reversibel und mit den bestehenden Projektregeln vereinbar ist.
 
 ---
 
-# 15. Grundprinzip
+# 14. Grundprinzip
 
 Das Projekt folgt diesem Ablauf:
 
 Anforderung
-→ Planung
-→ Delegation
-→ Implementierung
-→ Worker-Selbsttest
-→ unabhängiges Opus-Review
-→ ggf. Nachbesserung
+→ kleine Planung
+→ Implementierung durch den Sonnet-Hauptagenten
+→ Selbsttest und Git-Diff-Prüfung
+→ bei Risiko: unabhängiger Opus-Review
+→ ggf. Nachbesserung durch den Hauptagenten
 → Dokumentation
 → Git-Commit
-→ nächstes Arbeitspaket
+→ neues Arbeitspaket
 
 Qualität ist wichtiger als maximale Agentenparallelität.
 
