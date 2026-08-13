@@ -1,0 +1,39 @@
+import AusgabenDomain
+import Foundation
+import SwiftData
+
+/// Expliziter Migrationsplan von `SchemaV1` nach `SchemaV2` (ADR-003: „Migrationsschritte werden in
+/// einem `SchemaMigrationPlan` explizit deklariert, auch wenn sie automatisch möglich wären").
+///
+/// Die Stufe ist bewusst `.custom` statt `.lightweight`, obwohl das neue Attribut
+/// `SDAusgabe.waehrungscode` einen Vorgabewert trägt und rein strukturell auch leichtgewichtig
+/// migrierbar wäre: `didMigrate` setzt `waehrungscode` zusätzlich ausdrücklich auf
+/// `Geldbetrag.waehrung` (statt sich auf den Attribut-Vorgabewert zu verlassen) und normalisiert
+/// leere bzw. nur aus Leerraum bestehende `notiz`-Werte auf `nil`. Letzteres ist eine echte
+/// Datenwert-Transformation, kein reines Strukturmapping – genau das, was ein Migrationstest gegen
+/// den Fixture-Store prüfen muss, um mehr als „der Store öffnet sich" zu belegen (ADR-003).
+public enum AusgabenMigrationPlan: SchemaMigrationPlan {
+    public static var schemas: [any VersionedSchema.Type] {
+        [SchemaV1.self, SchemaV2.self]
+    }
+
+    public static var stages: [MigrationStage] {
+        [migrationV1ZuV2]
+    }
+
+    static let migrationV1ZuV2 = MigrationStage.custom(
+        fromVersion: SchemaV1.self,
+        toVersion: SchemaV2.self,
+        willMigrate: nil,
+        didMigrate: { context in
+            let ausgaben = try context.fetch(FetchDescriptor<SchemaV2.SDAusgabe>())
+            for ausgabe in ausgaben {
+                ausgabe.waehrungscode = Geldbetrag.waehrung
+                if let notiz = ausgabe.notiz, notiz.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    ausgabe.notiz = nil
+                }
+            }
+            try context.save()
+        }
+    )
+}

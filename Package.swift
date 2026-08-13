@@ -14,6 +14,10 @@ let package = Package(
             name: "AusgabenDomain",
             targets: ["AusgabenDomain"]
         ),
+        .library(
+            name: "AusgabenPersistenz",
+            targets: ["AusgabenPersistenz"]
+        ),
     ],
     targets: [
         .target(
@@ -26,6 +30,23 @@ let package = Package(
         .testTarget(
             name: "AusgabenDomainTests",
             dependencies: ["AusgabenDomain"],
+            swiftSettings: [
+                .swiftLanguageMode(.v6)
+            ]
+        ),
+        .target(
+            name: "AusgabenPersistenz",
+            dependencies: ["AusgabenDomain"],
+            swiftSettings: [
+                .swiftLanguageMode(.v6)
+            ]
+        ),
+        .testTarget(
+            name: "AusgabenPersistenzTests",
+            dependencies: ["AusgabenPersistenz", "AusgabenDomain"],
+            resources: [
+                .copy("Fixtures")
+            ],
             swiftSettings: [
                 .swiftLanguageMode(.v6)
             ]

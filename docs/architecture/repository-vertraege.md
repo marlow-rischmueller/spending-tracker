@@ -1,8 +1,10 @@
 # Repository-Verträge
 
-Stand: Vorpaket zu P3 (abgeschlossen). Diese Seite beschreibt die Repository-Protokolle unter
+Stand: P3 (abgeschlossen). Diese Seite beschreibt die Repository-Protokolle unter
 `Sources/AusgabenDomain/Repositories/` – ihren Zuschnitt, die Vergabe von Änderungskennungen und die
-eine bewusst zurückgestellte Entscheidung. Sie ergänzt [`systemuebersicht.md`](systemuebersicht.md)
+eine bewusst zurückgestellte Entscheidung. Die konkrete SwiftData-Umsetzung dieser Protokolle
+(`AusgabenPersistenz`, Schemaversionen, Migration, Transaktionsstrategie) ist ab P3 in
+[`persistenz-schema.md`](persistenz-schema.md) dokumentiert. Sie ergänzt [`systemuebersicht.md`](systemuebersicht.md)
 und setzt ADR-003, ADR-004, ADR-009 und ADR-010 in konkrete Schnittstellen um.
 
 ## Warum ein eigenes Vorpaket vor P3
@@ -61,13 +63,13 @@ Installationszustand aus ADR-009 §4.2 ab. Bewusst **nicht** `Codable`: Er gehö
 ADR-007 §4.7 nicht zum Nutzerinhalt, liegt außerhalb des exportierten Bestands und wird von keinem
 Import überschrieben – eine `Codable`-Konformität würde das Gegenteil nahelegen.
 
-### Verbindliche Anforderung an P3: Atomarität von Entität und Installationszustand
+### Verbindliche Anforderung an P3: Atomarität von Entität und Installationszustand (umgesetzt)
 
 **Das Schreiben der Entität (`speichern(_:heute:)`) und das Fortschreiben von
 `Installationszustand.lokalerZaehler` (`InstallationszustandSpeicher.schreiben(_:)`) müssen in
-derselben SwiftData-Transaktion stattfinden.** Das ist an dieser Stelle nur eine
-Vertragspräzisierung für P3 – die Umsetzung selbst (`ModelContext`, konkrete Transaktionsgrenzen)
-bleibt Aufgabe von `AusgabenPersistenz`.
+derselben SwiftData-Transaktion stattfinden.** Umgesetzt in `SwiftDataSpeicher`
+(`AusgabenPersistenz`, P3): Details zu Transaktionsgrenzen und der Selbstprüfung dieser Zusicherung
+in [`persistenz-schema.md`](persistenz-schema.md).
 
 **Warum das keine übliche Zwei-Schreibvorgänge-Toleranz verträgt:** `Aenderungskennungsvergabe`
 berechnet Entitäts-Revision und neuen `lokalerZaehler`-Wert gemeinsam aus demselben
@@ -166,11 +168,14 @@ Weg, weil eine solche Schnittstelle ergänzend hinzukäme, nicht anstelle der be
 
 ## Nicht Teil dieses Pakets
 
-- SwiftData, `AusgabenPersistenz`-Target, Datenbankmodelle (P3).
 - Grabstein-Typ und Merge-/Konfliktvergleich nach ADR-009 §4.5–4.8 (P6/P13). `AusgabeRepository`
   enthält deshalb bewusst keine Methode für die endgültige 30-Tage-Bereinigung.
 - Serien, Regelversionen, Vorkommnisse und ihre Repository-Schnittstellen (ADR-005, P7).
 - UI, Fachdaten-Attrappen, konkrete P4–P9-Features.
+
+SwiftData, das `AusgabenPersistenz`-Target und die Datenbankmodelle waren zum Zeitpunkt dieses
+Vorpakets zurückgestellt (P3) und sind seit P3 umgesetzt – siehe
+[`persistenz-schema.md`](persistenz-schema.md).
 
 ## Test-Doppelgänger
 
@@ -178,5 +183,6 @@ Weg, weil eine solche Schnittstelle ergänzend hinzukäme, nicht anstelle der be
 Protokolle plus `InstallationszustandSpeicher` als In-Memory-Actor. Er ist **keine
 Produktivimplementierung** – seine einzige Aufgabe ist, die Vertragstests dieses Pakets gegen ein
 tatsächlich lauffähiges Objekt auszuführen und so zu belegen, dass die Protokolle wie in ADR-009
-beschrieben implementierbar sind. Die reale SwiftData-Umsetzung entsteht unabhängig davon in
-`AusgabenPersistenz` (P3).
+beschrieben implementierbar sind. Die reale SwiftData-Umsetzung ist seit P3 unabhängig davon in
+`AusgabenPersistenz` (`SwiftDataSpeicher`) fertiggestellt – siehe
+[`persistenz-schema.md`](persistenz-schema.md).

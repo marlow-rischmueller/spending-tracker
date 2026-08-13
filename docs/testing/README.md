@@ -22,19 +22,35 @@ In dieser Ebene laufen Tests für:
 
 **Determinismus:** Tests nutzen eine injizierte `Uhr` (ADR-006) statt `Date()`. Die Uhr wird in Tests auf feste Werte gesetzt (z.B. 2026-08-12), damit Schaltjahrtests und Monatsende-Szenarien reproduzierbar sind.
 
-### Ebene 2: Persistenz- und Integrationstests (Swift Testing im Paket, ab P3)
+### Ebene 2: Persistenz- und Integrationstests (Swift Testing im Paket, seit P3)
 
-**Wo:** Neues Target `AusgabenPersistenzTests` in `Tests/` (ab P3)  
+**Wo:** Target `AusgabenPersistenzTests` in `Tests/`  
 **Framework:** Swift Testing  
 **Abhängigkeiten:** `AusgabenPersistenz`, `AusgabenDomain`  
-**Plattform:** macOS, In-Memory-Container (ADR-003)  
-**Ausführung:** `swift test`
+**Plattform:** macOS, In-Memory-Container für Persistenztests, echter Fixture-Store für
+Migrationstests (ADR-003)  
+**Ausführung:** `swift test --no-parallel` (siehe „Bekannte Einschränkung" unten)
 
-Diese Ebene testet die SwiftData-Umsetzung der Repository-Protokolle aus `AusgabenDomain`:
-- Speichern und Abrufen von Entitäten
-- Abfragen und Filter
-- Transaktionsverhalten
-- Fehlerbehandlung
+Diese Ebene testet die SwiftData-Umsetzung der Repository-Protokolle aus `AusgabenDomain`
+(`SwiftDataSpeicher`, Details in `docs/architecture/persistenz-schema.md`):
+
+| Datei | Suite | Schwerpunkt |
+|---|---|---|
+| `KategorieRepositoryPersistenzTests.swift` | „KategorieRepository – Persistenz" | Revisionsvergabe, `alle(einschliesslichArchivierter:)`, `loeschen` gegen unreferenzierte/durch Ausgabe/durch Unterkategorie referenzierte Kategorien. |
+| `UnterkategorieRepositoryPersistenzTests.swift` | „UnterkategorieRepository – Persistenz" | Doppelter Name innerhalb derselben Elternkategorie abgelehnt, derselbe Name unter verschiedenen Elternkategorien und erneutes Speichern derselben Unterkategorie erlaubt, `fuerKategorie` sortiert und archivierungsgefiltert, `loeschen` gegen Referenz. |
+| `HaendlerRepositoryPersistenzTests.swift` | „HaendlerRepository – Persistenz" | `vorschlaege` unabhängig von Groß-/Kleinschreibung und Diakritika, blendet archivierte aus, leeres Ergebnis ohne Treffer; `alle` sortiert/filtert; `loeschen` gegen Referenz. |
+| `ZahlungsquelleRepositoryPersistenzTests.swift` | „ZahlungsquelleRepository – Persistenz" | `alle` filtert archivierte aus, `loeschen` unreferenziert/referenziert. |
+| `AusgabeRepositoryPersistenzTests.swift` | „AusgabeRepository – Persistenz" | Revisionsvergabe; `suchen` filtert nach Zeitraum, Kategorie, Unterkategorie, Händler, Zahlungsquelle, Herkunft; Volltextsuche über Notiz **und** referenzierten Händlernamen; Papierkorb-Filter; alle vier Sortierungen inklusive stabilem Gleichstand-Tie-Break über `id.uuidString`; `limit`-Vertrag (negativ wirft, `0` liefert leer, Stabilität über wiederholte Aufrufe bei Gleichständen). |
+| `InstallationszustandSpeicherPersistenzTests.swift` | „InstallationszustandSpeicher – Persistenz" | Erste Ausführung erzeugt neuen Zustand, `schreiben` persistiert vollständig, Zähler steigt bei aufeinanderfolgenden lokalen Änderungen monoton. |
+| `AtomaritaetTests.swift` | „Atomarität von Entität und Installationszustand" | Ein abgelehnter doppelter Unterkategorie-Name bzw. eine abgelehnte referenzierte Löschung lässt `lokalerZaehler` nachweislich unverändert (der einzige beobachtbare Weg, die geforderte Ein-Transaktion-Zusicherung ohne einen erzwungenen `ModelContext`-Absturz zu prüfen); jeder erfolgreiche Schreibvorgang hebt den Zähler auf mindestens die vergebene Revision. |
+| `MigrationTests.swift` | „Migration SchemaV1 -> SchemaV2" | Öffnet eine Kopie des eingecheckten `SchemaV1`-Fixture-Stores mit dem produktiven Migrationsplan und prüft **Datenwerte** (nicht nur, dass der Store sich öffnet): Installationszustand unverändert, Stammdaten-Werte erhalten, leere Notiz auf `nil` normalisiert, nicht leere Notiz unverändert, Papierkorb-Markierung erhalten, Suche nach der Migration filtert korrekt. |
+| `DurabilitaetUndNebenlaeufigkeitTests.swift` | „Haltbarkeit und Nebenläufigkeit" | Zwei Prüfungen, die die übrigen In-Memory-Tests strukturell nicht abdecken können: Entität und `lokalerZaehler` überstehen das Schließen und erneute Öffnen eines dateibasierten Stores (`erzeugeAnURL(_:)`); 25 gleichzeitige `speichern(...)`-Aufrufe auf **einen** `SwiftDataSpeicher` (`withThrowingTaskGroup`) vergeben lückenlos eindeutige Revisionen `1...N` und `lokalerZaehler == N`. |
+
+**Bekannte Einschränkung:** Gleichzeitig als Swift-Testing-Tasks laufende Testfunktionen, die je
+einen eigenen In-Memory-`ModelContainer` anlegen, lösen vereinzelt einen SwiftData-Absturz
+(Signal 11) aus. `--no-parallel` umgeht das zuverlässig (über mehrere Wiederholungen verifiziert)
+und betrifft nur die Testausführung, nicht die Produktivarchitektur (ein Container je Installation).
+Details in `docs/architecture/persistenz-schema.md`.
 
 ### Ebene 3: UI-Tests (XCUITest im App-Projekt, seit P2)
 
@@ -189,12 +205,11 @@ Kodierungsform spiegelbildliche `Encodable`-Hilfsstruktur, statt handgeschrieben
 
 ## Bekannte Einschränkungen in P1b
 
-- **Keine Persistenzschicht:** Persistenz- und Integrationstests entstehen in P3 mit `AusgabenPersistenz`.
 - **Keine Repository-Protokolle:** Referentielle Prüfungen (z. B. Eindeutigkeit eines
   Unterkategorie-Namens innerhalb der Elternkategorie, Löschbarkeit nur ohne Verweise) brauchen einen
   Bestand über mehrere Datensätze hinweg und sind daher nicht Teil dieser Ebene. Seit dem Vorpaket zu
   P3 existieren die Protokolle und ihre Vertragstests (siehe oben); die reale Persistenz dieser
-  Prüfungen gegen SwiftData bleibt weiterhin P3 vorbehalten.
+  Prüfungen gegen SwiftData ist seit P3 in Ebene 2 (`AusgabenPersistenzTests`) abgedeckt.
 - **Noch keine Wiederholungslogik:** Serien, Regelversionen, Vorkommnisse und die zugehörige
   Erzeugungslogik (ADR-005) entstehen erst in P7.
 
@@ -206,7 +221,7 @@ Logik-Tests als auch **Vertragstests**, die die neuen Repository-Protokolle aus
 (`Testhilfen/SpeicherFake.swift`, ein `actor`, **keine Produktivimplementierung**) ausführen. Diese
 Ebene bleibt Teil von `AusgabenDomainTests` (kein neues Target) – sie prüft Protokoll und
 Vergaberegel, nicht SwiftData; Persistenz-/Integrationstests gegen die echte SwiftData-Umsetzung
-entstehen wie geplant erst ab P3 (Ebene 2 oben).
+sind seit P3 in Ebene 2 oben (`AusgabenPersistenzTests`) abgedeckt.
 
 | Datei | Suite | Schwerpunkt |
 |---|---|---|

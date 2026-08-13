@@ -10,9 +10,11 @@ Das Projekt folgt der in ADR-010 festgelegten Aufbaustruktur: Eine SwiftPM-Bibli
 app_coding_test/
 ├── Package.swift                  # SwiftPM-Paketdefinition
 ├── Sources/
-│   └── AusgabenDomain/            # Wertetypen, Entitäten, Fachlogik, Repositories/ (Protokolle)
+│   ├── AusgabenDomain/             # Wertetypen, Entitäten, Fachlogik, Repositories/ (Protokolle)
+│   └── AusgabenPersistenz/         # SwiftData-Umsetzung der Repository-Protokolle (ab P3)
 ├── Tests/
-│   └── AusgabenDomainTests/       # Unit-Tests (Swift Testing)
+│   ├── AusgabenDomainTests/        # Unit-Tests (Swift Testing)
+│   └── AusgabenPersistenzTests/    # Persistenz-/Integrationstests + Migrationstests (ab P3)
 ├── .swift-format                  # Formatierungskonfiguration
 ├── scripts/
 │   └── pruefen.sh                 # Lokale Prüfkette (bash)
@@ -55,7 +57,7 @@ app_coding_test/
 
 - **Plattform:** iOS 26.0, iPhone-only (ADR-001)
 - **Bundle Identifier:** `com.marlow.ausgaben`
-- **Abhängigkeiten:** AusgabenDomain (lokale Package-Abhängigkeit, `relativePath = .` im Xcode-Projekt), AusgabenPersistenz (ab P3). In P2 noch ungenutzt – es gibt noch keine Fachdaten zum Anzeigen; die Abhängigkeit ist gemäß dieser Tabelle bereits verdrahtet.
+- **Abhängigkeiten:** AusgabenDomain (lokale Package-Abhängigkeit, `relativePath = .` im Xcode-Projekt). `AusgabenPersistenz` ist seit P3 als Produkt buildbar, aber im Xcode-Projekt noch **nicht** als Abhängigkeit des App-Targets verdrahtet (`project.pbxproj` verweist bislang nur auf `AusgabenDomain`) – das Verdrahten folgt mit der ersten tatsächlichen Verwendung in P4/P5, es gibt noch keine Fachdaten zum Anzeigen.
 - **Inhalt:** `WurzelAnsicht` (TabView, `Bereich`-Enum) mit den fünf Bereichen aus F-24 – Übersicht, Ausgaben, Erfassung, Auswertungen, Verwaltung. Auf dem iPhone startet die App im Bereich Erfassung. Jeder Bereich zeigt bislang ausschließlich einen `ContentUnavailableView`-Platzhalter, keine Fachdaten.
 - **Lokalisierung:** `Localizable.xcstrings`, Deutsch als `sourceLanguage`/`developmentRegion`. Views referenzieren ausschließlich Schlüssel (z. B. `"navigation.tab.uebersicht"`), keine literalen deutschen Texte (ADR-002).
 - **Testebene:** XCUITest gegen iOS-26-Simulator-Runtime (nicht in der schnellen Schleife, siehe `docs/testing/README.md`)
@@ -68,11 +70,25 @@ Vom Xcode-Projektassistenten zusammen mit `AusgabenUITests` angelegt, absichtlic
 
 XCUITest gegen die echte Oberfläche, iOS-26-Simulator erforderlich. Seit P2: Erreichbarkeit aller fünf Bereiche, Standardbereich „Erfassung" auf dem iPhone, Wechsel zwischen Bereichen, Startperformance. Läuft nicht in `scripts/pruefen.sh` (ADR-010 §6).
 
-### AusgabenPersistenz (Paket-Target, ab P3)
+### AusgabenPersistenz (Paket-Target, seit P3)
 
-- **Inhalt:** SwiftData-Umsetzung der Repository-Protokolle aus AusgabenDomain
+- **Inhalt:** SwiftData-Umsetzung der Repository-Protokolle aus AusgabenDomain (`SwiftDataSpeicher`),
+  versionierte Schemata und Migrationsplan (`Schema/`), Domänen-Mapping (`Mapping/`). Details in
+  [`persistenz-schema.md`](persistenz-schema.md).
 - **Abhängigkeiten:** AusgabenDomain
-- **Plattformböden:** Werden mit Paket P3 entschieden, abhängig von SwiftData-Anforderungen
+- **Imports:** SwiftData; einziges Target, das SwiftData importieren darf (ADR-003)
+- **Plattformböden:** iOS 18, macOS 14 (identisch zum Paket – SwiftData benötigt mindestens iOS
+  17/macOS 14, die bestehenden Böden erfüllen das bereits ohne Anhebung)
+
+### AusgabenPersistenzTests (Paket-Test-Target, seit P3)
+
+- **Inhalt:** Persistenz-/Integrationstests gegen In-Memory-Container sowie echte Migrationstests
+  gegen den eingecheckten Fixture-Store unter `Fixtures/SchemaV1/`
+- **Test-Framework:** Swift Testing
+- **Abhängigkeiten:** AusgabenPersistenz, AusgabenDomain
+- **Ausführung:** `swift test --no-parallel` auf dem Mac-Host, kein Simulator erforderlich –
+  `--no-parallel` ist erforderlich, siehe „Bekannte Einschränkungen" unten und
+  [`persistenz-schema.md`](persistenz-schema.md)
 
 ## Plattformböden und ihre Begründung
 
@@ -82,7 +98,9 @@ XCUITest gegen die echte Oberfläche, iOS-26-Simulator erforderlich. Seit P2: Er
 - Ein konservativer Boden hält die Optionen für zukünftige Nutzungen offen.
 - Der Mac-Host für Tests muss keine iOS-26-exklusiven APIs verwenden.
 
-**AusgabenPersistenz (ab P3):** Wird mit Paket P3 entschieden, abhängig von den SwiftData-Anforderungen zu diesem Zeitpunkt.
+**AusgabenPersistenz (seit P3):** iOS 18, macOS 14 – identisch zum Paket. SwiftData selbst benötigt
+mindestens iOS 17/macOS 14; die bestehenden Böden erfüllen das bereits, eine Anhebung war nicht
+nötig.
 
 **App-Target (Ausgaben, ab P2):** iOS 26
 
@@ -91,7 +109,7 @@ XCUITest gegen die echte Oberfläche, iOS-26-Simulator erforderlich. Seit P2: Er
 
 ## Prüfkette (`scripts/pruefen.sh`)
 
-Die Prüfkette läuft auf der lokalen macOS-Umgebung und deckt die Fachlogik ab, nicht die Oberfläche. Eine Persistenzschicht existiert noch nicht (ab P3). Sie wird vor jedem Git-Commit ausgeführt.
+Die Prüfkette läuft auf der lokalen macOS-Umgebung und deckt Fachlogik und Persistenz ab, nicht die Oberfläche. Sie wird vor jedem Git-Commit ausgeführt.
 
 ### Schritte (in dieser Reihenfolge)
 
@@ -104,9 +122,12 @@ Die Prüfkette läuft auf der lokalen macOS-Umgebung und deckt die Fachlogik ab,
    - `swiftSettings: [.swiftLanguageMode(.v6)]` in Package.swift.
    - Die Warnungsfreiheit wird über das Compiler-Flag `-Xswiftc -warnings-as-errors` im Prüfskript erzwungen, nicht in Package.swift.
 
-3. **Tests** (`swift test -Xswiftc -warnings-as-errors`)
-   - Führt alle Tests in AusgabenDomainTests aus.
+3. **Tests** (`swift test -Xswiftc -warnings-as-errors --no-parallel`)
+   - Führt alle Tests in AusgabenDomainTests und AusgabenPersistenzTests aus.
    - Swift Testing (`import Testing`, nicht XCTest).
+   - `--no-parallel` ist seit P3 erforderlich: Gleichzeitig laufende Testfunktionen, die je einen
+     eigenen In-Memory-`ModelContainer` anlegen (`AusgabenPersistenzTests`), lösen vereinzelt einen
+     SwiftData-Absturz aus. Details in [`persistenz-schema.md`](persistenz-schema.md).
 
 4. **Architekturprüfung**
    - Grep in `Sources/` nach direkten Zugriffen auf `Date()`, `Date.now` oder `Calendar.current`.
@@ -140,6 +161,7 @@ Keine zusätzlichen Installationen oder Homebrew erforderlich.
 | Ebene | Framework | Target | Host | Geschwindigkeit | Umfang |
 |-------|-----------|--------|------|-----------------|--------|
 | Unit | Swift Testing | AusgabenDomainTests | Mac | ✓✓✓ | Geld, Datum, Fachlogik |
+| Persistenz/Migration (seit P3) | Swift Testing | AusgabenPersistenzTests | Mac | ✓✓ | SwiftData-Repositories, Transaktionsatomarität, Schemamigration |
 | UI (ab P2) | XCUITest | Ausgaben-UITests | iOS-26-Simulator | ✓ | Workflows, Accessibility |
 
 Die schnelle Schleife (Entwicklung → Test → Commit) deckt die Fachlogik ab. UI-Regressionen werden in der Abnahme (P11) gefunden.
@@ -172,6 +194,12 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
 - **Kein App-Icon-Artwork:** Nur der von Xcode angelegte Platzhalter in `Assets.xcassets`.
 - **Keine Fachdaten in der Oberfläche:** Alle fünf Bereiche zeigen Platzhalter; echte Inhalte kommen
   mit P4 (Verwaltung), P5 (Erfassung, Ausgaben), P9 (Übersicht, Auswertungen).
+- **`AusgabenPersistenzTests` benötigt `--no-parallel`:** siehe Abschnitt „Prüfkette" oben und
+  [`persistenz-schema.md`](persistenz-schema.md).
+- **`AusgabeRepository.suchen(...)` filtert nur den Papierkorb-Status auf SQL-Ebene vor**, alle
+  übrigen Filterfelder danach in Swift (siehe [`persistenz-schema.md`](persistenz-schema.md),
+  „Nicht Teil dieses Pakets"). Für die P3-Testdatenmengen unproblematisch; keine
+  Leistungsmessung gegen den K14-Referenzbestand in diesem Paket.
 
 ## Nächste Schritte
 
@@ -187,5 +215,9 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   (`Aenderungskennungsvergabe`), Installationszustand (ADR-009 §4.2). Details in
   [`repository-vertraege.md`](repository-vertraege.md). Kein SwiftData, keine Grabsteine/Merge (P6),
   keine geräteübergreifende Transaktionsschnittstelle (bewusst zurückgestellt, siehe dort).
-- **P3:** AusgabenPersistenz mit SwiftData – implementiert die Repository-Protokolle aus dem Vorpaket.
+- **P3 (abgeschlossen):** `AusgabenPersistenz` mit SwiftData – implementiert die
+  Repository-Protokolle aus dem Vorpaket (`SwiftDataSpeicher`), zwei Schemaversionen mit explizitem
+  Migrationsplan, ein dauerhafter Fixture-Store für `SchemaV1` sowie Persistenz- und
+  Migrationstests. Details in [`persistenz-schema.md`](persistenz-schema.md). Weiterhin nicht
+  enthalten: Grabsteine/Merge (P6), CloudKit (P13), UI-Anbindung (P4/P5).
 - **P14:** iPad und macOS mit adaptiver Navigation.

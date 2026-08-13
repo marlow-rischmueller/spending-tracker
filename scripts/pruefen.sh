@@ -40,8 +40,12 @@ echo -e "${GREEN}✓ Build erfolgreich${NC}"
 echo ""
 
 # 3. Tests
+# --no-parallel: SwiftData erzeugt bei gleichzeitig laufenden In-Memory-ModelContainern
+# (mehrere parallel ausgeführte Testfunktionen in AusgabenPersistenzTests, ab P3) vereinzelt einen
+# Absturz (Signal 11) beim Anlegen mehrerer Container in rascher Folge. Sequenzielle Ausführung
+# umgeht das zuverlässig und kostet bei dieser Testlaufzeit (Sekunden) nichts Spürbares.
 echo "Schritt 3: Tests..."
-if ! swift test -Xswiftc -warnings-as-errors 2>&1; then
+if ! swift test -Xswiftc -warnings-as-errors --no-parallel 2>&1; then
     echo -e "${RED}✗ Tests fehlgeschlagen${NC}"
     exit 1
 fi

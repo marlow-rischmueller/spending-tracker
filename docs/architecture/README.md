@@ -21,13 +21,17 @@ KI-Komponenten sind im aktuellen Produktumfang bewusst nicht vorgesehen.
 - Entscheidungen sollen nachvollziehbar dokumentiert werden.
 - Architekturänderungen müssen in der Dokumentation aktualisiert werden.
 
+## Vorhandene Inhalte
+
+- [Systemübersicht](systemuebersicht.md)
+- [Projektstruktur](projektstruktur.md)
+- [Repository-Verträge](repository-vertraege.md)
+- [Persistenzschema und Migration](persistenz-schema.md) (seit P3)
+
 ## Geplante Inhalte
 
-- Systemübersicht
 - App-Architektur
-- Datenmodell
-- Persistenz
-- Datenmigration und Sicherung/Wiederherstellung
+- Datenmigration (Fortsetzung) und Sicherung/Wiederherstellung (P6)
 - Synchronisation (erst bei späterer CloudKit-Einführung)
 - Plattformintegration für iPad und macOS (später)
 - Datenschutz

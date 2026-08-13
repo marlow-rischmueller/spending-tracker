@@ -1,0 +1,208 @@
+# Persistenzschema und Migration
+
+Stand: P3 (abgeschlossen). Diese Seite beschreibt die SwiftData-Umsetzung unter
+`Sources/AusgabenPersistenz/` – Schemaversionen, Modellabbildung, Transaktionsstrategie und
+Migration. Sie ergänzt [`repository-vertraege.md`](repository-vertraege.md) (Protokolle,
+Änderungskennungsvergabe) und setzt ADR-003 und ADR-004 in eine konkrete Implementierung um.
+
+## Warum ein eigenes Target
+
+`AusgabenPersistenz` ist das einzige Target, das SwiftData importiert (ADR-003, ADR-010 §4.2).
+Aufrufer – künftig das App-Target, heute nur Tests – sehen ausschließlich die
+Repository-Protokolle und Domänen-Wertetypen aus `AusgabenDomain`; kein SwiftData-Typ verlässt
+diese Schicht.
+
+## Modellabbildung
+
+Sechs `@Model`-Klassen unter `Sources/AusgabenPersistenz/Schema/`, je eine pro
+`AusgabenDomain`-Entität sowie eine für `Installationszustand`:
+
+| SwiftData-Modell | Domänen-Typ |
+|---|---|
+| `SDKategorie` | `Kategorie` |
+| `SDUnterkategorie` | `Unterkategorie` |
+| `SDHaendler` | `Haendler` |
+| `SDZahlungsquelle` | `Zahlungsquelle` |
+| `SDAusgabe` | `Ausgabe` |
+| `SDInstallationszustand` | `Installationszustand` |
+
+**Bewusst keine SwiftData-`@Relationship`, sondern flache `UUID`-Fremdschlüssel** (z. B.
+`SDAusgabe.kategorieID: UUID`, nicht `SDAusgabe.kategorie: SDKategorie?`). Referenzielle
+Integrität (`StammdatenLoeschFehler.nochReferenziert`, Namenseindeutigkeit einer Unterkategorie
+innerhalb ihrer Elternkategorie) ist laut ADR-003/ADR-004 „Aufgabe der Repository-Schicht, nicht
+der Datenbank". Eine SwiftData-Beziehung würde diese Prüfung nicht ersetzen, aber zusätzliche
+CloudKit-Auflagen (verpflichtende Inverse, keine `.deny`-Löschregel) einführen, ohne einen Vorteil
+zu bieten. Die Fremdschlüssel bleiben deshalb einfache Werte, genau wie in den
+Domänen-Entitäten selbst.
+
+Weitere Abbildungsentscheidungen:
+
+- `Aenderungskennung` (`revision: Int64`, `geraeteID: UUID`) wird auf zwei flache Attribute
+  abgebildet statt als eingebetteter Wertetyp.
+- `Kalendertag` wird über `alsUTCDatum()`/`init(ausUTCDatum:)` (ADR-006) als `Date` auf
+  UTC-Mitternacht gespeichert; die Umwandlung findet ausschließlich in
+  `Sources/AusgabenPersistenz/Mapping/` statt.
+- `Herkunft` wird als fester Rohwert-`String` (`"manuell"`/`"wiederkehrend"`) gespeichert, manuell
+  zugeordnet statt über die (nur für einen internen Zweck synthetisierte) `Codable`-Konformität
+  von `Herkunft` – siehe `AusgabeMapping.swift`.
+- `Ausgabe` hat keinen öffentlichen, nicht validierenden Initialisierer (der validierende
+  Initialisierer lehnt ein Datum in der Zukunft ab, F-02). Da diese Prüfung laut K10 **nicht**
+  rückwirkend für Bestandsdaten gelten darf, nutzt `AusgabeMapping.domaene(_:)` einen
+  In-Prozess-JSON-Rundlauf über `Ausgabe`s bestehende `Codable`-Konformität (die intern bereits den
+  nicht validierenden Pfad verwendet) – derselbe Kunstgriff, den die Codable-Ablehnungstests in
+  `AusgabenDomainTests` bereits verwenden.
+
+**CloudKit-Tauglichkeit ab Schemaversion 1** (ADR-004 §4): kein `@Attribute(.unique)`, jedes
+Attribut trägt einen Vorgabewert, keine `@Relationship` und damit keine `.deny`-Löschregeln. Dies
+wird durch Konstruktion sichergestellt (Selbstprüfung); eine automatische CloudKit-Schemavalidierung
+ist erst mit einer echten CloudKit-Verbindung (P13, Apple-Developer-Mitgliedschaft) möglich und
+deshalb nicht Teil dieses Pakets.
+
+## Transaktionsstrategie
+
+`SwiftDataSpeicher` (`Sources/AusgabenPersistenz/SwiftDataSpeicher.swift`) ist ein `actor`, der
+genau einen `ModelContext` hält und alle sechs Protokolle implementiert (analog zum `SpeicherFake`
+aus dem Vorpaket zu P3, aber gegen einen echten `ModelContainer`).
+
+**Verbindliche Anforderung aus `repository-vertraege.md`:** Das Schreiben einer Entität und das
+Fortschreiben von `Installationszustand.lokalerZaehler` müssen in derselben Transaktion erfolgen.
+Umsetzung: Jede schreibende Methode
+
+1. prüft fachliche Vorbedingungen (z. B. `UnterkategorieSpeichernFehler.nameBereitsVergeben`,
+   `StammdatenLoeschFehler.nochReferenziert`) **vor** jeder Kontextmutation,
+2. berechnet die neue Änderungskennung über `Aenderungskennungsvergabe` und schreibt dabei
+   `lokalerZaehler` in die (noch nicht gespeicherte) `SDInstallationszustand`-Zeile,
+3. schreibt die Fachfelder und Metadaten der Zielzeile,
+4. ruft genau einmal `context.save()` auf.
+
+Schlägt Schritt 4 fehl, macht `context.rollback()` beide Änderungen (Entität und Zähler) gemeinsam
+rückgängig – ein Fehlschlag hinterlässt nie einen Teilzustand. `AtomaritaetTests.swift` prüft dies
+über den einzigen Weg, den die Repository-Schicht selbst kennt: Ein abgelehnter Schreibversuch
+(doppelter Name, referenzierte Löschung) lässt `lokalerZaehler` nachweislich unverändert.
+
+**`sichernMitRollback()` statt eines rohen `context.save()` an jeder Schreibstelle.** Der Actor teilt
+genau einen `ModelContext` über alle sechs Protokolle. Ein `loeschen(...)`, dessen `save()`
+fehlschlägt, hinterließe ohne Rollback die bereits vorgenommene `context.delete(...)`-Mutation als
+„pending change" im geteilten Kontext – der Aufrufer hat einen Fehler erhalten und hält die Löschung
+für nicht erfolgt, trotzdem würde sie beim nächsten erfolgreichen `save()` eines völlig anderen,
+unabhängigen Aufrufs unbeabsichtigt mitcommittet. Dieser Fund einer unabhängigen Opus-Prüfung führte
+dazu, dass **jeder** `context.save()`-Aufruf – auch in den vier `loeschen(...)`-Methoden, in
+`InstallationszustandSpeicher.schreiben(_:)` und im einmaligen Bootstrap der
+`SDInstallationszustand`-Zeile – über `sichernMitRollback()` läuft, nicht nur im `speichern`-Pfad der
+Entitäten.
+
+`loeschen(...)` vergibt bewusst **keine** neue Änderungskennung: Die physische Löschung von
+Stammdaten ist – anders als das in ADR-009 §4.3 genannte „endgültige Löschen" einer `Ausgabe` mit
+Grabstein – kein synchronisierbarer Vorgang, solange es keinen Grabstein-Typ gibt (P6). Der
+`lokalerZaehler` bleibt bei einer erfolgreichen Löschung deshalb unverändert.
+
+## Schemaversionen und Migration
+
+| Version | Änderung |
+|---|---|
+| `SchemaV1` (1.0.0) | Erste Version: die sechs Modelle wie oben beschrieben. |
+| `SchemaV2` (2.0.0, aktuell) | `SDAusgabe` erhält `waehrungscode: String = "EUR"`. |
+
+`AktuellesSchema.swift` bündelt Typaliase auf die jeweils aktuelle Version (`SchemaV2`), damit
+`SwiftDataSpeicher` und die Mapping-Schicht nicht direkt auf eine konkrete Versionsnummer verweisen.
+
+**Warum es in P3 bereits eine zweite Version gibt.** ADR-003 §6 verlangt: „Ein Migrationstest lädt
+jeden [Fixture-]Stand und prüft nach der Migration die Datenwerte – nicht nur, dass das Öffnen
+gelingt." Ohne eine zweite Version gäbe es nichts zu migrieren. Die Änderung ist bewusst realistisch
+und nicht beliebig gewählt: ADR-006 §7 nennt Mehrwährungsfähigkeit ausdrücklich als plausible
+spätere Erweiterung von `Geldbetrag`. `AusgabenDomain` selbst bleibt unverändert –
+`waehrungscode` ist eine rein persistenzinterne Vorbereitung, die die Mapping-Schicht beim
+Schreiben konstant auf `Geldbetrag.waehrung` setzt und beim Lesen validiert.
+
+Die Migrationsstufe in `AusgabenMigrationPlan` ist bewusst `.custom` statt `.lightweight`: Neben dem
+neuen Attribut normalisiert sie zusätzlich eine echte Datenwert-Transformation – eine nur aus
+Leerraum bestehende `notiz` wird auf `nil` gesetzt. Das macht die migrierten Datenwerte für einen
+Test tatsächlich prüfbar, statt nur eine strukturelle Änderung zu demonstrieren.
+
+## Fixture-Store
+
+`Tests/AusgabenPersistenzTests/Fixtures/SchemaV1/ausgaben-schema-v1.store` ist ein kleiner,
+dauerhaft eingecheckter SwiftData-Store der Version 1 (ADR-003 §6: „Der Fixture-Store jeder Version
+verbleibt dauerhaft im Repository"). Er enthält zwei Kategorien (darunter die Systemkategorie
+„Sonstiges"), eine Unterkategorie, einen Händler, eine Zahlungsquelle und drei Ausgaben – darunter
+eine mit nur aus Leerraum bestehender Notiz (prüft die Migrationsnormalisierung), eine wiederkehrend
+erzeugte mit nicht leerer Notiz (muss unverändert bleiben) und eine im Papierkorb.
+
+Nur die SwiftData-Hauptdatei wird eingecheckt, keine `-shm`/`-wal`-Begleitdateien: Ein frisch
+geschriebener, sauber geschlossener Store lässt sich beim erneuten Öffnen allein aus der
+Hauptdatei rekonstruieren (empirisch verifiziert, bevor die Datei übernommen wurde).
+
+`Tests/AusgabenPersistenzTests/Testhilfen/SchemaV1FixtureDaten.swift` enthält sowohl die festen,
+dokumentierten IDs/Werte für Testassertions als auch `erzeugeSchemaV1FixtureStore(an:)`, die den
+Store erzeugt hat. Diese Funktion ist **kein** laufender Test – sie wird nur manuell aufgerufen,
+falls ein künftiges `SchemaV3` einen neuen Fixture-Stand für `SchemaV2` braucht.
+
+Migrationstests (`MigrationTests.swift`) kopieren den eingecheckten, schreibgeschützten Fixture in
+ein temporäres Verzeichnis, öffnen ihn dort mit `AusgabenModelContainer.erzeugeAnURL(_:)`
+(`SchemaV2` + `AusgabenMigrationPlan`) und prüfen anschließend konkrete Datenwerte alle migrierten
+Entitäten – nicht nur, dass der Store sich öffnen lässt.
+
+## Testabdeckung: Haltbarkeit und Nebenläufigkeit
+
+Die Repository-Tests (siehe `docs/testing/README.md`, Ebene 2) laufen bewusst gegen einen
+In-Memory-`ModelContext` und decken deshalb zwei Fragen nicht ab, die für P3 zentral sind. Beide
+werden in `DurabilitaetUndNebenlaeufigkeitTests.swift` gesondert geprüft:
+
+- **Haltbarkeit über einen Neustart hinweg** – der eigentliche Zweck jeder Persistenzschicht –, da
+  `fetch` gegen einen In-Memory-Kontext auch ungespeicherte Objekte im selben Kontext sieht und ein
+  In-Memory-Test allein deshalb keinen echten Neustart simuliert. Der Test schreibt über
+  `AusgabenModelContainer.erzeugeAnURL(_:)` in eine temporäre Datei, lässt Container und Speicher
+  den Gültigkeitsbereich verlassen, öffnet an derselben URL einen zweiten, unabhängigen Container und
+  prüft sowohl die Entität als auch `Installationszustand.lokalerZaehler` im neuen Speicher.
+- **Echte Nebenläufigkeit auf demselben `SwiftDataSpeicher`**: Alle übrigen Tests rufen
+  `speichern(...)` sequenziell auf; die in ADR-009 §4.3 geforderte Eindeutigkeit vergebener
+  Revisionen wird dadurch nie unter tatsächlicher Nebenläufigkeit geprüft. Ein `withThrowingTaskGroup`
+  mit 25 gleichzeitigen `speichern(...)`-Aufrufen auf **einen** Speicher belegt, dass die
+  Actor-Isolation N verschiedene, lückenlose Revisionen `1...N` erzwingt und `lokalerZaehler`
+  anschließend exakt `N` beträgt.
+
+`AusgabenModelContainer.erzeugeProduktiv()` bleibt bewusst ohne eigenen Test: Ihn auszuführen würde
+entweder in das echte `Application Support`-Verzeichnis der ausführenden Maschine schreiben oder eine
+Umgebungsvariablen-Manipulation (`HOME`) erfordern, deren Zuverlässigkeit über Foundation-Implementierungen
+hinweg nicht gesichert ist – beides ein schlechterer Kompromiss als die Lücke selbst. Der
+gemeinsame Risikoanteil (derselbe `ModelContainer(for:migrationPlan:configurations:)`-Aufruf, nur
+mit einer anderen `ModelConfiguration`) ist über den Haltbarkeitstest gegen `erzeugeAnURL(_:)`
+abgedeckt; nur die Verzeichnisauflösung selbst bleibt ungetestet.
+
+## Bekannte Einschränkung: Testausführung erfordert `--no-parallel`
+
+Werden mehrere `AusgabenPersistenzTests`-Testfunktionen von Swift Testing gleichzeitig als
+nebenläufige Tasks ausgeführt (Vorgabeverhalten), stürzt der Testprozess vereinzelt mit Signal 11
+ab – reproduzierbar bei mehrfachem Lauf ohne `--no-parallel`, nie damit. Ursache ist das
+gleichzeitige Anlegen mehrerer unabhängiger In-Memory-`ModelContainer` in rascher Folge; dies
+betrifft ausschließlich die Testausführung (jede Testfunktion erzeugt ihren eigenen Container über
+`neuerSpeicher()`), nicht die Produktivarchitektur, die pro Installation genau einen Container
+vorsieht. `scripts/pruefen.sh` ruft deshalb `swift test --no-parallel` auf; dies wurde über mehrere
+Wiederholungen als zuverlässig verifiziert.
+
+**Abgrenzung zur Nebenläufigkeit innerhalb eines Speichers:** Der `withThrowingTaskGroup`-Test in
+`DurabilitaetUndNebenlaeufigkeitTests.swift` (siehe oben) belegt über mehrere Wiederholungen
+zuverlässig, dass 25 gleichzeitige Schreibvorgänge auf **einen** `SwiftDataSpeicher` korrekt
+serialisiert werden. Das Signal-11-Problem entsteht ausschließlich beim gleichzeitigen **Anlegen
+mehrerer unabhängiger `ModelContainer`** (ein Container je Testfunktion) und ist damit auf
+SwiftDatas Container-Erzeugung selbst eingegrenzt, nicht auf eine unsichere Nebenläufigkeit
+innerhalb von `SwiftDataSpeicher`.
+
+## Nicht Teil dieses Pakets
+
+- CloudKit-Anbindung, echte CloudKit-Schemavalidierung (P13).
+- Grabstein-Typ, Merge-/Konfliktvergleich nach ADR-009 §4.5–4.8, Papierkorb-Bereinigung (P6).
+- Serien, Regelversionen, Vorkommnisse (ADR-005, P7).
+- UI-Anbindung, Stammdaten-/Onboarding-Oberfläche (P4/P5).
+- Automatische Sicherung vor einer Migration (ADR-003 §4: „Vor einer Migration erzeugt die App eine
+  Sicherung"). Diese Sicherung setzt die Sicherungsverwaltung aus ADR-007 voraus, die erst mit P6
+  entsteht; `AusgabenMigrationPlan` migriert deshalb bislang ohne vorgelagerte Sicherung.
+- Leistungstests gegen den K14-Referenzbestand (25.000 Ausgaben) – `AusgabeRepository.suchen(...)`
+  filtert bislang nur den Papierkorb-Status auf SQL-Ebene vor, alle übrigen Filterfelder werden nach
+  dem Laden in Swift angewendet (ein einziges `#Predicate` mit allen optionalen Filterfeldern sprengt
+  die Typprüfzeit des Makros). Zusätzlich läuft `AusgabeMapping.domaene(_:)` – der JSON-Rundlauf, der
+  `Ausgabe`s Zukunftsprüfung für Bestandsdaten umgeht (siehe oben) – je Treffer einzeln, nicht nur
+  einmal je Aufruf. Beides ist für die in P3 geprüften kleinen Datenmengen unproblematisch; eine
+  SQL-Vorfilterung je Feld und/oder ein günstigerer Rekonstruktionsweg für `Ausgabe` bleiben mögliche
+  spätere Optimierungen, falls P9/P11 das K14-Zielwert (gefilterte Listenabfrage unter 100 ms bei
+  25.000 Ausgaben) nicht erreichen.

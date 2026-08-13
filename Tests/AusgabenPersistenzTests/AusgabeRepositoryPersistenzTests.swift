@@ -1,0 +1,305 @@
+import AusgabenDomain
+import AusgabenPersistenz
+import Foundation
+import Testing
+
+@Suite("AusgabeRepository – Persistenz")
+struct AusgabeRepositoryPersistenzTests {
+    private func heute() throws -> Kalendertag { try Kalendertag(jahr: 2026, monat: 8, tag: 13) }
+
+    private func ausgabe(
+        betrag cent: Int64 = 500,
+        datum: Kalendertag,
+        heute: Kalendertag,
+        kategorieID: UUID = UUID(),
+        unterkategorieID: UUID? = nil,
+        haendlerID: UUID? = nil,
+        zahlungsquelleID: UUID? = nil,
+        notiz: String? = nil,
+        herkunft: Herkunft = .manuell,
+        geloeschtAm: Kalendertag? = nil
+    ) throws -> Ausgabe {
+        try Ausgabe(
+            metadaten: try testMetadaten(tag: heute),
+            betrag: try Geldbetrag(cent: cent),
+            datum: datum,
+            heute: heute,
+            kategorieID: kategorieID,
+            unterkategorieID: unterkategorieID,
+            haendlerID: haendlerID,
+            zahlungsquelleID: zahlungsquelleID,
+            notiz: notiz,
+            herkunft: herkunft,
+            geloeschtAm: geloeschtAm
+        )
+    }
+
+    // MARK: - Speichern und Metadatenvergabe
+
+    @Test("speichern vergibt bei Neuanlage Revision 1, bei Aktualisierung eine höhere Revision")
+    func testSpeichernVergibtRevisionen() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let tag = try heute()
+        let angelegt = try await repo.speichern(ausgabe(datum: tag, heute: tag), heute: tag)
+        #expect(angelegt.metadaten.aenderungskennung.revision == 1)
+
+        let geaendert = try Ausgabe(
+            metadaten: angelegt.metadaten,
+            betrag: try Geldbetrag(cent: 999),
+            datum: angelegt.datum,
+            heute: tag,
+            kategorieID: angelegt.kategorieID
+        )
+        let aktualisiert = try await repo.speichern(geaendert, heute: tag)
+        #expect(aktualisiert.metadaten.aenderungskennung.revision == 2)
+        #expect(aktualisiert.betrag.cent == 999)
+    }
+
+    // MARK: - Filter
+
+    @Test("suchen filtert nach Zeitraum, Kategorie, Unterkategorie, Händler, Zahlungsquelle und Herkunft")
+    func testFilterFelder() async throws {
+        let speicher = try neuerSpeicher()
+        let ausgabeRepo: any AusgabeRepository = speicher
+        let tag = try heute()
+        let kategorieA = UUID()
+        let kategorieB = UUID()
+        let unterkategorie = UUID()
+        let haendler = UUID()
+        let zahlungsquelle = UUID()
+
+        let treffer = try await ausgabeRepo.speichern(
+            ausgabe(
+                datum: tag,
+                heute: tag,
+                kategorieID: kategorieA,
+                unterkategorieID: unterkategorie,
+                haendlerID: haendler,
+                zahlungsquelleID: zahlungsquelle,
+                herkunft: .wiederkehrend
+            ),
+            heute: tag
+        )
+        try await ausgabeRepo.speichern(
+            ausgabe(datum: tag.plus(tage: -1), heute: tag, kategorieID: kategorieB),
+            heute: tag
+        )
+
+        var filter = AusgabenFilter()
+        filter.kategorieID = kategorieA
+        var ergebnis = try await ausgabeRepo.suchen(filter)
+        #expect(ergebnis.map(\.metadaten.id) == [treffer.metadaten.id])
+
+        filter = AusgabenFilter()
+        filter.unterkategorieID = unterkategorie
+        ergebnis = try await ausgabeRepo.suchen(filter)
+        #expect(ergebnis.map(\.metadaten.id) == [treffer.metadaten.id])
+
+        filter = AusgabenFilter()
+        filter.haendlerID = haendler
+        ergebnis = try await ausgabeRepo.suchen(filter)
+        #expect(ergebnis.map(\.metadaten.id) == [treffer.metadaten.id])
+
+        filter = AusgabenFilter()
+        filter.zahlungsquelleID = zahlungsquelle
+        ergebnis = try await ausgabeRepo.suchen(filter)
+        #expect(ergebnis.map(\.metadaten.id) == [treffer.metadaten.id])
+
+        filter = AusgabenFilter()
+        filter.herkunft = .wiederkehrend
+        ergebnis = try await ausgabeRepo.suchen(filter)
+        #expect(ergebnis.map(\.metadaten.id) == [treffer.metadaten.id])
+
+        filter = AusgabenFilter()
+        filter.zeitraum = try Kalenderzeitraum(start: tag, ende: tag)
+        ergebnis = try await ausgabeRepo.suchen(filter)
+        #expect(ergebnis.map(\.metadaten.id) == [treffer.metadaten.id])
+    }
+
+    @Test("Volltextsuche findet Treffer sowohl in der Notiz als auch im referenzierten Händlernamen")
+    func testVolltextsuche() async throws {
+        let speicher = try neuerSpeicher()
+        let ausgabeRepo: any AusgabeRepository = speicher
+        let haendlerRepo: any HaendlerRepository = speicher
+        let tag = try heute()
+
+        let edeka = try await haendlerRepo.speichern(
+            Haendler(metadaten: try testMetadaten(tag: tag), anzeigename: "Edeka"),
+            heute: tag
+        )
+        let perNotiz = try await ausgabeRepo.speichern(
+            ausgabe(datum: tag, heute: tag, notiz: "Wocheneinkauf Getränke"),
+            heute: tag
+        )
+        let perHaendler = try await ausgabeRepo.speichern(
+            ausgabe(datum: tag, heute: tag, haendlerID: edeka.metadaten.id),
+            heute: tag
+        )
+        try await ausgabeRepo.speichern(ausgabe(datum: tag, heute: tag, notiz: "unbeteiligt"), heute: tag)
+
+        var filter = AusgabenFilter()
+        filter.volltext = "getränke"
+        let notizTreffer = try await ausgabeRepo.suchen(filter)
+        #expect(notizTreffer.map(\.metadaten.id) == [perNotiz.metadaten.id])
+
+        filter = AusgabenFilter()
+        filter.volltext = "EDEKA"
+        let haendlerTreffer = try await ausgabeRepo.suchen(filter)
+        #expect(haendlerTreffer.map(\.metadaten.id) == [perHaendler.metadaten.id])
+    }
+
+    @Test("Der Papierkorb ist standardmäßig ausgeblendet; nurPapierkorb liefert ausschließlich gelöschte")
+    func testPapierkorbFilter() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let tag = try heute()
+        let aktive = try await repo.speichern(ausgabe(datum: tag, heute: tag), heute: tag)
+        let geloeschte = try await repo.speichern(
+            ausgabe(datum: tag, heute: tag).geloescht(am: tag),
+            heute: tag
+        )
+
+        let standard = try await repo.suchen(AusgabenFilter())
+        #expect(standard.map(\.metadaten.id) == [aktive.metadaten.id])
+
+        var papierkorbFilter = AusgabenFilter()
+        papierkorbFilter.nurPapierkorb = true
+        let papierkorb = try await repo.suchen(papierkorbFilter)
+        #expect(papierkorb.map(\.metadaten.id) == [geloeschte.metadaten.id])
+    }
+
+    // MARK: - Sortierung inkl. Tie-Break
+
+    @Test("Sortierung nach Datum sortiert korrekt und bricht Gleichstand stabil über die ID")
+    func testSortierungDatumMitTieBreak() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let tag = try heute()
+
+        let a = try await repo.speichern(ausgabe(datum: tag, heute: tag), heute: tag)
+        let b = try await repo.speichern(ausgabe(datum: tag, heute: tag), heute: tag)
+        let frueher = try await repo.speichern(ausgabe(datum: tag.plus(tage: -1), heute: tag), heute: tag)
+
+        let erwarteteReihenfolgeGleichstand = [a, b].sorted { $0.metadaten.id.uuidString < $1.metadaten.id.uuidString }
+
+        let absteigend = try await repo.suchen(AusgabenFilter(), sortierung: .datumAbsteigend)
+        #expect(
+            absteigend.map(\.metadaten.id) == erwarteteReihenfolgeGleichstand.map(\.metadaten.id) + [
+                frueher.metadaten.id
+            ])
+
+        let aufsteigend = try await repo.suchen(AusgabenFilter(), sortierung: .datumAufsteigend)
+        #expect(
+            aufsteigend.map(\.metadaten.id) == [frueher.metadaten.id]
+                + erwarteteReihenfolgeGleichstand.map(\.metadaten.id))
+    }
+
+    @Test("Sortierung nach Betrag sortiert korrekt und bricht Gleichstand stabil über die ID")
+    func testSortierungBetragMitTieBreak() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let tag = try heute()
+
+        let a = try await repo.speichern(ausgabe(betrag: 500, datum: tag, heute: tag), heute: tag)
+        let b = try await repo.speichern(ausgabe(betrag: 500, datum: tag, heute: tag), heute: tag)
+        let teurer = try await repo.speichern(ausgabe(betrag: 999, datum: tag, heute: tag), heute: tag)
+
+        let erwarteteReihenfolgeGleichstand = [a, b].sorted { $0.metadaten.id.uuidString < $1.metadaten.id.uuidString }
+
+        let absteigend = try await repo.suchen(AusgabenFilter(), sortierung: .betragAbsteigend)
+        #expect(
+            absteigend.map(\.metadaten.id) == [teurer.metadaten.id]
+                + erwarteteReihenfolgeGleichstand.map(\.metadaten.id)
+        )
+
+        let aufsteigend = try await repo.suchen(AusgabenFilter(), sortierung: .betragAufsteigend)
+        #expect(
+            aufsteigend.map(\.metadaten.id) == erwarteteReihenfolgeGleichstand.map(\.metadaten.id) + [
+                teurer.metadaten.id
+            ]
+        )
+    }
+
+    // MARK: - limit-Vertrag
+
+    @Test("Ein negatives limit wirft AusgabenSuchfehler.ungueltigesLimit")
+    func testLimitNegativWirft() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        await #expect(throws: AusgabenSuchfehler.ungueltigesLimit(-1)) {
+            try await repo.suchen(AusgabenFilter(), sortierung: .datumAbsteigend, limit: -1)
+        }
+    }
+
+    @Test("limit == 0 liefert ein leeres Ergebnis statt eines Fehlers")
+    func testLimitNullLiefertLeer() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let tag = try heute()
+        try await repo.speichern(ausgabe(datum: tag, heute: tag), heute: tag)
+
+        let ergebnis = try await repo.suchen(AusgabenFilter(), sortierung: .datumAbsteigend, limit: 0)
+        #expect(ergebnis.isEmpty)
+    }
+
+    @Test("limit begrenzt die Ergebnismenge stabil über wiederholte Aufrufe bei Gleichständen")
+    func testLimitStabilBeiGleichstand() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let tag = try heute()
+        for _ in 0..<5 {
+            try await repo.speichern(ausgabe(datum: tag, heute: tag), heute: tag)
+        }
+
+        let erstesErgebnis = try await repo.suchen(AusgabenFilter(), sortierung: .datumAbsteigend, limit: 3)
+        let zweitesErgebnis = try await repo.suchen(AusgabenFilter(), sortierung: .datumAbsteigend, limit: 3)
+        #expect(erstesErgebnis.count == 3)
+        #expect(erstesErgebnis.map(\.metadaten.id) == zweitesErgebnis.map(\.metadaten.id))
+    }
+
+    @Test("finden liefert nil für unbekannte ID")
+    func testFindenUnbekannt() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        #expect(try await repo.finden(id: UUID()) == nil)
+    }
+
+    @Test("suchen liefert ein leeres Ergebnis für einen völlig leeren Bestand")
+    func testSuchenLeererBestand() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let ergebnis = try await repo.suchen(AusgabenFilter())
+        #expect(ergebnis.isEmpty)
+    }
+
+    @Test("Ein leerer Volltext-String wirkt wie kein Textfilter")
+    func testLeererVolltextIstKeinFilter() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let tag = try heute()
+        try await repo.speichern(ausgabe(datum: tag, heute: tag, notiz: "Wocheneinkauf"), heute: tag)
+
+        var filter = AusgabenFilter()
+        filter.volltext = ""
+        let ergebnis = try await repo.suchen(filter)
+        #expect(ergebnis.count == 1)
+    }
+
+    @Test("speichern lehnt einen dangling Fremdschlüssel nicht ab – Referenzprüfung ist Aufgabe von loeschen")
+    func testDanglingFremdschluesselWirdGespeichert() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let tag = try heute()
+        let unbekannteKategorieID = UUID()
+
+        let gespeichert = try await repo.speichern(
+            ausgabe(datum: tag, heute: tag, kategorieID: unbekannteKategorieID),
+            heute: tag
+        )
+        #expect(gespeichert.kategorieID == unbekannteKategorieID)
+
+        let gefunden = try #require(await repo.finden(id: gespeichert.metadaten.id))
+        #expect(gefunden.kategorieID == unbekannteKategorieID)
+    }
+}

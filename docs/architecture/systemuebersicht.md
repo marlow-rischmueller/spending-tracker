@@ -1,6 +1,6 @@
 # Systemübersicht
 
-Stand: Vorpaket zu P3. Diese Seite beschreibt die Schichten, wie sie **heute** tatsächlich existieren –
+Stand: P3 (abgeschlossen). Diese Seite beschreibt die Schichten, wie sie **heute** tatsächlich existieren –
 keine Ausblicke ohne Grundlage in einer angenommenen ADR. Der geplante weitere Ausbau steht in
 [`projektstruktur.md`](projektstruktur.md) unter „Nächste Schritte".
 
@@ -44,7 +44,19 @@ keine Ausblicke ohne Grundlage in einer angenommenen ADR. Der geplante weitere A
 │ AusgabenDomainInfo            Infrastrukturnachweis (P0)    │
 └─────────────────────────────────────────────────────────────┘
                               ▲
-                              │ lokale Package-Abhängigkeit (noch ungenutzt, s. u.)
+                              │
+┌─────────────────────────────────────────────────────────────┐
+│ AusgabenPersistenz (Sources/AusgabenPersistenz/, seit P3)    │
+│                                                               │
+│ Schema/     SchemaV1, SchemaV2, AusgabenMigrationPlan,       │
+│             AktuellesSchema (Typaliase)                      │
+│ Mapping/    Domäne <-> SwiftData, je Entität                 │
+│ SwiftDataSpeicher   actor, implementiert alle sechs           │
+│                     Repository-Protokolle + Speicher         │
+│ AusgabenModelContainer  In-Memory-/Datei-Container-Fabrik    │
+└─────────────────────────────────────────────────────────────┘
+                              ▲
+                              │ lokale Package-Abhängigkeit (in der Oberfläche noch ungenutzt, s. u.)
 ┌─────────────────────────────────────────────────────────────┐
 │ Ausgaben.xcodeproj – App-Target „Ausgaben" (iOS 26)          │
 │                                                               │
@@ -56,21 +68,25 @@ keine Ausblicke ohne Grundlage in einer angenommenen ADR. Der geplante weitere A
 └─────────────────────────────────────────────────────────────┘
 ```
 
-Es gibt aktuell zwei Schichten: das Paket-Target `AusgabenDomain` (mit Test-Target
-`AusgabenDomainTests`) und, seit P2, das App-Target `Ausgaben` im versionierten
-`Ausgaben.xcodeproj` (mit `AusgabenTests` und `AusgabenUITests`). Eine Persistenzschicht
-(`AusgabenPersistenz`, ab P3) existiert noch nicht. Die Repository-Protokolle für die P1b-Entitäten
-sind seit dem Vorpaket zu P3 unter `Sources/AusgabenDomain/Repositories/` angelegt (Details in
-[`repository-vertraege.md`](repository-vertraege.md)) – ihre Implementierung folgt erst mit
-`AusgabenPersistenz`.
+Es gibt aktuell drei Schichten: das Paket-Target `AusgabenDomain` (mit Test-Target
+`AusgabenDomainTests`), seit P3 das Paket-Target `AusgabenPersistenz` (mit Test-Target
+`AusgabenPersistenzTests`) und, seit P2, das App-Target `Ausgaben` im versionierten
+`Ausgaben.xcodeproj` (mit `AusgabenTests` und `AusgabenUITests`). Die Repository-Protokolle für die
+P1b-Entitäten sind seit dem Vorpaket zu P3 unter `Sources/AusgabenDomain/Repositories/` angelegt
+(Details in [`repository-vertraege.md`](repository-vertraege.md)); ihre SwiftData-Implementierung
+ist seit P3 in `AusgabenPersistenz` fertig (Details in
+[`persistenz-schema.md`](persistenz-schema.md)).
 
 ## Abhängigkeitsrichtung
 
-`AusgabenDomain` hängt von nichts außer der Swift-Standardbibliothek und `Foundation` ab. Das
-App-Target `Ausgaben` hat seit P2 eine lokale Package-Abhängigkeit auf `AusgabenDomain` (verdrahtet
-im Xcode-Projekt), importiert sie aber in keiner View – P2 zeigt ausschließlich Platzhalter ohne
-Fachdaten. Die erste tatsächliche Nutzung entsteht mit P4/P5. `AusgabenPersistenz` existiert weiterhin
-nicht. Diese Richtung – Fachdomäne ohne Außenabhängigkeiten, alles andere hängt von ihr ab, nie
+`AusgabenDomain` hängt von nichts außer der Swift-Standardbibliothek und `Foundation` ab.
+`AusgabenPersistenz` hängt seit P3 ausschließlich von `AusgabenDomain` ab und ist das einzige
+Target, das `SwiftData` importieren darf (ADR-003, ADR-010 §4.2). Das App-Target `Ausgaben` hat seit
+P2 eine lokale Package-Abhängigkeit auf `AusgabenDomain` (verdrahtet im Xcode-Projekt), importiert
+sie aber in keiner View – es gibt noch keine Fachdaten anzuzeigen. `AusgabenPersistenz` ist seit P3
+als Produkt buildbar, im Xcode-Projekt aber noch nicht als Abhängigkeit des App-Targets verdrahtet;
+das folgt mit der ersten tatsächlichen Nutzung in P4/P5. Diese Richtung – Fachdomäne ohne
+Außenabhängigkeiten, die Persistenzschicht hängt nur von ihr ab, alles andere hängt von beiden, nie
 umgekehrt – ist durch ADR-010 §4.2 festgelegt.
 
 `Foundation` wird ausschließlich für `Decimal`/`Decimal.FormatStyle` (Geldformatierung),
@@ -136,9 +152,33 @@ P1b-Entität), die Vergaberegel für Änderungskennungen aus ADR-009 §4.3 als r
 Protokollzuschnitts und die bewusst zurückgestellte geräteübergreifende Transaktionsschnittstelle
 stehen in [`repository-vertraege.md`](repository-vertraege.md).
 
-Ausdrücklich **nicht** Teil dieses Pakets: SwiftData/`AusgabenPersistenz` (P3), Grabstein-Typ und
-Merge-/Konfliktvergleich (P6/P13), Serien/Regelversionen/Vorkommnisse (P7), jede Art von
-UI-Anbindung.
+Ausdrücklich **nicht** Teil dieses Pakets: Grabstein-Typ und Merge-/Konfliktvergleich (P6/P13),
+Serien/Regelversionen/Vorkommnisse (P7), jede Art von UI-Anbindung. SwiftData/`AusgabenPersistenz`
+war zu diesem Zeitpunkt zurückgestellt (P3) – siehe folgender Abschnitt.
+
+## Die Rolle der Persistenzschicht (P3)
+
+`AusgabenPersistenz` implementiert die im Vorpaket entworfenen Repository-Protokolle gegen
+SwiftData: `SwiftDataSpeicher` (ein `actor`, der alle sechs Protokolle über einen gemeinsamen
+`ModelContext` erfüllt), zwei versionierte Schemata mit explizitem `SchemaMigrationPlan`, eine
+Mapping-Schicht zwischen `AusgabenDomain`-Wertetypen und den SwiftData-Modellen sowie eine
+`ModelContainer`-Fabrik für In-Memory- und Datei-Container. Details, Begründungen der
+Abbildungsentscheidungen und die bekannte `--no-parallel`-Testeinschränkung stehen in
+[`persistenz-schema.md`](persistenz-schema.md).
+
+Zwei Entwurfsentscheidungen ziehen sich durch die gesamte Schicht:
+
+- **Flache `UUID`-Fremdschlüssel statt SwiftData-`@Relationship`.** Referenzielle Integrität bleibt
+  vollständig Aufgabe der Repository-Schicht (wie im Vorpaket zu P3 festgelegt); das Schema selbst
+  bleibt dadurch trivial CloudKit-tauglich, ohne Beziehungen, Inverse oder Löschregeln zu benötigen.
+- **Genau ein `ModelContext` je `SwiftDataSpeicher`-Instanz, ein `save()` je Schreibvorgang.** Das
+  ist die konkrete Umsetzung der im Vorpaket verlangten Atomarität von Entität und
+  `Installationszustand.lokalerZaehler`: Beide werden im selben Kontext mutiert, bevor genau einmal
+  gespeichert wird; ein Fehlschlag rollt beides gemeinsam zurück.
+
+Ausdrücklich **nicht** Teil dieses Pakets: Grabstein-Typ und Merge-/Konfliktvergleich (P6/P13),
+Serien/Regelversionen/Vorkommnisse (P7), CloudKit-Anbindung (P13), jede Art von UI-Anbindung
+(P4/P5), Leistungstests gegen den K14-Referenzbestand.
 
 ## Die Rolle der Oberfläche (P2)
 
@@ -159,14 +199,15 @@ Fachlogik in der Oberfläche verwendet wird.
   Abhängigkeit des App-Targets verdrahtet (passend zur in `projektstruktur.md` dokumentierten
   Zielarchitektur), wird aber in P2 nirgends importiert – es gibt noch keine Fachdaten anzuzeigen.
 
-Ausdrücklich **nicht** Teil von P2: SwiftData/Persistenz (P3), echte Erfassungsformulare oder
-Kategorie-/Zahlungsquellenverwaltung (P4/P5), Face-ID-Sperre (P10), Kategorie-Farbpalette oder
-Icon-Picker (P4 ff.).
+Ausdrücklich **nicht** Teil von P2: echte Erfassungsformulare oder Kategorie-/
+Zahlungsquellenverwaltung (P4/P5), Face-ID-Sperre (P10), Kategorie-Farbpalette oder Icon-Picker
+(P4 ff.). SwiftData/Persistenz war zu diesem Zeitpunkt zurückgestellt (P3, siehe oben).
 
 ## Prüfkette
 
 Siehe [`projektstruktur.md`](projektstruktur.md) für die vollständige Beschreibung von
 `scripts/pruefen.sh`. Kurzfassung: Formatprüfung, Build im Swift-6-Modus mit
-Warnungen-als-Fehler, Tests (Swift Testing), Architekturprüfung (kein `Date()`/`Calendar.current`
-in `Sources/`). Deckt weiterhin nur `Sources/`/`Tests/` ab, nicht das App-Target – Build und
-XCUITest von `Ausgaben.xcodeproj` laufen separat über `xcodebuild` (ADR-010 §6).
+Warnungen-als-Fehler, Tests (Swift Testing, seit P3 mit `--no-parallel` wegen einer bekannten
+SwiftData-Testeinschränkung), Architekturprüfung (kein `Date()`/`Calendar.current` in `Sources/`).
+Deckt weiterhin nur `Sources/`/`Tests/` ab, nicht das App-Target – Build und XCUITest von
+`Ausgaben.xcodeproj` laufen separat über `xcodebuild` (ADR-010 §6).

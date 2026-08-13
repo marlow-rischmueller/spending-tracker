@@ -1,0 +1,83 @@
+import AusgabenDomain
+import Foundation
+import SwiftData
+
+extension SwiftDataSpeicher: HaendlerRepository {
+    private func zeile(haendlerID id: UUID) throws -> SDHaendler? {
+        var deskriptor = FetchDescriptor<SDHaendler>(predicate: #Predicate { $0.id == id })
+        deskriptor.fetchLimit = 1
+        return try context.fetch(deskriptor).first
+    }
+
+    public func finden(id: UUID) async throws -> Haendler? {
+        try zeile(haendlerID: id).map(domaene)
+    }
+
+    @discardableResult
+    public func speichern(_ haendler: Haendler, heute: Kalendertag) async throws -> Haendler {
+        let bestehendeZeile = try zeile(haendlerID: haendler.metadaten.id)
+        let bestehendeMetadaten = try bestehendeZeile.map(leseMetadaten)
+        do {
+            let neueMetadaten = try metadatenFuerSchreiben(
+                id: haendler.metadaten.id,
+                bestehend: bestehendeMetadaten,
+                heute: heute
+            )
+            let zielZeile = bestehendeZeile ?? neueLeereHaendlerZeile(id: haendler.metadaten.id)
+            schreibeFachfelder(zielZeile, haendler)
+            schreibeMetadaten(zielZeile, neueMetadaten)
+            try sichernMitRollback()
+            return haendler.mitMetadaten(neueMetadaten)
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    private func neueLeereHaendlerZeile(id: UUID) -> SDHaendler {
+        let neue = SDHaendler(
+            id: id,
+            erstelltAm: .distantPast,
+            geaendertAm: .distantPast,
+            revision: 0,
+            geraeteID: UUID(),
+            anzeigename: "",
+            archiviert: false
+        )
+        context.insert(neue)
+        return neue
+    }
+
+    public func alle(einschliesslichArchivierter: Bool) async throws -> [Haendler] {
+        let alleZeilen = try context.fetch(FetchDescriptor<SDHaendler>())
+        return
+            try alleZeilen
+            .filter { einschliesslichArchivierter || !$0.archiviert }
+            .sorted {
+                $0.anzeigename != $1.anzeigename ? $0.anzeigename < $1.anzeigename : $0.id.uuidString < $1.id.uuidString
+            }
+            .map(domaene)
+    }
+
+    public func vorschlaege(fuerEingabe text: String) async throws -> [Haendler] {
+        let normalisierteEingabe = Haendler.normalisiert(text)
+        let alleZeilen = try context.fetch(FetchDescriptor<SDHaendler>())
+        return
+            try alleZeilen
+            .filter { !$0.archiviert && Haendler.normalisiert($0.anzeigename).contains(normalisierteEingabe) }
+            .sorted {
+                $0.anzeigename != $1.anzeigename ? $0.anzeigename < $1.anzeigename : $0.id.uuidString < $1.id.uuidString
+            }
+            .map(domaene)
+    }
+
+    public func loeschen(haendlerID: UUID) async throws {
+        guard let zielZeile = try zeile(haendlerID: haendlerID) else { return }
+        let referenziert = try zeileExistiert(
+            FetchDescriptor<SDAusgabe>(predicate: #Predicate { $0.haendlerID == haendlerID })
+        )
+        guard !referenziert else { throw StammdatenLoeschFehler.nochReferenziert }
+        context.delete(zielZeile)
+        try sichernMitRollback()
+    }
+}
