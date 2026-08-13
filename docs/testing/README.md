@@ -167,11 +167,33 @@ Alle Zeitangaben in diesen Tests sind entweder feste Kalendertage (`TestUhr`/dir
 selbst unabhängig berechnete Referenz formuliert; kein Test hängt vom tatsächlichen Ausführungstag
 ab.
 
-## Bekannte Einschränkungen in P1a
+## Testgruppen in P1b (Entitäten)
+
+Mit Paket P1b entstehen die ersten Entitäten-Tests unter `Tests/AusgabenDomainTests/Entitaeten/`,
+ebenfalls als `@Suite` je Typ, plus eine gemeinsame Hilfsdatei `Testhilfen.swift` für eine
+Standard-`EntitaetsMetadaten`-Instanz (vermeidet, alle vier Felder in jedem Testfall neu aufzubauen).
+
+| Datei | Suite | Schwerpunkt |
+|---|---|---|
+| `EntitaetsMetadatenTests.swift` | „EntitaetsMetadaten" | Invariante `erstelltAm <= geaendertAm`, `aktualisiert(...)`, Codable-Roundtrip, Ablehnung eines manipulierten Datensatzes. |
+| `AusgabeTests.swift` | „Ausgabe" | Zukunftsprüfung bei Neuanlage (Datum gleich/vor/nach „heute"), deren ausdrückliches Fehlen beim Decodieren von Bestandsdaten (K10), unabhängige Optionalität aller Detailfelder, Herkunft manuell/wiederkehrend, Papierkorb-Markierung, Codable-Roundtrip. |
+| `KategorieTests.swift` | „Kategorie" | Leerer Name, archivierte Systemkategorie sowohl bei Erzeugung als auch über `archivieren()` abgelehnt, Systemkategorie bleibt umbenennbar, Codable-Roundtrip und Ablehnung eines manipulierten (archivierten) Systemkategorie-Datensatzes. |
+| `UnterkategorieTests.swift` | „Unterkategorie" | Leerer Name, Archivieren/Entarchivieren, Codable-Roundtrip. |
+| `HaendlerTests.swift` | „Haendler" | Leerer Name, Archivieren/Entarchivieren, Normalisierung des Suchwerts (Groß-/Kleinschreibung, Diakritika, Leerraum) ohne Rückwirkung auf den Anzeigenamen, Codable-Roundtrip. |
+| `ZahlungsquelleTests.swift` | „Zahlungsquelle" | Leerer Name, Archivieren/Entarchivieren, Codable-Roundtrip. |
+
+Die Testfälle „Codable lehnt ... ab" bauen den fachlich ungültigen Rohdatensatz über eine lokale, zur
+Kodierungsform spiegelbildliche `Encodable`-Hilfsstruktur, statt handgeschriebenes JSON zu pflegen.
+
+## Bekannte Einschränkungen in P1b
 
 - **Keine Persistenzschicht:** Persistenz- und Integrationstests entstehen in P3 mit `AusgabenPersistenz`.
 - **Keine Simulator-Runtime:** UI-Tests laufen erst ab P2 im App-Projekt.
-- **Noch keine Domänenentitäten:** `Ausgabe`, `Kategorie`, Serien/Regelversionen und die zugehörige Erzeugungslogik entstehen erst in P1b bzw. P7; P1a deckt ausschließlich die Basistypen Geld und Zeit ab.
+- **Keine Repository-Protokolle:** Referentielle Prüfungen (z. B. Eindeutigkeit eines
+  Unterkategorie-Namens innerhalb der Elternkategorie, Löschbarkeit nur ohne Verweise) brauchen einen
+  Bestand über mehrere Datensätze hinweg und sind daher nicht Teil dieser Ebene.
+- **Noch keine Wiederholungslogik:** Serien, Regelversionen, Vorkommnisse und die zugehörige
+  Erzeugungslogik (ADR-005) entstehen erst in P7.
 
 ## Prüfkette stellt sicher
 

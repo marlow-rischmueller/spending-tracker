@@ -1,33 +1,46 @@
 # Systemübersicht
 
-Stand: Paket P1a. Diese Seite beschreibt die Schichten, wie sie **heute** tatsächlich existieren –
+Stand: Paket P1b. Diese Seite beschreibt die Schichten, wie sie **heute** tatsächlich existieren –
 keine Ausblicke ohne Grundlage in einer angenommenen ADR. Der geplante weitere Ausbau steht in
 [`projektstruktur.md`](projektstruktur.md) unter „Nächste Schritte".
 
 ## Vorhandene Schichten
 
 ```
-┌──────────────────────────────────────────────────────────┐
-│  AusgabenDomain (Sources/AusgabenDomain/)                 │
-│                                                            │
-│  Basistypen/                                              │
-│   ├─ Geldbetrag              ganzzahlige Cent, EUR        │
-│   ├─ Kalendertag             lokales Datum, ohne Uhrzeit  │
-│   ├─ Kalenderzeitraum        Start/Ende, eingeschlossen   │
-│   ├─ Auswertungszeitraumart  F-18-Zeitraumarten           │
-│   ├─ Auswertungszeitraum     Auflösung + Vorperiode (K11) │
-│   ├─ Wiederholungsintervall  Einheit + Vielfaches         │
-│   ├─ Terminanker             Wochentag/Tag/Monat+Tag      │
-│   ├─ Uhr / SystemUhr / TestUhr                            │
-│   └─ KalenderProvider / SystemKalenderProvider            │
-│                                                            │
-│  AusgabenDomainInfo            Infrastrukturnachweis (P0) │
-└──────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────┐
+│ AusgabenDomain (Sources/AusgabenDomain/)                    │
+│                                                             │
+│ Basistypen/                                                 │
+│  ├─ Geldbetrag              ganzzahlige Cent, EUR           │
+│  ├─ Kalendertag             lokales Datum, ohne Uhrzeit     │
+│  ├─ Kalenderzeitraum        Start/Ende, eingeschlossen      │
+│  ├─ Auswertungszeitraumart  F-18-Zeitraumarten              │
+│  ├─ Auswertungszeitraum     Auflösung + Vorperiode (K11)    │
+│  ├─ Wiederholungsintervall  Einheit + Vielfaches            │
+│  ├─ Terminanker             Wochentag/Tag/Monat+Tag         │
+│  ├─ Uhr / SystemUhr / TestUhr                               │
+│  └─ KalenderProvider / SystemKalenderProvider               │
+│                                                             │
+│ Entitaeten/                                                 │
+│  ├─ EntitaetsMetadaten       id/erstelltAm/geaendertAm/     │
+│  │                           Aenderungskennung (Kap. 5)     │
+│  ├─ Aenderungskennung        revision + geraeteID (ADR-009) │
+│  ├─ Ausgabe / Herkunft       F-02, Kap. 5, K10              │
+│  ├─ Kategorie                F-06, F-07                     │
+│  ├─ Unterkategorie           F-06                           │
+│  ├─ Haendler                 F-05, K12                      │
+│  └─ Zahlungsquelle           F-08                           │
+│                                                             │
+│ AusgabenDomainInfo            Infrastrukturnachweis (P0)    │
+└─────────────────────────────────────────────────────────────┘
 ```
 
 Es gibt aktuell **ein einziges** Paket-Target, `AusgabenDomain`, plus dessen Test-Target
 `AusgabenDomainTests`. Weder eine Persistenzschicht (`AusgabenPersistenz`, ab P3) noch ein
-App-Target (`Ausgaben`, ab P2) existieren bisher – siehe ADR-010.
+App-Target (`Ausgaben`, ab P2) existieren bisher – siehe ADR-010. Repository-Protokolle für die
+P1b-Entitäten sind ebenfalls noch nicht angelegt: Ihr Zuschnitt hängt von Abfragebedürfnissen ab, die
+erst mit den Schreib-/Lesefällen aus P5–P9 belastbar feststehen, und wird als eigenes, späteres Paket
+vor P3 geplant.
 
 ## Abhängigkeitsrichtung
 
@@ -63,11 +76,35 @@ Zwei Eigenschaften machen sie zur Grundlage für alles Weitere:
   Berührungspunkte mit der echten Systemzeit. Jede spätere Schicht, die wissen muss, was „heute"
   ist, bekommt eine `Uhr` injiziert, statt selbst auf `Date()` zuzugreifen (K13).
 
-Ausdrücklich **nicht** Teil dieser Schicht (siehe P1a-Auftrag, Abschnitt „Nicht-Ziele"): die
-Domänenentitäten aus P1b (`Ausgabe`, `Kategorie`, `Unterkategorie`, `Händler`, `Zahlungsquelle`,
-Änderungskennung), Repository-Protokolle, sowie alles rund um Serien, Regelversionen, Vorkommnisse,
-Pausen und Kündigungen aus ADR-005 – `Wiederholungsintervall` kennt ausschließlich Kalenderarithmetik
-und weiß nichts von Regeln.
+Ausdrücklich **nicht** Teil dieser Schicht: Repository-Protokolle sowie alles rund um Serien,
+Regelversionen, Vorkommnisse, Pausen und Kündigungen aus ADR-005 – `Wiederholungsintervall` kennt
+ausschließlich Kalenderarithmetik und weiß nichts von Regeln.
+
+## Die Rolle der Entitäten (P1b)
+
+`Entitaeten/` baut direkt auf den Basistypen auf und modelliert die ersten Domänenentitäten aus
+Produktspezifikation Kapitel 5: `Ausgabe`, `Kategorie`, `Unterkategorie`, `Haendler`,
+`Zahlungsquelle` sowie die geteilten Metadaten, die Kapitel 5 für jede persistierte Entität verlangt
+(`EntitaetsMetadaten`: stabile UUID, Erstell-/Änderungszeitpunkt, Änderungskennung).
+
+Drei Entwurfsentscheidungen ziehen sich durch alle sechs Typen:
+
+- **Unveränderliche Werte mit validierenden „Wither"-Methoden statt freier Setter.** Zustandsänderungen,
+  die eine Invariante berühren – vor allem „die Systemkategorie ‚Sonstiges' ist nicht archivierbar"
+  (F-07) –, laufen über Methoden wie `Kategorie.archivieren()`, die dafür als einzige Stelle
+  verantwortlich sind, statt dass ein Aufrufer die Invariante über einen direkten Feldzugriff
+  umgehen könnte. Dasselbe Muster wie bei `Geldbetrag`/`Kalendertag` aus P1a.
+- **Zwei Konstruktionspfade bei `Ausgabe`.** Der validierende `init(..., heute:)` prüft „kein
+  Zukunftsdatum" (F-02); der `Codable`-Pfad prüft das ausdrücklich nicht, weil K10 verlangt, dass
+  diese Regel für Bestandsdaten (z. B. nach einer zurückgestellten Geräteuhr) nicht rückwirkend gilt.
+- **`Ausgabe.herkunft` bleibt ein reines Kennzeichen** (`manuell`/`wiederkehrend`) ohne Bezug zu
+  Serie, Regelversion oder Vorkommnis – der Rückbezug ist laut Kapitel 5 einseitig auf
+  `RecurringOccurrence` modelliert, nicht auf `Ausgabe`.
+
+Ausdrücklich **nicht** Teil von P1b: Repository-Protokolle (eigenes, späteres Paket vor P3), die
+Vergabelogik der `Aenderungskennung` (ADR-009 §4.3 – „eine Zusicherung der Repository-Schicht, nicht
+des Aufrufers"), der Grabstein-Typ und Merge-/Konfliktvergleich (ADR-009 §4.5–4.8, P6/P13) sowie
+alles rund um Serien, Regelversionen und Vorkommnisse aus ADR-005 (P7).
 
 ## Prüfkette
 

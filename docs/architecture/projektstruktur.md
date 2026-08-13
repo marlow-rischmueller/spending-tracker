@@ -154,8 +154,11 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
 
 ## Nächste Schritte
 
-- **P1a:** Geld- und Zeitkern (ADR-006: `Geldbetrag`, `Kalendertag`, `Uhr`).
-- **P1b:** Erste Entitäten und Geschäftslogik.
+- **P1a (abgeschlossen):** Geld- und Zeitkern (ADR-006: `Geldbetrag`, `Kalendertag`, `Uhr`).
+- **P1b (abgeschlossen):** Erste Entitäten (`Ausgabe`, `Kategorie`, `Unterkategorie`, `Haendler`,
+  `Zahlungsquelle`, `EntitaetsMetadaten`, `Aenderungskennung`) unter `Sources/AusgabenDomain/Entitaeten/`.
+  Repository-Protokolle bewusst nicht enthalten – eigenes, späteres Paket vor P3, sobald die
+  Abfragebedürfnisse aus P5–P9 feststehen.
 - **P2:** Xcode-App-Projekt manuell anlegen, SwiftUI-Grundlagen.
 - **P3:** AusgabenPersistenz mit SwiftData.
 - **P14:** iPad und macOS mit adaptiver Navigation.
