@@ -1,0 +1,137 @@
+# Repository-Verträge
+
+Stand: Vorpaket zu P3 (abgeschlossen). Diese Seite beschreibt die Repository-Protokolle unter
+`Sources/AusgabenDomain/Repositories/` – ihren Zuschnitt, die Vergabe von Änderungskennungen und die
+eine bewusst zurückgestellte Entscheidung. Sie ergänzt [`systemuebersicht.md`](systemuebersicht.md)
+und setzt ADR-003, ADR-004, ADR-009 und ADR-010 in konkrete Schnittstellen um.
+
+## Warum ein eigenes Vorpaket vor P3
+
+P1b hat Repository-Protokolle absichtlich ausgelassen (siehe `projektstruktur.md`, „Nächste
+Schritte"): Ihr Zuschnitt sollte anhand der tatsächlichen Schreib- und Abfragefälle aus P4–P9
+entstehen, nicht vorab geraten werden. Dieses Paket schließt die Lücke, bevor P3
+(`AusgabenPersistenz`, SwiftData) diese Protokolle implementiert.
+
+## Die fünf Repository-Protokolle
+
+`KategorieRepository`, `UnterkategorieRepository`, `HaendlerRepository`, `ZahlungsquelleRepository`,
+`AusgabeRepository` – je eines pro P1b-Entität. Jedes bietet mindestens `finden(id:)` und
+`speichern(_:heute:)`; die drei Stammdaten-Protokolle zusätzlich `alle(einschliesslichArchivierter:)`
+und ein `loeschen(...)` mit entitätsspezifischem Argumentnamen (siehe unten).
+
+**Bewusst kein gemeinsames generisches Basisprotokoll.** Ein erster Entwurf sah ein
+`EntitaetsRepository<Entitaet>`-Basisprotokoll mit `associatedtype Entitaet` vor, von dem alle fünf
+Protokolle erben. Das scheiterte am Compiler: Ein `associatedtype` aus einem gemeinsamen
+Basisprotokoll lässt sich pro konformem Typ nur **einmal** festlegen. Da eine einzelne
+Implementierung – die künftige SwiftData-Umsetzung in `AusgabenPersistenz` ebenso wie der
+`SpeicherFake` dieses Pakets – alle fünf Repository-Protokolle typischerweise gleichzeitig auf
+demselben Typ implementiert (gemeinsamer `ModelContext` bzw. Speicher), hätte das Basisprotokoll
+genau diesen naheliegendsten Fall verhindert. Die fünf Protokolle sind deshalb flach und tragen die
+gemeinsame Semantik von `speichern(_:heute:)` als wortgleiche Dokumentation statt als geteilten Typ.
+
+**`loeschen` trägt einen entitätsspezifischen Argumentnamen** (`loeschen(kategorieID:)`,
+`loeschen(unterkategorieID:)`, `loeschen(haendlerID:)`, `loeschen(zahlungsquelleID:)`) statt
+einheitlich `loeschen(id:)`. Grund: `(UUID) async throws -> Void` ist über alle vier Protokolle
+identisch – ein einzelner konformer Typ kann nicht vier Methoden mit exakt derselben Signatur
+(Name, Parameter, Rückgabetyp) für vier verschiedene Protokollanforderungen bereitstellen. Bei
+`finden(id:)` und `alle(einschliesslichArchivierter:)` tritt dieses Problem nicht bei der
+Konformitätsprüfung selbst auf (unterschiedliche Rückgabetypen erlauben Überladung), wohl aber an
+unqualifizierten Aufrufstellen ohne Typkontext – siehe „Verwendung über den Protokolltyp" unten.
+
+## Vergabe der Änderungskennung (ADR-009 §4.3)
+
+Kernstück ist `Aenderungskennungsvergabe` (`Sources/AusgabenDomain/Repositories/Aenderungskennungsvergabe.swift`):
+eine reine, von jeder Persistenz unabhängige Funktion, die die Formel aus ADR-009 §4.3 umsetzt
+(`neueRevision = max(lokalerZaehler, revision der Entität) + 1`). `metadatenFuerSchreiben(...)`
+komponiert daraus den vollständigen Metadaten-Ersatz für einen Schreibvorgang: `erstelltAm` bleibt bei
+einer Aktualisierung erhalten, bei Neuanlage wird es auf `heute` gesetzt; `geaendertAm` ist immer
+`heute`.
+
+**Vertrag von `speichern(_:heute:)`:** Die von der aufrufenden Seite übergebenen Werte für
+`metadaten.geaendertAm` und `metadaten.aenderungskennung` werden von jeder Repository-Implementierung
+verworfen und durch die selbst berechneten ersetzt – das ist wörtlich die Vorgabe aus ADR-009 §6
+(„Jede schreibende Operation der Repository-Schicht vergibt die Änderungskennung … Das ist eine
+Zusicherung dieser Schicht, nicht der Aufrufer"). Nur `metadaten.id` und – bei Neuanlage –
+`metadaten.erstelltAm` gehen vom Aufrufer aus. Diese Ersetzung ist nur möglich, weil jede Entität über
+`EntitaetMitMetadaten.mitMetadaten(_:)` eine Kopie mit ausgetauschten Metadaten liefern kann, ohne dass
+die Repository-Implementierung jedes Fachfeld kennen muss.
+
+`Installationszustand` (`geraeteID`, `lokalerZaehler`) und `InstallationszustandSpeicher` bilden den
+Installationszustand aus ADR-009 §4.2 ab. Bewusst **nicht** `Codable`: Er gehört laut ADR-009 §4.2 und
+ADR-007 §4.7 nicht zum Nutzerinhalt, liegt außerhalb des exportierten Bestands und wird von keinem
+Import überschrieben – eine `Codable`-Konformität würde das Gegenteil nahelegen.
+
+## Abfragen für `Ausgabe` (F-17, F-20, UC-09)
+
+`AusgabeRepository.suchen(_:sortierung:limit:)` mit `AusgabenFilter` (Zeitraum, Kategorie,
+Unterkategorie, Händler, Zahlungsquelle, Herkunft, Volltext, `nurPapierkorb`) und `AusgabenSortierung`.
+Ein einziger Filtertyp für Liste, Kennzahlen und Diagramme ist Voraussetzung für K11/UC-09: „Kennzahlen,
+Listen, Diagramme und Vergleichswerte einer Ansicht verwenden immer denselben Filterkontext."
+
+`limit` ist die einzige Zugeständnis an Performance auf Protokollebene (K14: gefilterte Listenabfrage
+unter 100 ms bei 25.000 Ausgaben) – es deckt F-17 „jüngste Ausgaben" ab, ohne eine vollständige
+Seitenblätterung (Offset/Cursor) zu entwerfen, die keiner der bekannten Anwendungsfälle braucht.
+
+`AusgabeRepository` enthält **keine** Aggregation (Summen, Kategorie-Verteilung für das
+Kreisdiagramm). Das ist Fachlogik der jeweiligen Auswertung (P9) auf den von `suchen(...)`
+zurückgelieferten Ausgaben, nicht Aufgabe des Repositorys – eine vorzeitige Festlegung der
+P9-Aggregationsform wäre spekulativ gewesen.
+
+## Referentielle Eindeutigkeit und Löschregeln (K-Präzisierungen, ADR-004)
+
+- `StammdatenLoeschFehler.nochReferenziert`: gemeinsamer Fehler für alle vier
+  Stammdaten-`loeschen`-Methoden, wenn noch mindestens eine Ausgabe (oder bei `Kategorie` zusätzlich
+  eine Unterkategorie) verweist.
+- `UnterkategorieSpeichernFehler.nameBereitsVergeben`: Eindeutigkeit des Namens innerhalb der
+  Elternkategorie (Kapitel 5) wird beim Speichern geprüft.
+
+Beide sind Beispiele für „Fachliche Eindeutigkeit wird in der Repository-Schicht durchgesetzt" aus
+ADR-004/ADR-003 §6 – das SwiftData-Schema selbst darf ab Schemaversion 1 keine
+`@Attribute(.unique)`-Zusicherung tragen (CloudKit-Tauglichkeit).
+
+## Verwendung über den Protokolltyp
+
+Repository-Implementierungen (die künftige `AusgabenPersistenz` ebenso wie der Test-Doppelgänger
+dieses Pakets) implementieren typischerweise **alle fünf** Protokolle gleichzeitig auf demselben Typ.
+Aufrufer sollten deshalb – wie bei jeder Dependency Injection üblich – eine Abhängigkeit über den
+jeweiligen **Protokolltyp** entgegennehmen (`let repository: any KategorieRepository`), nicht über den
+konkreten Speichertyp. Über den Protokolltyp sind `finden(id:)` und
+`alle(einschliesslichArchivierter:)` immer eindeutig; nur ein direkter Aufruf auf dem konkreten,
+mehrfach konformen Typ kann mangels Typkontext mehrdeutig sein (siehe Vertragstests in
+`Tests/AusgabenDomainTests/Repositories/`, die genau deshalb typisierte Protokoll-Referenzen einsetzen).
+
+## Bewusst zurückgestellt: geräteübergreifende Transaktionsschnittstelle
+
+ADR-003 verlangt, dass fachlich zusammengehörige Schreibvorgänge (z. B. die Nacherzeugung
+wiederkehrender Termine, P7, oder ein Merge-Import, P6) „in genau einem Speichervorgang" laufen. Für
+**einzelne** Entitäten ist das bereits erfüllt: Jede `speichern(_:heute:)`/`loeschen(...)`-Methode ist
+laut Dokumentation atomar. Eine geräteübergreifende Transaktionsschnittstelle für **mehrere**
+Schreibvorgänge über mehrere Repositories hinweg (etwa `inTransaktion { schreibkontext in … }`) wird
+in diesem Paket **nicht** entworfen.
+
+**Warum das keine Spekulation ist, die man einfach nachholt:** Die konkrete Form einer solchen
+Schnittstelle hängt an Entscheidungen, die P6 und P7 erst treffen – z. B. ob der Import alle Entitäten
+in einem einzigen Aufruf mit vorab aufgelösten Konflikten übergibt, oder ob die
+Wiederholungs-Erzeugung eine Liste vorbereiteter `Ausgabe`/`RecurringOccurrence`-Paare in einem
+Aufruf schreibt. Ein jetzt entworfenes generisches Transaktionsprotokoll müsste eine dieser Formen
+vorwegnehmen, ohne die tatsächlichen Anforderungen zu kennen – genau die Art Architekturentscheidung,
+die laut Auftrag für dieses Paket nicht spekulativ getroffen werden soll. P6/P7 ergänzen die passende
+Schnittstelle, wenn ihr Schreibfall feststeht; die fünf hier entworfenen Protokolle stehen dem nicht im
+Weg, weil eine solche Schnittstelle ergänzend hinzukäme, nicht anstelle der bestehenden Methoden.
+
+## Nicht Teil dieses Pakets
+
+- SwiftData, `AusgabenPersistenz`-Target, Datenbankmodelle (P3).
+- Grabstein-Typ und Merge-/Konfliktvergleich nach ADR-009 §4.5–4.8 (P6/P13). `AusgabeRepository`
+  enthält deshalb bewusst keine Methode für die endgültige 30-Tage-Bereinigung.
+- Serien, Regelversionen, Vorkommnisse und ihre Repository-Schnittstellen (ADR-005, P7).
+- UI, Fachdaten-Attrappen, konkrete P4–P9-Features.
+
+## Test-Doppelgänger
+
+`Tests/AusgabenDomainTests/Repositories/Testhilfen/SpeicherFake.swift` implementiert alle fünf
+Protokolle plus `InstallationszustandSpeicher` als In-Memory-Actor. Er ist **keine
+Produktivimplementierung** – seine einzige Aufgabe ist, die Vertragstests dieses Pakets gegen ein
+tatsächlich lauffähiges Objekt auszuführen und so zu belegen, dass die Protokolle wie in ADR-009
+beschrieben implementierbar sind. Die reale SwiftData-Umsetzung entsteht unabhängig davon in
+`AusgabenPersistenz` (P3).

@@ -49,10 +49,25 @@ public struct Haendler: Equatable, Hashable, Sendable {
     /// einzelnes Leerzeichen reduziert, führend/folgend getrimmt. Reine Funktion des Anzeigenamens,
     /// nicht gespeichert – vermeidet, dass Name und Suchwert bei einer Umbenennung auseinanderlaufen.
     public func normalisierterSuchwert() -> String {
-        let ohneDiakritika = anzeigename.folding(options: .diacriticInsensitive, locale: Self.deutscheLocale)
+        Self.normalisiert(anzeigename)
+    }
+
+    /// Wendet dieselbe Normalisierung wie `normalisierterSuchwert()` auf einen beliebigen Text an.
+    ///
+    /// Als eigenständige statische Funktion, damit `HaendlerRepository.vorschlaege(fuerEingabe:)` die
+    /// vom Benutzer getippte Eingabe exakt nach derselben Regel normalisieren kann wie die
+    /// gespeicherten Händlernamen – ohne die Normalisierungslogik ein zweites Mal nachzubauen.
+    public static func normalisiert(_ text: String) -> String {
+        let ohneDiakritika = text.folding(options: .diacriticInsensitive, locale: Self.deutscheLocale)
         let kleingeschrieben = ohneDiakritika.lowercased(with: Self.deutscheLocale)
         let woerter = kleingeschrieben.split(whereSeparator: { $0.isWhitespace })
         return woerter.joined(separator: " ")
+    }
+}
+
+extension Haendler: EntitaetMitMetadaten {
+    public func mitMetadaten(_ metadaten: EntitaetsMetadaten) -> Haendler {
+        Haendler(geprueft: metadaten, anzeigename: anzeigename, archiviert: archiviert)
     }
 }
 

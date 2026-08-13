@@ -192,9 +192,42 @@ Kodierungsform spiegelbildliche `Encodable`-Hilfsstruktur, statt handgeschrieben
 - **Keine Persistenzschicht:** Persistenz- und Integrationstests entstehen in P3 mit `AusgabenPersistenz`.
 - **Keine Repository-Protokolle:** Referentielle Prüfungen (z. B. Eindeutigkeit eines
   Unterkategorie-Namens innerhalb der Elternkategorie, Löschbarkeit nur ohne Verweise) brauchen einen
-  Bestand über mehrere Datensätze hinweg und sind daher nicht Teil dieser Ebene.
+  Bestand über mehrere Datensätze hinweg und sind daher nicht Teil dieser Ebene. Seit dem Vorpaket zu
+  P3 existieren die Protokolle und ihre Vertragstests (siehe oben); die reale Persistenz dieser
+  Prüfungen gegen SwiftData bleibt weiterhin P3 vorbehalten.
 - **Noch keine Wiederholungslogik:** Serien, Regelversionen, Vorkommnisse und die zugehörige
   Erzeugungslogik (ADR-005) entstehen erst in P7.
+
+## Testgruppen im Vorpaket zu P3 (Repository-Protokolle)
+
+Mit dem Vorpaket zu P3 entstehen unter `Tests/AusgabenDomainTests/Repositories/` sowohl reine
+Logik-Tests als auch **Vertragstests**, die die neuen Repository-Protokolle aus
+`Sources/AusgabenDomain/Repositories/` gegen einen In-Memory-Test-Doppelgänger
+(`Testhilfen/SpeicherFake.swift`, ein `actor`, **keine Produktivimplementierung**) ausführen. Diese
+Ebene bleibt Teil von `AusgabenDomainTests` (kein neues Target) – sie prüft Protokoll und
+Vergaberegel, nicht SwiftData; Persistenz-/Integrationstests gegen die echte SwiftData-Umsetzung
+entstehen wie geplant erst ab P3 (Ebene 2 oben).
+
+| Datei | Suite | Schwerpunkt |
+|---|---|---|
+| `AenderungskennungsvergabeTests.swift` | „Aenderungskennungsvergabe" | Reine Umsetzung von ADR-009 §4.3: erste Vergabe, fortlaufende lokale Änderungen, eine zuvor empfangene höhere Revision wird überschritten, `metadatenFuerSchreiben` erhält `erstelltAm` bei Aktualisierung/setzt es bei Neuanlage, Ablehnung von `heute` vor bestehendem `erstelltAm`, `geraeteID` der Kennung entspricht der Installation. |
+| `KategorieRepositoryVertragsTests.swift` | „KategorieRepository – Vertrag" | Neuanlage/Aktualisierung vergibt Revision und erhält `erstelltAm`, `alle(einschliesslichArchivierter:)` blendet archivierte Kategorien aus, `loeschen` entfernt unreferenzierte und lehnt durch Ausgabe **oder** Unterkategorie referenzierte Kategorien ab (`StammdatenLoeschFehler.nochReferenziert`). |
+| `UnterkategorieRepositoryVertragsTests.swift` | „UnterkategorieRepository – Vertrag" | `fuerKategorie` liefert nur eigene Unterkategorien, doppelter Name innerhalb derselben Elternkategorie wird abgelehnt (`UnterkategorieSpeichernFehler.nameBereitsVergeben`), derselbe Name unter verschiedenen Elternkategorien sowie erneutes Speichern derselben Unterkategorie sind erlaubt, `loeschen` prüft Referenzen. |
+| `HaendlerRepositoryVertragsTests.swift` | „HaendlerRepository – Vertrag" | `vorschlaege` findet unabhängig von Groß-/Kleinschreibung und Diakritika, blendet archivierte Händler aus und liefert bei fehlendem Treffer eine leere Liste; `loeschen` prüft Referenzen. |
+| `ZahlungsquelleRepositoryVertragsTests.swift` | „ZahlungsquelleRepository – Vertrag" | `alle` blendet archivierte aus, `loeschen` prüft Referenzen. |
+| `AusgabeRepositoryVertragsTests.swift` | „AusgabeRepository – Vertrag" | Revisionsvergabe bei Neuanlage/Aktualisierung; `suchen` filtert nach Zeitraum, Kategorie, Herkunft und Volltext (Treffer sowohl in der Notiz als auch im referenzierten Händlernamen); Papierkorb ist standardmäßig ausgeblendet, `nurPapierkorb` liefert ausschließlich gelöschte Ausgaben; Sortierung nach Datum/Betrag auf-/absteigend; `limit` wird respektiert. |
+
+Zusätzlich ergänzen `AusgabeTests.swift`, `KategorieTests.swift`, `UnterkategorieTests.swift`,
+`HaendlerTests.swift` und `ZahlungsquelleTests.swift` je einen Test für `mitMetadaten(_:)`
+(`EntitaetMitMetadaten`-Konformität); `AusgabeTests.swift` zusätzlich `geloescht(am:)`,
+`wiederhergestellt()` und den Roundtrip beider Methoden.
+
+**Wichtig beim Aufruf über den Test-Doppelgänger:** Weil `SpeicherFake` typischerweise alle fünf
+Repository-Protokolle gleichzeitig implementiert, sind `finden(id:)` und
+`alle(einschliesslichArchivierter:)` – die sich nur im Rückgabetyp unterscheiden – bei einem direkten
+Aufruf auf dem konkreten `SpeicherFake` ohne Typkontext mehrdeutig. Die Vertragstests halten deshalb
+für diese Aufrufe eine zusätzliche, protokolltypisierte Referenz (`let repo: any KategorieRepository
+= speicher`) – genau das Muster, das reale Aufrufer über Dependency Injection ohnehin verwenden.
 
 ## Testgruppen in P2 (App-Skelett und Navigation)
 

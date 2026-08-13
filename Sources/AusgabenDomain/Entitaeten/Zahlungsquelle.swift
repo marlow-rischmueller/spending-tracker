@@ -51,6 +51,12 @@ public struct Zahlungsquelle: Equatable, Hashable, Sendable {
     }
 }
 
+extension Zahlungsquelle: EntitaetMitMetadaten {
+    public func mitMetadaten(_ metadaten: EntitaetsMetadaten) -> Zahlungsquelle {
+        Zahlungsquelle(geprueft: metadaten, name: name, symbol: symbol, sortierung: sortierung, archiviert: archiviert)
+    }
+}
+
 extension Zahlungsquelle: Codable {
     private enum CodingKeys: String, CodingKey {
         case metadaten, name, symbol, sortierung, archiviert

@@ -49,6 +49,21 @@ struct UnterkategorieTests {
         #expect(entarchiviert.archiviert == false)
     }
 
+    @Test("mitMetadaten ersetzt ausschließlich die Metadaten")
+    func testMitMetadatenErsetztNurMetadaten() throws {
+        let original = try Unterkategorie(
+            metadaten: try testMetadaten(revision: 1),
+            elternKategorieID: UUID(),
+            name: "Café",
+            sortierung: 0
+        )
+        let neueMetadaten = try testMetadaten(revision: 5)
+        let ersetzt = original.mitMetadaten(neueMetadaten)
+        #expect(ersetzt.metadaten == neueMetadaten)
+        #expect(ersetzt.name == original.name)
+        #expect(ersetzt.elternKategorieID == original.elternKategorieID)
+    }
+
     @Test("Codable-Roundtrip liefert eine identische Unterkategorie")
     func testCodableRoundtrip() throws {
         let original = try Unterkategorie(

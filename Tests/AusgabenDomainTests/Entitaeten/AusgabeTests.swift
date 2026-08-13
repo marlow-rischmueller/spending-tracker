@@ -141,6 +141,81 @@ struct AusgabeTests {
         #expect(ausgabe.geloeschtAm == heute)
     }
 
+    // MARK: - Papierkorb-Wither (F-10, UC-08)
+
+    @Test("geloescht(am:) setzt geloeschtAm, alle Fachfelder bleiben unverändert")
+    func testGeloeschtSetztGeloeschtAm() throws {
+        let heute = try Kalendertag(jahr: 2026, monat: 8, tag: 13)
+        let original = try Ausgabe(
+            metadaten: try testMetadaten(),
+            betrag: try gueltigerBetrag(),
+            datum: heute,
+            heute: heute,
+            kategorieID: UUID(),
+            notiz: "Testnotiz"
+        )
+        let geloescht = original.geloescht(am: heute)
+        #expect(geloescht.geloeschtAm == heute)
+        #expect(geloescht.betrag == original.betrag)
+        #expect(geloescht.datum == original.datum)
+        #expect(geloescht.kategorieID == original.kategorieID)
+        #expect(geloescht.notiz == original.notiz)
+        #expect(geloescht.metadaten == original.metadaten)
+    }
+
+    @Test("wiederhergestellt() setzt geloeschtAm auf nil")
+    func testWiederhergestelltSetztGeloeschtAmNil() throws {
+        let heute = try Kalendertag(jahr: 2026, monat: 8, tag: 13)
+        let original = try Ausgabe(
+            metadaten: try testMetadaten(),
+            betrag: try gueltigerBetrag(),
+            datum: heute,
+            heute: heute,
+            kategorieID: UUID(),
+            geloeschtAm: heute
+        )
+        let wiederhergestellt = original.wiederhergestellt()
+        #expect(wiederhergestellt.geloeschtAm == nil)
+        #expect(wiederhergestellt.betrag == original.betrag)
+        #expect(wiederhergestellt.datum == original.datum)
+    }
+
+    @Test("geloescht(am:) gefolgt von wiederhergestellt() ergibt wieder die ursprüngliche Ausgabe")
+    func testGeloeschtUndWiederhergestelltRoundtrip() throws {
+        let heute = try Kalendertag(jahr: 2026, monat: 8, tag: 13)
+        let original = try Ausgabe(
+            metadaten: try testMetadaten(),
+            betrag: try gueltigerBetrag(),
+            datum: heute,
+            heute: heute,
+            kategorieID: UUID()
+        )
+        let roundtrip = original.geloescht(am: heute).wiederhergestellt()
+        #expect(roundtrip == original)
+    }
+
+    // MARK: - mitMetadaten (EntitaetMitMetadaten)
+
+    @Test("mitMetadaten ersetzt ausschließlich die Metadaten")
+    func testMitMetadatenErsetztNurMetadaten() throws {
+        let heute = try Kalendertag(jahr: 2026, monat: 8, tag: 13)
+        let original = try Ausgabe(
+            metadaten: try testMetadaten(revision: 1),
+            betrag: try gueltigerBetrag(),
+            datum: heute,
+            heute: heute,
+            kategorieID: UUID(),
+            notiz: "Testnotiz"
+        )
+        let neueMetadaten = try testMetadaten(revision: 7)
+        let ersetzt = original.mitMetadaten(neueMetadaten)
+        #expect(ersetzt.metadaten == neueMetadaten)
+        #expect(ersetzt.betrag == original.betrag)
+        #expect(ersetzt.datum == original.datum)
+        #expect(ersetzt.kategorieID == original.kategorieID)
+        #expect(ersetzt.notiz == original.notiz)
+    }
+
     // MARK: - Codable
 
     @Test("Codable-Roundtrip liefert eine identische Ausgabe")

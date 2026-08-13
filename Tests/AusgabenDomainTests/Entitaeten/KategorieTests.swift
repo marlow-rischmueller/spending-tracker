@@ -112,6 +112,16 @@ struct KategorieTests {
         let archiviert: Bool
     }
 
+    @Test("mitMetadaten ersetzt ausschließlich die Metadaten")
+    func testMitMetadatenErsetztNurMetadaten() throws {
+        let original = try Kategorie(metadaten: try testMetadaten(revision: 1), name: "Lebensmittel", sortierung: 0)
+        let neueMetadaten = try testMetadaten(revision: 5)
+        let ersetzt = original.mitMetadaten(neueMetadaten)
+        #expect(ersetzt.metadaten == neueMetadaten)
+        #expect(ersetzt.name == original.name)
+        #expect(ersetzt.sortierung == original.sortierung)
+    }
+
     @Test("Codable lehnt eine archivierte Systemkategorie aus einem manipulierten Datensatz ab")
     func testCodableLehntArchivierteSystemkategorieAb() throws {
         let roh = RohKategorie(

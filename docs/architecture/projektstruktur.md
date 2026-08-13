@@ -10,7 +10,7 @@ Das Projekt folgt der in ADR-010 festgelegten Aufbaustruktur: Eine SwiftPM-Bibli
 app_coding_test/
 ├── Package.swift                  # SwiftPM-Paketdefinition
 ├── Sources/
-│   └── AusgabenDomain/            # Wertetypen, Entitäten, Fachlogik, Repository-Protokolle
+│   └── AusgabenDomain/            # Wertetypen, Entitäten, Fachlogik, Repositories/ (Protokolle)
 ├── Tests/
 │   └── AusgabenDomainTests/       # Unit-Tests (Swift Testing)
 ├── .swift-format                  # Formatierungskonfiguration
@@ -182,5 +182,10 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   Abfragebedürfnisse aus P5–P9 feststehen.
 - **P2 (abgeschlossen):** `Ausgaben.xcodeproj` manuell angelegt, Navigationsgerüst mit den fünf
   F-24-Bereichen, deutscher String-Katalog, echte XCUITest-Abdeckung der Navigation.
-- **P3:** AusgabenPersistenz mit SwiftData.
+- **Vorpaket zu P3 (abgeschlossen):** Repository-Protokolle unter `Sources/AusgabenDomain/Repositories/`
+  – je ein Protokoll für die fünf P1b-Entitäten, Vergabe der Änderungskennung nach ADR-009 §4.3
+  (`Aenderungskennungsvergabe`), Installationszustand (ADR-009 §4.2). Details in
+  [`repository-vertraege.md`](repository-vertraege.md). Kein SwiftData, keine Grabsteine/Merge (P6),
+  keine geräteübergreifende Transaktionsschnittstelle (bewusst zurückgestellt, siehe dort).
+- **P3:** AusgabenPersistenz mit SwiftData – implementiert die Repository-Protokolle aus dem Vorpaket.
 - **P14:** iPad und macOS mit adaptiver Navigation.

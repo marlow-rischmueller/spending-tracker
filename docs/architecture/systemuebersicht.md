@@ -1,6 +1,6 @@
 # Systemübersicht
 
-Stand: Paket P2. Diese Seite beschreibt die Schichten, wie sie **heute** tatsächlich existieren –
+Stand: Vorpaket zu P3. Diese Seite beschreibt die Schichten, wie sie **heute** tatsächlich existieren –
 keine Ausblicke ohne Grundlage in einer angenommenen ADR. Der geplante weitere Ausbau steht in
 [`projektstruktur.md`](projektstruktur.md) unter „Nächste Schritte".
 
@@ -31,6 +31,16 @@ keine Ausblicke ohne Grundlage in einer angenommenen ADR. Der geplante weitere A
 │  ├─ Haendler                 F-05, K12                      │
 │  └─ Zahlungsquelle           F-08                           │
 │                                                             │
+│ Repositories/                                               │
+│  ├─ EntitaetMitMetadaten     mitMetadaten(_:) je Entität    │
+│  ├─ Installationszustand /   geraeteID, lokalerZaehler,     │
+│  │  InstallationszustandSpeicher  ADR-009 §4.2              │
+│  ├─ Aenderungskennungsvergabe  Vergaberegel ADR-009 §4.3    │
+│  ├─ Kategorie-/Unterkategorie-/Haendler-/Zahlungsquelle-/   │
+│  │  AusgabeRepository (Protokolle)  F-05, F-06, F-08, F-20  │
+│  ├─ AusgabenFilter / AusgabenSortierung  F-17, F-20, UC-09  │
+│  └─ StammdatenLoeschFehler / UnterkategorieSpeichernFehler  │
+│                                                             │
 │ AusgabenDomainInfo            Infrastrukturnachweis (P0)    │
 └─────────────────────────────────────────────────────────────┘
                               ▲
@@ -49,10 +59,10 @@ keine Ausblicke ohne Grundlage in einer angenommenen ADR. Der geplante weitere A
 Es gibt aktuell zwei Schichten: das Paket-Target `AusgabenDomain` (mit Test-Target
 `AusgabenDomainTests`) und, seit P2, das App-Target `Ausgaben` im versionierten
 `Ausgaben.xcodeproj` (mit `AusgabenTests` und `AusgabenUITests`). Eine Persistenzschicht
-(`AusgabenPersistenz`, ab P3) existiert noch nicht. Repository-Protokolle für die P1b-Entitäten sind
-ebenfalls noch nicht angelegt: Ihr Zuschnitt hängt von Abfragebedürfnissen ab, die erst mit den
-Schreib-/Lesefällen aus P5–P9 belastbar feststehen, und wird als eigenes, späteres Paket vor P3
-geplant.
+(`AusgabenPersistenz`, ab P3) existiert noch nicht. Die Repository-Protokolle für die P1b-Entitäten
+sind seit dem Vorpaket zu P3 unter `Sources/AusgabenDomain/Repositories/` angelegt (Details in
+[`repository-vertraege.md`](repository-vertraege.md)) – ihre Implementierung folgt erst mit
+`AusgabenPersistenz`.
 
 ## Abhängigkeitsrichtung
 
@@ -117,6 +127,18 @@ Ausdrücklich **nicht** Teil von P1b: Repository-Protokolle (eigenes, späteres 
 Vergabelogik der `Aenderungskennung` (ADR-009 §4.3 – „eine Zusicherung der Repository-Schicht, nicht
 des Aufrufers"), der Grabstein-Typ und Merge-/Konfliktvergleich (ADR-009 §4.5–4.8, P6/P13) sowie
 alles rund um Serien, Regelversionen und Vorkommnisse aus ADR-005 (P7).
+
+## Die Rolle der Repository-Protokolle (Vorpaket zu P3)
+
+`Repositories/` schließt genau die in P1b offen gelassene Lücke: fünf flache Protokolle (eines je
+P1b-Entität), die Vergaberegel für Änderungskennungen aus ADR-009 §4.3 als reine, testbare Funktion
+(`Aenderungskennungsvergabe`) sowie der Installationszustand aus ADR-009 §4.2. Details, Begründung des
+Protokollzuschnitts und die bewusst zurückgestellte geräteübergreifende Transaktionsschnittstelle
+stehen in [`repository-vertraege.md`](repository-vertraege.md).
+
+Ausdrücklich **nicht** Teil dieses Pakets: SwiftData/`AusgabenPersistenz` (P3), Grabstein-Typ und
+Merge-/Konfliktvergleich (P6/P13), Serien/Regelversionen/Vorkommnisse (P7), jede Art von
+UI-Anbindung.
 
 ## Die Rolle der Oberfläche (P2)
 

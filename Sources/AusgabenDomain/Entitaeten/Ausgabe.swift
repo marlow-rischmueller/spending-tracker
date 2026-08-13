@@ -96,6 +96,57 @@ public struct Ausgabe: Equatable, Hashable, Sendable {
         self.herkunft = herkunft
         self.geloeschtAm = geloeschtAm
     }
+
+    /// Verschiebt die Ausgabe in den Papierkorb (F-10). Reine Wither-Methode auf bereits validierten
+    /// Feldern – die Vergabe einer neuen Änderungskennung für diese fachliche Änderung ist beim
+    /// nachfolgenden Speichern Aufgabe der Repository-Schicht (ADR-009 §4.3), nicht dieses Typs.
+    public func geloescht(am tag: Kalendertag) -> Ausgabe {
+        Ausgabe(
+            geprueft: metadaten,
+            betrag: betrag,
+            datum: datum,
+            kategorieID: kategorieID,
+            unterkategorieID: unterkategorieID,
+            haendlerID: haendlerID,
+            zahlungsquelleID: zahlungsquelleID,
+            notiz: notiz,
+            herkunft: herkunft,
+            geloeschtAm: tag
+        )
+    }
+
+    /// Holt die Ausgabe aus dem Papierkorb zurück (F-10, UC-08).
+    public func wiederhergestellt() -> Ausgabe {
+        Ausgabe(
+            geprueft: metadaten,
+            betrag: betrag,
+            datum: datum,
+            kategorieID: kategorieID,
+            unterkategorieID: unterkategorieID,
+            haendlerID: haendlerID,
+            zahlungsquelleID: zahlungsquelleID,
+            notiz: notiz,
+            herkunft: herkunft,
+            geloeschtAm: nil
+        )
+    }
+}
+
+extension Ausgabe: EntitaetMitMetadaten {
+    public func mitMetadaten(_ metadaten: EntitaetsMetadaten) -> Ausgabe {
+        Ausgabe(
+            geprueft: metadaten,
+            betrag: betrag,
+            datum: datum,
+            kategorieID: kategorieID,
+            unterkategorieID: unterkategorieID,
+            haendlerID: haendlerID,
+            zahlungsquelleID: zahlungsquelleID,
+            notiz: notiz,
+            herkunft: herkunft,
+            geloeschtAm: geloeschtAm
+        )
+    }
 }
 
 extension Ausgabe: Codable {

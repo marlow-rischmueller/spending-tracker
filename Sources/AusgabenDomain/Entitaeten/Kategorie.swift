@@ -97,6 +97,20 @@ public struct Kategorie: Equatable, Hashable, Sendable {
     }
 }
 
+extension Kategorie: EntitaetMitMetadaten {
+    public func mitMetadaten(_ metadaten: EntitaetsMetadaten) -> Kategorie {
+        Kategorie(
+            geprueft: metadaten,
+            name: name,
+            symbol: symbol,
+            farbe: farbe,
+            sortierung: sortierung,
+            istSystemkategorie: istSystemkategorie,
+            archiviert: archiviert
+        )
+    }
+}
+
 extension Kategorie: Codable {
     private enum CodingKeys: String, CodingKey {
         case metadaten, name, symbol, farbe, sortierung, istSystemkategorie, archiviert

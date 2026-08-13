@@ -62,6 +62,15 @@ struct HaendlerTests {
         #expect(haendler.anzeigename == "EDEKA")
     }
 
+    @Test("mitMetadaten ersetzt ausschließlich die Metadaten")
+    func testMitMetadatenErsetztNurMetadaten() throws {
+        let original = try Haendler(metadaten: try testMetadaten(revision: 1), anzeigename: "EDEKA")
+        let neueMetadaten = try testMetadaten(revision: 5)
+        let ersetzt = original.mitMetadaten(neueMetadaten)
+        #expect(ersetzt.metadaten == neueMetadaten)
+        #expect(ersetzt.anzeigename == original.anzeigename)
+    }
+
     @Test("Codable-Roundtrip liefert einen identischen Händler")
     func testCodableRoundtrip() throws {
         let original = try Haendler(

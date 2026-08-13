@@ -1,0 +1,46 @@
+import Foundation
+
+/// Repository-Schnittstelle für `Ausgabe` (F-02, F-09, F-10, F-20, Kapitel 5).
+///
+/// Siehe `KategorieRepository` zur Begründung, warum dies kein generisches Basisprotokoll mit den
+/// übrigen Repository-Protokollen teilt.
+///
+/// Es gibt bewusst keine eigenen Methoden für „in den Papierkorb verschieben" oder
+/// „wiederherstellen": Beides sind reguläre inhaltliche Änderungen (`Ausgabe.geloescht(am:)` /
+/// `Ausgabe.wiederhergestellt()`), die wie jede andere Bearbeitung über `speichern(_:heute:)` laufen
+/// und dabei ganz normal eine neue Änderungskennung erhalten (ADR-009 §4.3). Die endgültige
+/// 30-Tage-Bereinigung mit Grabstein (K5, ADR-009 §4.7) ist ausdrücklich nicht Teil dieser
+/// Schnittstelle – sie entsteht erst mit P6, wenn der Grabstein-Typ selbst modelliert wird.
+public protocol AusgabeRepository: Sendable {
+    /// Liefert die Ausgabe mit der gegebenen ID, unabhängig von Herkunft oder Papierkorb-Status, oder
+    /// `nil`.
+    func finden(id: UUID) async throws -> Ausgabe?
+
+    /// Legt die Ausgabe an oder aktualisiert eine bestehende (Unterscheidung anhand `metadaten.id`).
+    /// Semantik von Atomarität und Metadatenvergabe wie bei
+    /// `KategorieRepository.speichern(_:heute:)`.
+    @discardableResult
+    func speichern(_ ausgabe: Ausgabe, heute: Kalendertag) async throws -> Ausgabe
+
+    /// Liefert die Ausgaben, die auf `filter` passen, in der gegebenen `sortierung`.
+    ///
+    /// - Parameter limit: Begrenzt die Anzahl der zurückgelieferten Ausgaben (z. B. F-17 „jüngste
+    ///   Ausgaben"). `nil` bedeutet: keine Begrenzung. Bewusst keine weitergehende Seitenblätterung
+    ///   (Offset/Cursor) – die Übersicht/Auswertungen (F-17ff.) brauchen nur eine begrenzte Kopfmenge,
+    ///   keine Seiten, und die durchsuchbare Liste (F-20) ist mit `zeitraum`/`volltext` bereits
+    ///   eingegrenzt, bevor Seitenblätterung überhaupt zum Thema würde.
+    func suchen(
+        _ filter: AusgabenFilter,
+        sortierung: AusgabenSortierung,
+        limit: Int?
+    ) async throws -> [Ausgabe]
+}
+
+extension AusgabeRepository {
+    /// Bequemlichkeitsüberladung ohne Begrenzung.
+    public func suchen(_ filter: AusgabenFilter, sortierung: AusgabenSortierung = .datumAbsteigend) async throws
+        -> [Ausgabe]
+    {
+        try await suchen(filter, sortierung: sortierung, limit: nil)
+    }
+}

@@ -30,6 +30,15 @@ struct ZahlungsquelleTests {
         #expect(entarchiviert.archiviert == false)
     }
 
+    @Test("mitMetadaten ersetzt ausschließlich die Metadaten")
+    func testMitMetadatenErsetztNurMetadaten() throws {
+        let original = try Zahlungsquelle(metadaten: try testMetadaten(revision: 1), name: "Girokonto", sortierung: 0)
+        let neueMetadaten = try testMetadaten(revision: 5)
+        let ersetzt = original.mitMetadaten(neueMetadaten)
+        #expect(ersetzt.metadaten == neueMetadaten)
+        #expect(ersetzt.name == original.name)
+    }
+
     @Test("Codable-Roundtrip liefert eine identische Zahlungsquelle")
     func testCodableRoundtrip() throws {
         let original = try Zahlungsquelle(
