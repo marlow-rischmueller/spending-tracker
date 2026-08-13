@@ -38,11 +38,10 @@ Diese Ebene testet die SwiftData-Umsetzung der Repository-Protokolle aus `Ausgab
 
 ### Ebene 3: UI-Tests (XCUITest im App-Projekt, seit P2)
 
-**Wo:** Target `AusgabenUITests` im Xcode-Projekt `Ausgaben.xcodeproj`  
+**Wo:** Target `AusgabenUITests` im Xcode-Projekt `Ausgaben.xcodeproj`\
 **Framework:** XCUITest  
 **Plattform:** iOS-26-Simulator  
-**Ausführung:** `xcodebuild test -project Ausgaben.xcodeproj -scheme Ausgaben`, manuell bzw. zur
-Abnahme – nicht Teil von `scripts/pruefen.sh`  
+**Ausführung:** `xcodebuild test -project Ausgaben.xcodeproj -scheme Ausgaben`, manuell bzw. zur Abnahme – nicht Teil von `scripts/pruefen.sh`\
 **Geschwindigkeit:** Sekunden bis wenige Minuten pro Testlauf
 
 Mit P2 entstehen die ersten echten Tests dieser Ebene – Navigation, nicht End-to-End-Workflows mit
@@ -205,8 +204,8 @@ Mit Paket P2 entstehen die ersten Tests der Ebene 3 unter `AusgabenUITests/Ausga
 | Test | Schwerpunkt |
 |---|---|
 | `testAlleFuenfBereicheSindErreichbar` | Alle fünf Bereiche aus F-24 (Übersicht, Ausgaben, Erfassung, Auswertungen, Verwaltung) sind über die Tableiste erreichbar. |
-| `testErfassungIstDerStandardbereichAufDemIPhone` | Der beim Start ausgewählte Bereich ist „Erfassung" (F-24). |
-| `testWechselZwischenBereichenZeigtErwarteteInhalte` | Antippen eines Tabs zeigt den zugehörigen Platzhalterinhalt. |
+| `testErfassungIstDerStandardbereichAufDemIPhone` | Der beim Start ausgewählte Bereich ist „Erfassung" (F-24) und dessen Platzhalter ist ohne weiteren Tab-Wechsel sichtbar. |
+| `testJederBereichZeigtNachAntippenGenauSeinenEigenenPlatzhalter` | Tippt jeden der fünf Bereiche einzeln an und prüft über den stabilen Accessibility-Identifier des jeweiligen Platzhalter-Views (`platzhalter.<bereich>`), dass genau dieser und kein anderer Platzhalter sichtbar ist. Reine Tab-Existenz oder gleichlautende Titeltexte reichen dafür nicht. |
 | `testLaunchPerformance` | Startperformance über `XCTApplicationLaunchMetric`. |
 
 `AusgabenUITestsLaunchTests.swift` (vom Projektassistenten angelegt, unverändert) ergänzt einen

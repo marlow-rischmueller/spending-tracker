@@ -7,6 +7,8 @@ struct ErfassungAnsicht: View {
         } description: {
             Text("platzhalter.erfassung.beschreibung")
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("platzhalter.erfassung")
     }
 }
 

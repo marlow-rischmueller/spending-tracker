@@ -7,6 +7,8 @@ struct UebersichtAnsicht: View {
         } description: {
             Text("platzhalter.uebersicht.beschreibung")
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("platzhalter.uebersicht")
     }
 }
 

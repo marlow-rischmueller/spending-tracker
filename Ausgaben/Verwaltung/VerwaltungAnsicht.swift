@@ -7,6 +7,8 @@ struct VerwaltungAnsicht: View {
         } description: {
             Text("platzhalter.verwaltung.beschreibung")
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("platzhalter.verwaltung")
     }
 }
 

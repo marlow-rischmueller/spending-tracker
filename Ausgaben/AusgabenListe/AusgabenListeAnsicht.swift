@@ -7,6 +7,8 @@ struct AusgabenListeAnsicht: View {
         } description: {
             Text("platzhalter.ausgabenliste.beschreibung")
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("platzhalter.ausgabenliste")
     }
 }
 

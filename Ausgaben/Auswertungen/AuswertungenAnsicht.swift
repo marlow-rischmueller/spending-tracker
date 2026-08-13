@@ -7,6 +7,8 @@ struct AuswertungenAnsicht: View {
         } description: {
             Text("platzhalter.auswertungen.beschreibung")
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("platzhalter.auswertungen")
     }
 }
 
