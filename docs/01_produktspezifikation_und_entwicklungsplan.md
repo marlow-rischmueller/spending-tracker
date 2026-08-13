@@ -258,56 +258,57 @@ Ein Feature gilt erst als fertig, wenn alle folgenden Punkte erfüllt sind:
 
 1. Akzeptanzkriterien und nicht-funktionale Anforderungen sind vollständig erfüllt.
 2. Die Architekturgrenzen und relevanten ADRs sind eingehalten bzw. aktualisiert.
-3. Produktivänderungen wurden durch einen geeigneten Worker implementiert; Opus implementiert keinen Produktivcode.
+3. Produktivänderungen wurden vom Hauptagenten selbst oder, bei begründeter Delegation, von einem geeigneten Worker implementiert; Opus implementiert keinen Produktivcode.
 4. Aussagekräftige Unit-, Integrations- und erforderliche UI-Tests existieren und laufen erfolgreich.
 5. Edge Cases, Fehlerfälle, Migration und mögliche Regressionen wurden explizit geprüft.
-6. Opus hat unabhängig Anforderungen, Diff, Architektur, Tests und Testaussagekraft überprüft; die Selbstprüfung des Workers reicht nicht aus.
+6. Bei risikoreichen oder schwer reversiblen Paketen hat ein eigens beauftragter Opus-Reviewer unabhängig Anforderungen, Diff, Architektur, Tests und Testaussagekraft überprüft; bei normalen, klar begrenzten Paketen genügt die dokumentierte Selbstprüfung des Hauptagenten mit Tests, Diff-Prüfung und bekannten Grenzen.
 7. Erforderliche Code-Kommentare und deutsche Dokumentation unter `docs/` sind aktualisiert.
 8. Der Git-Diff ist auf unbeabsichtigte Änderungen geprüft; Arbeitsbaum und relevante Checks sind sauber dokumentiert.
 9. Ein kleiner, logisch abgeschlossener, nachvollziehbar benannter Commit wurde erstellt. Keine destruktiven Git-Operationen ohne ausdrückliche Zustimmung.
 
 ## 11. Abhängigkeitsorientierte Roadmap
 
-| Paket | Ziel und Voraussetzungen | Ergebnis/Akzeptanz | Worker und Parallelisierung |
+| Paket | Ziel und Voraussetzungen | Ergebnis/Akzeptanz | Arbeitsweise |
 |---|---|---|---|
-| P0 Projektgrundlage | Vor jedem Produktcode: Repo-Konventionen, Dokumentationsstruktur, Test-/Lint-Workflow, ADR-Vorlagen. | Reproduzierbare lokale Checks, deutsche Projektgrunddokumentation, keine App-Funktion. | Haiku; allein, da Grundlage. Opus prüft. |
-| P1 Architektur- und Datenmodellbasis | P0; ADR-001 bis ADR-008 konkretisieren. | Modellgrenzen, Migrationskonzept, Testdatenstrategie und Entscheidungsprotokolle stehen. | Sonnet wegen domänenübergreifender Entscheidung; kein paralleler Produktcode. |
-| P2 App-Skelett und Designsystem | P1. | iOS-18-Projekt, minimale Navigation, Hell/Dunkel, Bedienhilfen, deutsche Strings, keine Fachdaten als Attrappe. | Haiku. Kann nach stabiler Modellbasis parallel zu P3 vorbereitet werden, wenn Schnittstellen feststehen. |
-| P3 Lokale Persistenz und Migration | P1. | Persistenzadapter, atomare Transaktionen, Versionierung, Migrationstests. | Sonnet; hoher Datenrisikoanteil, nicht parallel zu widersprüchlichen Modelländerungen. |
-| P4 Stammdaten und Einrichtungsablauf | P2 + P3. | Kategorien, Unterkategorien, Zahlungsquellen, Archivierung, Standarddaten, überspringbares Onboarding. | Haiku. |
-| P5 Einmalige Ausgaben und Schnellerfassung | P2–P4. | Zwei-Schritt-Erfassung, Details, Händler-Vorschläge, Validierung, Rückgängig, Bearbeiten. | Sonnet; mehrere Schichten und hoher UX-Wert. |
-| P6 Papierkorb, Backup und JSON | P3 + P5. | 30-Tage-Papierkorb, Sicherungsstände, vollständiger Export sowie sicherer Wiederherstellungs-/Merge-Import. | Sonnet; keine Abkürzungen bei Datenverlust. |
-| P7 Wiederkehrende Fachlogik | P3–P5. | Versionierte Regeln, Erzeugung, Ausnahmen, Pausen, Kündigung, Monatsende, Vorschau und umfangreiche Tests. | Sonnet; kritisch und weitgehend sequenziell. |
-| P8 Wiederkehrende UI | P2 + P7. | Regelverwaltung und verständliche kritische Dialoge; alle Fachfälle erreichbar. | Haiku, nachdem P7 stabil ist. |
-| P9 Übersicht, Suche und Auswertungen | P5 + P7. | Ein gemeinsamer Filterkontext, Kennzahlen, Listen, Diagramme und Drill-down. | Sonnet; kann mit P8 parallel laufen, wenn nur stabile Abfragen genutzt werden. |
-| P10 Sicherheit und Fehlerverhalten | P2 + P3 + P6. | Biometriesperre, Hintergrundschutz, datensparsame Logs, verständliche Fehler-/Wiederholungswege. | Haiku; parallel zu P9 möglich, bei klaren Grenzen. |
-| P11 Qualitäts- und Geräteabnahme | P4–P10. | Regression, Accessibility, große Testdaten, reale iPhone-Prüfung, Migrations- und Backup-Durchlauf. | Opus koordiniert unabhängige Prüfung; gezielte Haiku/Sonnet-Nachbesserung. Keine Parallelität um ihrer selbst willen. |
-| P12 Persönlicher iPhone-MVP | P11. | Dokumentierter Xcode-Installationsprozess, bekannte Grenzen der 7-Tage-Signierung, vollständiger JSON-Notfallpfad. | Opus als Supervisor, ggf. Haiku für reine Konfiguration. |
-| P13 Apple-Mitgliedschaft und CloudKit | Bewusste Kostenentscheidung nach stabiler lokaler Nutzung. | Private iCloud-Synchronisation, Mehrgeräte-Konflikttests, Datensicherheitsprüfung. | Sonnet; erst nach ADR-009 und separater Freigabe. |
-| P14 iPad/macOS und TestFlight | P13; Synchronisierung stabil. | Adaptive Oberflächen, geräteübergreifende Abnahme, private Beta-Verteilung. | Sonnet für Plattformintegration, Haiku für klar abgegrenzte UI-Teilaufgaben. |
-| P15 Erweiterungen | P14 oder nach separat priorisierten Bedarf. | CSV, Budgets, Erinnerungen, Sankey etc. jeweils mit eigener Spezifikation/ADR. | Nach Aufwand wählen. |
+| P0 Projektgrundlage | Vor jedem Produktcode: Repo-Konventionen, Dokumentationsstruktur, Test-/Lint-Workflow, ADR-Vorlagen. | Reproduzierbare lokale Checks, deutsche Projektgrunddokumentation, keine App-Funktion. | Hauptagent implementiert allein, da Grundlage für alle folgenden Pakete; Opus-Review bei Bedarf, weil schwer reversibel. |
+| P1 Architektur- und Datenmodellbasis | P0; ADR-001 bis ADR-008 konkretisieren. | Modellgrenzen, Migrationskonzept, Testdatenstrategie und Entscheidungsprotokolle stehen. | Hauptagent implementiert selbst wegen domänenübergreifender Entscheidungen; kein paralleler Produktcode. |
+| P2 App-Skelett und Designsystem | P1. | iOS-18-Projekt, minimale Navigation, Hell/Dunkel, Bedienhilfen, deutsche Strings, keine Fachdaten als Attrappe. | Hauptagent implementiert selbst; optionale Delegation an einen Haiku-Worker, sobald die Schnittstellen zu P3 stabil sind und keine Dateiüberschneidung besteht. |
+| P3 Lokale Persistenz und Migration | P1. | Persistenzadapter, atomare Transaktionen, Versionierung, Migrationstests. | Hauptagent implementiert selbst; hoher Datenrisikoanteil, nicht parallel zu widersprüchlichen Modelländerungen. |
+| P4 Stammdaten und Einrichtungsablauf | P2 + P3. | Kategorien, Unterkategorien, Zahlungsquellen, Archivierung, Standarddaten, überspringbares Onboarding. | Hauptagent implementiert selbst; optionale Delegation an einen Haiku-Worker möglich, da klar abgegrenzt. |
+| P5 Einmalige Ausgaben und Schnellerfassung | P2–P4. | Zwei-Schritt-Erfassung, Details, Händler-Vorschläge, Validierung, Rückgängig, Bearbeiten. | Hauptagent implementiert selbst; mehrere Schichten und hoher UX-Wert. |
+| P6 Papierkorb, Backup und JSON | P3 + P5. | 30-Tage-Papierkorb, Sicherungsstände, vollständiger Export sowie sicherer Wiederherstellungs-/Merge-Import. | Hauptagent implementiert selbst; keine Abkürzungen bei Datenverlust. |
+| P7 Wiederkehrende Fachlogik | P3–P5. | Versionierte Regeln, Erzeugung, Ausnahmen, Pausen, Kündigung, Monatsende, Vorschau und umfangreiche Tests. | Hauptagent implementiert selbst; kritisch und weitgehend sequenziell. |
+| P8 Wiederkehrende UI | P2 + P7. | Regelverwaltung und verständliche kritische Dialoge; alle Fachfälle erreichbar. | Hauptagent implementiert selbst, nachdem P7 stabil ist; optionale Delegation an einen Haiku-Worker möglich. |
+| P9 Übersicht, Suche und Auswertungen | P5 + P7. | Ein gemeinsamer Filterkontext, Kennzahlen, Listen, Diagramme und Drill-down. | Hauptagent implementiert selbst; kann parallel zu P8 laufen, wenn dafür ein Worker mit klar abgegrenzten, stabilen Abfragen und ohne Dateiüberschneidung eingesetzt wird. |
+| P10 Sicherheit und Fehlerverhalten | P2 + P3 + P6. | Biometriesperre, Hintergrundschutz, datensparsame Logs, verständliche Fehler-/Wiederholungswege. | Hauptagent implementiert selbst; optionale Delegation an einen Haiku-Worker möglich, bei klaren Grenzen parallel zu P9. |
+| P11 Qualitäts- und Geräteabnahme | P4–P10. | Regression, Accessibility, große Testdaten, reale iPhone-Prüfung, Migrations- und Backup-Durchlauf. | Hauptagent koordiniert Selbstprüfung; Opus-Review der unabhängigen Prüfung; gezielte Nachbesserung durch den Hauptagenten oder einen Worker. Keine Parallelität um ihrer selbst willen. |
+| P12 Persönlicher iPhone-MVP | P11. | Dokumentierter Xcode-Installationsprozess, bekannte Grenzen der 7-Tage-Signierung, vollständiger JSON-Notfallpfad. | Hauptagent implementiert selbst, mit Opus-Review als schwer reversiblem Abschluss; optionale Delegation an einen Haiku-Worker für reine Konfiguration. |
+| P13 Apple-Mitgliedschaft und CloudKit | Bewusste Kostenentscheidung nach stabiler lokaler Nutzung. | Private iCloud-Synchronisation, Mehrgeräte-Konflikttests, Datensicherheitsprüfung. | Hauptagent implementiert selbst; erst nach ADR-009 und separater Freigabe. |
+| P14 iPad/macOS und TestFlight | P13; Synchronisierung stabil. | Adaptive Oberflächen, geräteübergreifende Abnahme, private Beta-Verteilung. | Hauptagent implementiert selbst; optionale Delegation an einen Haiku-Worker für klar abgegrenzte UI-Teilaufgaben. |
+| P15 Erweiterungen | P14 oder nach separat priorisierten Bedarf. | CSV, Budgets, Erinnerungen, Sankey etc. jeweils mit eigener Spezifikation/ADR. | Hauptagent implementiert selbst; Delegation nur nach Aufwand und Unabhängigkeit der Teilaufgabe. |
 
 ## 12. Agentische Umsetzung
 
 ### Rollenmodell
 
-- **Opus (Supervisor):** plant, zerlegt, wählt Worker, delegiert, prüft unabhängig, fordert bei wesentlichen Produkt-/Architektur-/Designentscheidungen Rückfragen an und sichert Git- sowie Dokumentationsqualität. Kein Produktivcode, auch keine Kleinständerungen.
-- **Haiku (Standard-Worker):** klar abgegrenzte kleine bis mittlere Implementierungen, Tests und Dokumentationsänderungen.
-- **Sonnet:** komplexe Mehrdatei-Änderungen, Persistenz, Wiederholungslogik, Import/Export, schwieriges Debugging und Plattformintegration.
-- **Child-Agents:** nur begründet, ohne weitere Spawns; maximal vier gleichzeitig laufende Subagents und maximale Spawn-Tiefe zwei. Parallelisierung erfolgt nur bei entkoppelten Schnittstellen.
+- **Sonnet-Hauptagent (Normalfall):** plant im kleinen Rahmen, implementiert, testet, dokumentiert, prüft den eigenen Diff und committet ein klar abgegrenztes Arbeitspaket normalerweise selbst. Startet keine Subagents aus Gewohnheit.
+- **Opus-Reviewer:** nur auf ausdrücklichen Auftrag als unabhängiger, lesender Reviewer bei riskanten oder schwer reversiblen Paketen (z. B. Persistenz, Import/Restore, Konfliktauflösung, Datenverlust-, Sicherheits- oder Architekturfragen). Kein Produktivcode, auch keine Kleinständerungen. Ergebnis ausschließlich `APPROVED`, `REVISION_REQUIRED` oder `REPLAN_REQUIRED`.
+- **Haiku-Worker:** optional für einfache, klar abgegrenzte und unabhängige Teilaufgaben – kleine Implementierungen, Tests nach Vorgabe, Dokumentationsänderungen.
+- **Sonnet-Worker:** optional, nur für eine große, wirklich unabhängige Parallelaufgabe ohne Dateiüberschneidung mit der eigenen Arbeit des Hauptagenten. Für ein zusammenhängendes Arbeitspaket implementiert der Hauptagent selbst.
+- **Subagents:** Delegation ist die Ausnahme, kein Normalfall. Erlaubt ist genau ein manuell gestarteter Subagent je Bedarfsfall. Subagents dürfen niemals weitere Agents starten – keine Agentenketten.
 
 ### Auftragsschablone für jedes Paket
 
-Jeder Auftrag enthält Ziel, fachlichen Kontext, explizite Nicht-Ziele, Voraussetzungen, betroffene Komponenten, Akzeptanzkriterien, erforderliche Tests, Dokumentationspflicht, erlaubten Änderungsumfang und erwarteten Commit. Der Worker berichtet Risiken und offene Entscheidungen, statt sie stillschweigend zu entscheiden.
+Jeder Auftrag enthält Ziel, fachlichen Kontext, explizite Nicht-Ziele, Voraussetzungen, betroffene Komponenten, Akzeptanzkriterien, erforderliche Tests, Dokumentationspflicht, erlaubten Änderungsumfang und erwarteten Commit. Bei Delegation berichtet der Worker dem Hauptagenten Risiken und offene Entscheidungen, statt sie stillschweigend zu entscheiden.
 
-### Prüfablauf durch Opus
+### Selbstprüfung und Opus-Review
 
-1. Vor Delegation: Paket gegen Abhängigkeiten, ADRs und MVP-Grenze prüfen.
-2. Nach Worker-Ergebnis: Diff unabhängig lesen; Anforderungen und Architektur gegenprüfen.
-3. Tests nicht nur ausführen, sondern fehlende Grenz- und Fehlerfälle identifizieren.
+1. Vor der Umsetzung: Paket gegen Abhängigkeiten, ADRs und MVP-Grenze prüfen.
+2. Nach der Implementierung: Diff, Tests und Architektur durch Selbstprüfung des Hauptagenten gegenprüfen; Tests nicht nur ausführen, sondern fehlende Grenz- und Fehlerfälle identifizieren.
+3. Bei riskanten oder schwer reversiblen Paketen: ausdrücklich einen Opus-Reviewer beauftragen, der Anforderungen, Diff, Architektur, Tests und Testaussagekraft unabhängig prüft.
 4. Dokumentation, Migration, Datenschutz und Git-Status prüfen.
-5. Bei Befund: gezielt an passenden Worker zurückdelegieren; nicht selbst Produktivcode schreiben.
-6. Erst danach committen bzw. einen Commit durch Worker erstellen lassen.
+5. Bei Befund: gezielte Nachbesserung durch den Hauptagenten oder den ursprünglich beauftragten Worker; Opus schreibt keinen Produktivcode.
+6. Erst danach committen.
 
 ## 13. Bereitstellung und Kosten
 
