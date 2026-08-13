@@ -1,6 +1,6 @@
 # Systemübersicht
 
-Stand: Paket P1b. Diese Seite beschreibt die Schichten, wie sie **heute** tatsächlich existieren –
+Stand: Paket P2. Diese Seite beschreibt die Schichten, wie sie **heute** tatsächlich existieren –
 keine Ausblicke ohne Grundlage in einer angenommenen ADR. Der geplante weitere Ausbau steht in
 [`projektstruktur.md`](projektstruktur.md) unter „Nächste Schritte".
 
@@ -33,23 +33,35 @@ keine Ausblicke ohne Grundlage in einer angenommenen ADR. Der geplante weitere A
 │                                                             │
 │ AusgabenDomainInfo            Infrastrukturnachweis (P0)    │
 └─────────────────────────────────────────────────────────────┘
+                              ▲
+                              │ lokale Package-Abhängigkeit (noch ungenutzt, s. u.)
+┌─────────────────────────────────────────────────────────────┐
+│ Ausgaben.xcodeproj – App-Target „Ausgaben" (iOS 26)          │
+│                                                               │
+│ AusgabenApp               Einstiegspunkt (@main)             │
+│ Navigation/WurzelAnsicht  TabView, Bereich-Enum, F-24         │
+│ Uebersicht/, AusgabenListe/, Erfassung/,                     │
+│ Auswertungen/, Verwaltung/  je ein ContentUnavailableView    │
+│ Localizable.xcstrings     deutscher String-Katalog (ADR-002) │
+└─────────────────────────────────────────────────────────────┘
 ```
 
-Es gibt aktuell **ein einziges** Paket-Target, `AusgabenDomain`, plus dessen Test-Target
-`AusgabenDomainTests`. Weder eine Persistenzschicht (`AusgabenPersistenz`, ab P3) noch ein
-App-Target (`Ausgaben`, ab P2) existieren bisher – siehe ADR-010. Repository-Protokolle für die
-P1b-Entitäten sind ebenfalls noch nicht angelegt: Ihr Zuschnitt hängt von Abfragebedürfnissen ab, die
-erst mit den Schreib-/Lesefällen aus P5–P9 belastbar feststehen, und wird als eigenes, späteres Paket
-vor P3 geplant.
+Es gibt aktuell zwei Schichten: das Paket-Target `AusgabenDomain` (mit Test-Target
+`AusgabenDomainTests`) und, seit P2, das App-Target `Ausgaben` im versionierten
+`Ausgaben.xcodeproj` (mit `AusgabenTests` und `AusgabenUITests`). Eine Persistenzschicht
+(`AusgabenPersistenz`, ab P3) existiert noch nicht. Repository-Protokolle für die P1b-Entitäten sind
+ebenfalls noch nicht angelegt: Ihr Zuschnitt hängt von Abfragebedürfnissen ab, die erst mit den
+Schreib-/Lesefällen aus P5–P9 belastbar feststehen, und wird als eigenes, späteres Paket vor P3
+geplant.
 
 ## Abhängigkeitsrichtung
 
-`AusgabenDomain` hängt von nichts außer der Swift-Standardbibliothek und `Foundation` ab. Die
-beiden einzigen SwiftUI/SwiftData-fähigen Schichten aus der Zielarchitektur (App-Target,
-`AusgabenPersistenz`) existieren noch nicht; es gibt also aktuell nichts, das von
-`AusgabenDomain` abhängen könnte, außer den Tests. Diese Richtung – Fachdomäne ohne
-Außenabhängigkeiten, alles andere hängt von ihr ab, nie umgekehrt – ist durch ADR-010 §4.2
-festgelegt und wird ab P3/P2 sichtbar, sobald es weitere Targets gibt.
+`AusgabenDomain` hängt von nichts außer der Swift-Standardbibliothek und `Foundation` ab. Das
+App-Target `Ausgaben` hat seit P2 eine lokale Package-Abhängigkeit auf `AusgabenDomain` (verdrahtet
+im Xcode-Projekt), importiert sie aber in keiner View – P2 zeigt ausschließlich Platzhalter ohne
+Fachdaten. Die erste tatsächliche Nutzung entsteht mit P4/P5. `AusgabenPersistenz` existiert weiterhin
+nicht. Diese Richtung – Fachdomäne ohne Außenabhängigkeiten, alles andere hängt von ihr ab, nie
+umgekehrt – ist durch ADR-010 §4.2 festgelegt.
 
 `Foundation` wird ausschließlich für `Decimal`/`Decimal.FormatStyle` (Geldformatierung),
 `Calendar`/`TimeZone`/`Date` (an den beiden dokumentierten Grenzübergängen in `Kalendertag` sowie
@@ -106,9 +118,33 @@ Vergabelogik der `Aenderungskennung` (ADR-009 §4.3 – „eine Zusicherung der 
 des Aufrufers"), der Grabstein-Typ und Merge-/Konfliktvergleich (ADR-009 §4.5–4.8, P6/P13) sowie
 alles rund um Serien, Regelversionen und Vorkommnisse aus ADR-005 (P7).
 
+## Die Rolle der Oberfläche (P2)
+
+`Ausgaben.xcodeproj` legt das Navigationsgerüst und den deutschen String-Katalog an, bevor irgendeine
+Fachlogik in der Oberfläche verwendet wird.
+
+- **Fünf Bereiche statt fünf Features.** `WurzelAnsicht` bildet exakt die in F-24 verlangte
+  Navigation ab (Übersicht, Ausgaben, Erfassung, Auswertungen, Verwaltung; Standardbereich
+  „Erfassung" auf dem iPhone), aber jeder Bereich zeigt einen `ContentUnavailableView`-Platzhalter.
+  Die eigentlichen Inhalte entstehen erst mit den Paketen, die sie fachlich verantworten (P4, P5, P9)
+  – P2 nimmt ihnen das nicht vorweg.
+- **Schlüssel statt Text in der View.** Jede sichtbare Zeichenkette ist ein Katalogschlüssel
+  (`"navigation.tab.uebersicht"`, `"platzhalter.erfassung.beschreibung"`, …); der tatsächliche
+  deutsche Text steht ausschließlich in `Localizable.xcstrings` (ADR-002). `developmentRegion` und
+  `sourceLanguage` des Projekts sind auf `de` gesetzt, nicht auf die von Xcode vorgeschlagene
+  Standardeinstellung `en`.
+- **Lokale Package-Abhängigkeit ohne Nutzung.** `AusgabenDomain` ist im Xcode-Projekt als
+  Abhängigkeit des App-Targets verdrahtet (passend zur in `projektstruktur.md` dokumentierten
+  Zielarchitektur), wird aber in P2 nirgends importiert – es gibt noch keine Fachdaten anzuzeigen.
+
+Ausdrücklich **nicht** Teil von P2: SwiftData/Persistenz (P3), echte Erfassungsformulare oder
+Kategorie-/Zahlungsquellenverwaltung (P4/P5), Face-ID-Sperre (P10), Kategorie-Farbpalette oder
+Icon-Picker (P4 ff.).
+
 ## Prüfkette
 
 Siehe [`projektstruktur.md`](projektstruktur.md) für die vollständige Beschreibung von
 `scripts/pruefen.sh`. Kurzfassung: Formatprüfung, Build im Swift-6-Modus mit
 Warnungen-als-Fehler, Tests (Swift Testing), Architekturprüfung (kein `Date()`/`Calendar.current`
-in `Sources/`).
+in `Sources/`). Deckt weiterhin nur `Sources/`/`Tests/` ab, nicht das App-Target – Build und
+XCUITest von `Ausgaben.xcodeproj` laufen separat über `xcodebuild` (ADR-010 §6).

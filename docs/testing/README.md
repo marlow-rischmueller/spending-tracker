@@ -36,21 +36,24 @@ Diese Ebene testet die SwiftData-Umsetzung der Repository-Protokolle aus `Ausgab
 - Transaktionsverhalten
 - Fehlerbehandlung
 
-### Ebene 3: UI-Tests (XCUITest im App-Projekt, ab P2)
+### Ebene 3: UI-Tests (XCUITest im App-Projekt, seit P2)
 
-**Wo:** Neues Target `AusgabenUITests` im Xcode-Projekt `Ausgaben.xcodeproj` (ab P2)  
+**Wo:** Target `AusgabenUITests` im Xcode-Projekt `Ausgaben.xcodeproj`  
 **Framework:** XCUITest  
 **Plattform:** iOS-26-Simulator  
-**Ausführung:** Manuell zur Abnahme, nicht täglich in der Schleife  
-**Geschwindigkeit:** 30 Sekunden bis mehrere Minuten pro Test
+**Ausführung:** `xcodebuild test -project Ausgaben.xcodeproj -scheme Ausgaben`, manuell bzw. zur
+Abnahme – nicht Teil von `scripts/pruefen.sh`  
+**Geschwindigkeit:** Sekunden bis wenige Minuten pro Testlauf
 
-Diese Ebene testet End-to-End-Workflows:
-- Ausgabe erfassen → speichern → in der Liste sehen
-- Navigation zwischen Tabs und Modals
-- Formularvalidierung und Fehlermeldungen
-- Zustandswechsel
+Mit P2 entstehen die ersten echten Tests dieser Ebene – Navigation, nicht End-to-End-Workflows mit
+Fachdaten, da es die noch nicht gibt:
+- Alle fünf Bereiche aus F-24 sind über die Tableiste erreichbar.
+- Der Standardbereich auf dem iPhone ist „Erfassung".
+- Der Wechsel zwischen Bereichen zeigt den erwarteten Bereichsinhalt.
+- Startperformance (`XCTApplicationLaunchMetric`).
 
-Diese Tests laufen gegen die echte UI und benötigen daher den Simulator.
+Spätere Pakete ergänzen echte End-to-End-Workflows (Ausgabe erfassen → speichern → in der Liste
+sehen, Formularvalidierung, Zustandswechsel), sobald die zugehörige Fachlogik existiert.
 
 ### Ebene 4: Abnahmetests (P11, manuell auf echtem Gerät)
 
@@ -188,12 +191,36 @@ Kodierungsform spiegelbildliche `Encodable`-Hilfsstruktur, statt handgeschrieben
 ## Bekannte Einschränkungen in P1b
 
 - **Keine Persistenzschicht:** Persistenz- und Integrationstests entstehen in P3 mit `AusgabenPersistenz`.
-- **Keine Simulator-Runtime:** UI-Tests laufen erst ab P2 im App-Projekt.
 - **Keine Repository-Protokolle:** Referentielle Prüfungen (z. B. Eindeutigkeit eines
   Unterkategorie-Namens innerhalb der Elternkategorie, Löschbarkeit nur ohne Verweise) brauchen einen
   Bestand über mehrere Datensätze hinweg und sind daher nicht Teil dieser Ebene.
 - **Noch keine Wiederholungslogik:** Serien, Regelversionen, Vorkommnisse und die zugehörige
   Erzeugungslogik (ADR-005) entstehen erst in P7.
+
+## Testgruppen in P2 (App-Skelett und Navigation)
+
+Mit Paket P2 entstehen die ersten Tests der Ebene 3 unter `AusgabenUITests/AusgabenUITests.swift`
+(XCTest, gegen den iOS-26-Simulator, nicht Teil von `scripts/pruefen.sh`):
+
+| Test | Schwerpunkt |
+|---|---|
+| `testAlleFuenfBereicheSindErreichbar` | Alle fünf Bereiche aus F-24 (Übersicht, Ausgaben, Erfassung, Auswertungen, Verwaltung) sind über die Tableiste erreichbar. |
+| `testErfassungIstDerStandardbereichAufDemIPhone` | Der beim Start ausgewählte Bereich ist „Erfassung" (F-24). |
+| `testWechselZwischenBereichenZeigtErwarteteInhalte` | Antippen eines Tabs zeigt den zugehörigen Platzhalterinhalt. |
+| `testLaunchPerformance` | Startperformance über `XCTApplicationLaunchMetric`. |
+
+`AusgabenUITestsLaunchTests.swift` (vom Projektassistenten angelegt, unverändert) ergänzt einen
+Screenshot-Test nach jedem Start.
+
+`AusgabenTests` (App-Unit-Testtarget) bleibt in P2 bewusst ohne Testfälle – siehe
+`docs/architecture/projektstruktur.md`, Abschnitt „AusgabenTests".
+
+## Bekannte Einschränkungen in P2
+
+- **Nur Navigation, keine Fachdaten:** Es gibt in P2 nichts, das End-to-End mit echten Ausgaben,
+  Kategorien oder Regeln getestet werden könnte – diese Tests entstehen mit P4, P5, P7, P9.
+- **UI-Tests nicht in der schnellen Schleife:** `xcodebuild test` läuft separat, nicht bei jedem
+  `bash scripts/pruefen.sh` (ADR-010 §6, bewusste Entscheidung wegen Simulator-Laufzeit).
 
 ## Prüfkette stellt sicher
 

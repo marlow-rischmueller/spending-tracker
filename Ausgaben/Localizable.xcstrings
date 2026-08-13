@@ -1,0 +1,116 @@
+{
+  "sourceLanguage" : "de",
+  "strings" : {
+    "navigation.tab.auswertungen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswertungen"
+          }
+        }
+      }
+    },
+    "navigation.tab.ausgaben" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgaben"
+          }
+        }
+      }
+    },
+    "navigation.tab.erfassung" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erfassung"
+          }
+        }
+      }
+    },
+    "navigation.tab.uebersicht" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übersicht"
+          }
+        }
+      }
+    },
+    "navigation.tab.verwaltung" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwaltung"
+          }
+        }
+      }
+    },
+    "platzhalter.auswertungen.beschreibung" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kennzahlen, Diagramme und Vergleichszeiträume folgen in Paket P9."
+          }
+        }
+      }
+    },
+    "platzhalter.ausgabenliste.beschreibung" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die durchsuchbare Ausgabenliste folgt in Paket P5."
+          }
+        }
+      }
+    },
+    "platzhalter.erfassung.beschreibung" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Schnellerfassung folgt in Paket P5."
+          }
+        }
+      }
+    },
+    "platzhalter.uebersicht.beschreibung" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Übersicht mit Kennzahlen und jüngsten Ausgaben folgt in Paket P9."
+          }
+        }
+      }
+    },
+    "platzhalter.verwaltung.beschreibung" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kategorien, Zahlungsquellen und Einrichtung folgen in Paket P4."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

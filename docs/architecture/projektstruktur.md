@@ -2,7 +2,7 @@
 
 ## Überblick
 
-Das Projekt folgt der in ADR-010 festgelegten Aufbaustruktur: Eine SwiftPM-Bibliothek für die Fachlogik (AusgabenDomain), die auf dem Mac ohne Simulator testbar ist, und ein separates Xcode-App-Projekt für die Benutzeroberfläche (ab Paket P2).
+Das Projekt folgt der in ADR-010 festgelegten Aufbaustruktur: Eine SwiftPM-Bibliothek für die Fachlogik (AusgabenDomain), die auf dem Mac ohne Simulator testbar ist, und ein separates Xcode-App-Projekt für die Benutzeroberfläche (`Ausgaben.xcodeproj`, seit Paket P2).
 
 ## Verzeichnisstruktur
 
@@ -22,8 +22,15 @@ app_coding_test/
 │   ├── testing/
 │   │   └── README.md              # Testebenen und Strategie
 │   └── decisions/                 # ADRs und Entscheidungsdokumentation
-└── [Ab P2: Ausgaben.xcodeproj]    # Xcode-App-Projekt für iOS 26
-
+├── Ausgaben.xcodeproj              # App-Projekt, manuell angelegt und versioniert (ADR-010 §4.5)
+├── Ausgaben/                       # App-Quellen, synchronisierter Ordner
+│   ├── AusgabenApp.swift           # Einstiegspunkt (@main)
+│   ├── Navigation/WurzelAnsicht.swift  # TabView über die fünf Bereiche aus F-24
+│   ├── Uebersicht/, AusgabenListe/, Erfassung/, Auswertungen/, Verwaltung/  # je ein Platzhalter-View
+│   ├── Assets.xcassets/            # AccentColor, App-Icon-Platzhalter
+│   └── Localizable.xcstrings       # String-Katalog, Deutsch (ADR-002)
+├── AusgabenTests/                  # App-Unit-Testtarget (vom Projektassistenten angelegt, bewusst ohne Testfälle)
+└── AusgabenUITests/                # XCUITest, iOS-26-Simulator
 ```
 
 ## Targets und Abhängigkeitsrichtung
@@ -44,12 +51,22 @@ app_coding_test/
 - **Ausführung:** `swift test` auf dem Mac-Host, kein Simulator erforderlich
 - **Geschwindigkeit:** Sekunden bis Dutzende Sekunden pro Test-Suite
 
-### Ausgaben (App-Target, ab P2)
+### Ausgaben (App-Target, seit P2)
 
-- **Plattform:** iOS 26 (ADR-001)
-- **Abhängigkeiten:** AusgabenDomain, AusgabenPersistenz (ab P3)
-- **Inhalt:** SwiftUI-Views, Navigation, App-Zustände
-- **Testebene:** XCUITest gegen iOS-26-Simulator-Runtime (nicht in der schnellen Schleife)
+- **Plattform:** iOS 26.0, iPhone-only (ADR-001)
+- **Bundle Identifier:** `com.marlow.ausgaben`
+- **Abhängigkeiten:** AusgabenDomain (lokale Package-Abhängigkeit, `relativePath = .` im Xcode-Projekt), AusgabenPersistenz (ab P3). In P2 noch ungenutzt – es gibt noch keine Fachdaten zum Anzeigen; die Abhängigkeit ist gemäß dieser Tabelle bereits verdrahtet.
+- **Inhalt:** `WurzelAnsicht` (TabView, `Bereich`-Enum) mit den fünf Bereichen aus F-24 – Übersicht, Ausgaben, Erfassung, Auswertungen, Verwaltung. Auf dem iPhone startet die App im Bereich Erfassung. Jeder Bereich zeigt bislang ausschließlich einen `ContentUnavailableView`-Platzhalter, keine Fachdaten.
+- **Lokalisierung:** `Localizable.xcstrings`, Deutsch als `sourceLanguage`/`developmentRegion`. Views referenzieren ausschließlich Schlüssel (z. B. `"navigation.tab.uebersicht"`), keine literalen deutschen Texte (ADR-002).
+- **Testebene:** XCUITest gegen iOS-26-Simulator-Runtime (nicht in der schnellen Schleife, siehe `docs/testing/README.md`)
+
+### AusgabenTests (App-Unit-Testtarget)
+
+Vom Xcode-Projektassistenten zusammen mit `AusgabenUITests` angelegt, absichtlich ohne Testfälle: App-eigene Fachlogik existiert nicht, alle Fachlogik-Tests laufen in `AusgabenDomainTests`. Bleibt leer, bis das App-Target selbst Logik enthält, die nicht in `AusgabenDomain` gehört.
+
+### AusgabenUITests (App-UI-Testtarget)
+
+XCUITest gegen die echte Oberfläche, iOS-26-Simulator erforderlich. Seit P2: Erreichbarkeit aller fünf Bereiche, Standardbereich „Erfassung" auf dem iPhone, Wechsel zwischen Bereichen, Startperformance. Läuft nicht in `scripts/pruefen.sh` (ADR-010 §6).
 
 ### AusgabenPersistenz (Paket-Target, ab P3)
 
@@ -148,9 +165,13 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
 
 ## Bekannte Einschränkungen
 
-- **iOS-Simulator:** Erst ab Paket P2 erforderlich. Die schnelle Schleife braucht keinen Simulator.
-- **UI-Tests:** Laufen nicht in der lokalen Prüfkette. Sie erfordern eine iOS-26-Simulator-Runtime.
-- **Simulator-Runtime in P0/P1:** Nicht erforderlich, nicht installiert.
+- **UI-Tests:** Laufen nicht in der lokalen Prüfkette `scripts/pruefen.sh`. Sie erfordern eine
+  iOS-26-Simulator-Runtime und werden separat über `xcodebuild test -project Ausgaben.xcodeproj
+  -scheme Ausgaben` ausgeführt.
+- **AusgabenTests bewusst leer:** Siehe Abschnitt „AusgabenTests" oben.
+- **Kein App-Icon-Artwork:** Nur der von Xcode angelegte Platzhalter in `Assets.xcassets`.
+- **Keine Fachdaten in der Oberfläche:** Alle fünf Bereiche zeigen Platzhalter; echte Inhalte kommen
+  mit P4 (Verwaltung), P5 (Erfassung, Ausgaben), P9 (Übersicht, Auswertungen).
 
 ## Nächste Schritte
 
@@ -159,6 +180,7 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   `Zahlungsquelle`, `EntitaetsMetadaten`, `Aenderungskennung`) unter `Sources/AusgabenDomain/Entitaeten/`.
   Repository-Protokolle bewusst nicht enthalten – eigenes, späteres Paket vor P3, sobald die
   Abfragebedürfnisse aus P5–P9 feststehen.
-- **P2:** Xcode-App-Projekt manuell anlegen, SwiftUI-Grundlagen.
+- **P2 (abgeschlossen):** `Ausgaben.xcodeproj` manuell angelegt, Navigationsgerüst mit den fünf
+  F-24-Bereichen, deutscher String-Katalog, echte XCUITest-Abdeckung der Navigation.
 - **P3:** AusgabenPersistenz mit SwiftData.
 - **P14:** iPad und macOS mit adaptiver Navigation.
