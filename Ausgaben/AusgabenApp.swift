@@ -24,8 +24,7 @@ struct AusgabenApp: App {
                 if let repositories {
                     if erfordertEinrichtung {
                         EinrichtungAnsicht(
-                            kategorienRepository: repositories.kategorien,
-                            zahlungsquellenRepository: repositories.zahlungsquellen,
+                            ersteinrichtungAbschluss: repositories.ersteinrichtungAbschluss,
                             uhr: uhr
                         ) {
                             erfordertEinrichtung = false
@@ -63,12 +62,16 @@ struct AusgabenApp: App {
             // Einrichtungsablauf (F-01) nach dem ersten erfolgreichen Testlauf nie wieder reproduzierbar
             // zu beobachten.
             let verwendetTestSpeicher = ProcessInfo.processInfo.environment["UI_TESTS_IN_MEMORY_SPEICHER"] == "1"
-            let container = try (verwendetTestSpeicher ? AusgabenModelContainer.erzeugeInMemory() : AusgabenModelContainer.erzeugeProduktiv())
+            let container =
+                try
+                (verwendetTestSpeicher
+                ? AusgabenModelContainer.erzeugeInMemory() : AusgabenModelContainer.erzeugeProduktiv())
             let speicher = SwiftDataSpeicher(container: container)
             let neueRepositories = AppRepositories(
                 kategorien: speicher,
                 unterkategorien: speicher,
-                zahlungsquellen: speicher
+                zahlungsquellen: speicher,
+                ersteinrichtungAbschluss: speicher
             )
             let bestand = try await neueRepositories.kategorien.alle(einschliesslichArchivierter: true)
             repositories = neueRepositories

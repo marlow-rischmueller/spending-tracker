@@ -235,4 +235,9 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   archivieren/entarchivieren, sortieren) unter `Ausgaben/Verwaltung/`, überspringbarer
   Einrichtungsablauf unter `Ausgaben/Einrichtung/` (F-01). Weiterhin nicht enthalten: einmalige
   Ausgaben und Schnellerfassung (P5), Papierkorb/Backup/Import (P6).
+  **P4-Nachbesserung (Opus-Review, siehe `docs/reviews/`):** Der Abschluss der Ersteinrichtung
+  (Standardkategorien + im Ablauf gewählte Zahlungsquellen) ist über `ErsteinrichtungAbschluss`
+  atomar – entweder vollständig gespeichert oder vollständig verworfen, siehe
+  [`repository-vertraege.md`](repository-vertraege.md), Abschnitt „Erste konkrete Ergänzung:
+  ErsteinrichtungAbschluss".
 - **P14:** iPad und macOS mit adaptiver Navigation.

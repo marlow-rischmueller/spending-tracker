@@ -34,7 +34,9 @@ extension SwiftDataSpeicher: ZahlungsquelleRepository {
         }
     }
 
-    private func neueLeereZahlungsquelleZeile(id: UUID) -> SDZahlungsquelle {
+    /// Nicht `private`: Wird auch von `ErsteinrichtungAbschluss+SwiftDataSpeicher.swift`
+    /// wiederverwendet, siehe Dokumentation von `neueLeereZeile(id:)` in `SwiftDataSpeicher.swift`.
+    func neueLeereZahlungsquelleZeile(id: UUID) -> SDZahlungsquelle {
         let neue = SDZahlungsquelle(
             id: id,
             erstelltAm: .distantPast,

@@ -184,7 +184,10 @@ extension SwiftDataSpeicher: KategorieRepository {
         }
     }
 
-    private func neueLeereZeile(id: UUID) -> SDKategorie {
+    /// Nicht `private`: Wird auch von `ErsteinrichtungAbschluss+SwiftDataSpeicher.swift`
+    /// wiederverwendet, das mehrere Kategorien im selben `ModelContext` vorbereitet, bevor ein
+    /// einzelnes `sichernMitRollback()` sie gemeinsam mit den Zahlungsquellen speichert.
+    func neueLeereZeile(id: UUID) -> SDKategorie {
         let neue = SDKategorie(
             id: id,
             erstelltAm: .distantPast,

@@ -9,8 +9,7 @@ import SwiftUI
 /// Ansicht eingetragenen Zahlungsquellen übernommen werden. Kein anderer Einstiegspunkt der App zeigt
 /// diese Ansicht erneut, solange mindestens eine Kategorie existiert (siehe `AusgabenApp`).
 struct EinrichtungAnsicht: View {
-    let kategorienRepository: any KategorieRepository
-    let zahlungsquellenRepository: any ZahlungsquelleRepository
+    let ersteinrichtungAbschluss: any ErsteinrichtungAbschluss
     let uhr: any Uhr
     let onAbgeschlossen: () -> Void
 
@@ -106,20 +105,22 @@ struct EinrichtungAnsicht: View {
         Task {
             do {
                 let heute = uhr.heute()
-                try await StammdatenEinrichtung(kategorieRepository: kategorienRepository)
-                    .standardkategorienSicherstellen(heute: heute)
-                if mitZahlungsquellen {
-                    for (index, name) in zahlungsquellenEntwurf.enumerated() {
-                        let zahlungsquelle = try Zahlungsquelle(
-                            metadaten: .neuAngelegt(heute: heute),
-                            name: name,
-                            sortierung: index
-                        )
-                        try await zahlungsquellenRepository.speichern(zahlungsquelle, heute: heute)
-                    }
-                }
+                let eingaben =
+                    mitZahlungsquellen
+                    ? zahlungsquellenEntwurf.map { StammdatenEinrichtung.ZahlungsquelleEingabe(name: $0) }
+                    : []
+                let hatEingerichtet = try await StammdatenEinrichtung(abschluss: ersteinrichtungAbschluss)
+                    .abschliessen(zahlungsquellen: eingaben, heute: heute)
                 wirdGespeichert = false
-                onAbgeschlossen()
+                if hatEingerichtet {
+                    onAbgeschlossen()
+                } else {
+                    // Ein No-op bedeutet: Es existiert bereits ein Kategorienbestand. Diese Ansicht wird
+                    // laut `AusgabenApp` nur bei leerem Bestand gezeigt – dieser Fall wäre also ein
+                    // Zustandsfehler. Ohne Rückmeldung würden hier eingetragene Zahlungsquellen
+                    // stillschweigend verworfen (N-2 der Opus-Nachprüfung).
+                    fehlermeldung = String(localized: "fehler.einrichtung.bereits_eingerichtet")
+                }
             } catch {
                 wirdGespeichert = false
                 fehlermeldung = error.localizedDescription

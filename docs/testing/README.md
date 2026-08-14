@@ -278,11 +278,31 @@ Mit Paket P4 entstehen Domain- und UI-Tests für den überspringbaren Einrichtun
 Stammdatenverwaltung (F-06, F-07, F-08).
 
 **Ebene 1** – `Tests/AusgabenDomainTests/Repositories/StammdatenEinrichtungTests.swift` (Suite
-„StammdatenEinrichtung", gegen `SpeicherFake`): Standardkategorien werden bei leerem Bestand in
-Reihenfolge angelegt, „Sonstiges" ist die einzige Systemkategorie und bleibt nicht archivierbar,
-wiederholter Aufruf ist idempotent (keine Duplikate), ein bereits vorhandener – auch abweichender –
-Bestand bleibt unverändert (No-op). Ergänzend ein Test für `EntitaetsMetadaten.neuAngelegt(heute:)` in
-`EntitaetsMetadatenTests.swift`.
+„StammdatenEinrichtung", gegen `SpeicherFake`): Standardkategorien werden bei leerem Bestand **in
+Reihenfolge** angelegt (Name ↔ `sortierung` gepaart geprüft, nicht nur die Namensmenge), die übergebenen
+Zahlungsquellen werden ohne Duplikate mit angelegt, „Sonstiges" ist die einzige Systemkategorie und
+bleibt nicht archivierbar, wiederholter Aufruf ist idempotent (keine Duplikate), ein bereits vorhandener
+– auch abweichender – Bestand bleibt unverändert (No-op). Ergänzend ein Test für
+`EntitaetsMetadaten.neuAngelegt(heute:)` in `EntitaetsMetadatenTests.swift`. Diese Suite prüft die
+Orchestrierungslogik; `SpeicherFake` modelliert keinen fehlschlagenden Speichervorgang und keine
+Transaktionsgrenze (siehe Ebene 2 unten).
+
+**Ebene 2 (P4-Nachbesserung)** –
+`Tests/AusgabenPersistenzTests/ErsteinrichtungAbschlussPersistenzTests.swift` (Suite
+„ErsteinrichtungAbschluss – Persistenz", gegen die echte SwiftData-Umsetzung mit der
+`@testable`-Fehlerinjektion `SwiftDataSpeicher.naechsterTestFehlerBeimSpeichern`, analog
+`TransaktionsFehlerinjektionTests.swift`): Schließt die Lücke, dass die ursprüngliche P4-Fassung der
+Ersteinrichtung neun Kategorien einzeln speicherte und ein Fehler zwischen zwei Speichervorgängen einen
+dauerhaften Teilbestand hinterlassen konnte, den `AusgabenApp` fälschlich als abgeschlossene Einrichtung
+gewertet hätte.
+
+| Test | Schwerpunkt |
+|---|---|
+| `testErfolgreicherAbschlussLegtVollstaendigenBestandAn` | Erfolgreicher Abschluss legt exakt die neun Standardkategorien in Reihenfolge (Name ↔ `sortierung`) und die gewählten Zahlungsquellen ohne Duplikate an, in genau einem `save()` (`anzahlSpeichernAufrufe == 1`). |
+| `testGleichzeitigeAufrufeVerhindernDoppeltenBestand` | Zwei zeitgleiche `abschliessen(...)`-Aufrufe auf demselben `SwiftDataSpeicher` (`async let`) legen die Standardkategorien nur einmal an – Nachprüfung des im Opus-Review gefundenen TOCTOU-Befunds B-2: Idempotenzprüfung und Schreiben liegen in derselben aktor-isolierten Operation. |
+| `testInjizierterFehlerHinterlaesstKeinenTeilbestand` | Ein injizierter Speicherfehler hinterlässt weder einen Kategorien- noch einen Zahlungsquellen-Teilbestand – geprüft über denselben Actor **und** über einen frischen `SwiftDataSpeicher` gegen denselben `ModelContainer` (belegt den tatsächlich persistierten Stand, nicht nur den fehlerauslösenden Context). |
+| `testNeustartNachFehlgeschlagenemAbschlussZeigtEinrichtungErneut` | Über einen echten, dateibasierten Container: Nach einem fehlgeschlagenen Abschlussversuch bleibt der Kategorienbestand nach einem echten Neustart (neuer `ModelContainer` an derselben Store-Datei) leer – exakt die Bedingung, unter der `AusgabenApp.initialisieren()` die Einrichtung erneut zeigt. Ein anschließender Abschlussversuch gelingt vollständig. |
+| `testWiederholungNachFehlerBleibtKorrekt` | Nach einem fehlgeschlagenen Versuch legt ein erneuter Aufruf den vollständigen Bestand ohne Duplikate an; die Änderungskennungen setzen sich lückenlos fort (der fehlgeschlagene `save()` verbraucht keine Revision aus dem Installationszähler). |
 
 **Ebene 3** – zwei neue Testdateien unter `AusgabenUITests/`:
 

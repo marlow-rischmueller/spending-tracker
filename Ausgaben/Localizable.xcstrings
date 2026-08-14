@@ -265,6 +265,17 @@
         }
       }
     },
+    "fehler.einrichtung.bereits_eingerichtet": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es existieren bereits Kategorien. Bitte die App neu starten und die Zahlungsquellen in der Verwaltung ergänzen."
+          }
+        }
+      }
+    },
     "fehler.einrichtung.titel": {
       "extractionState": "manual",
       "localizations": {

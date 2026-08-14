@@ -1,44 +1,71 @@
 import Foundation
 
-/// Legt beim ersten Start die Standardkategorien an (F-01).
+/// Orchestriert den Abschluss der Ersteinrichtung (F-01): ermittelt die anzulegenden Standardkategorien,
+/// baut die im Ablauf gewählten Zahlungsquellen aus einfachen Namens-/Symbolangaben und übergibt beides
+/// gemeinsam an `ErsteinrichtungAbschluss`, damit sie atomar entstehen.
 ///
 /// „Erster Start" wird bewusst nicht über ein eigenes, persistiertes Flag erkannt, sondern über einen
 /// leeren Kategorienbestand: Ein zusätzliches Flag müsste bei jeder Bestandsleerung (z. B. vollständige
 /// Wiederherstellung, ADR-007) separat mitgepflegt werden, während „keine einzige Kategorie vorhanden"
 /// bereits das ist, was die App tatsächlich zum Erfassen einer Ausgabe fehlt – unabhängig davon, ob es
-/// sich um eine echte Erstinstallation oder einen anschließend geleerten Bestand handelt. Der überspringbare
-/// Ablauf aus F-01 ruft dieselbe Methode auf wie ein „Überspringen": Beide Pfade legen dieselben
-/// Standardkategorien an, der Ablauf unterscheidet sich nur darin, ob die Person zusätzlich Zahlungsquellen
-/// einträgt (Aufgabe der App-Schicht, nicht dieses Dienstes).
+/// sich um eine echte Erstinstallation oder einen anschließend geleerten Bestand handelt. Der
+/// überspringbare Ablauf aus F-01 ruft dieselbe Methode auf wie ein „Überspringen": Beide Pfade legen
+/// dieselben Standardkategorien an, der Ablauf unterscheidet sich nur darin, ob die Person zusätzlich
+/// Zahlungsquellen einträgt.
+///
+/// Bewusst **keine eigene** Idempotenzprüfung mehr über ein separates `KategorieRepository.alle(...)`
+/// vor dem Aufruf von `ErsteinrichtungAbschluss`: Eine hier getrennt ausgeführte Prüfung wäre nicht
+/// dieselbe aktor-isolierte Operation wie das anschließende Schreiben und könnte von einem zeitgleichen
+/// zweiten Aufruf unterlaufen werden (beide sehen einen leeren Bestand, beide schreiben). Prüfung **und**
+/// Schreiben liegen deshalb gemeinsam bei `ErsteinrichtungAbschluss.abschliessen(...)` – siehe dessen
+/// Dokumentation.
 public struct StammdatenEinrichtung: Sendable {
-    private let kategorieRepository: KategorieRepository
+    private let abschluss: ErsteinrichtungAbschluss
 
-    public init(kategorieRepository: KategorieRepository) {
-        self.kategorieRepository = kategorieRepository
+    public init(abschluss: ErsteinrichtungAbschluss) {
+        self.abschluss = abschluss
     }
 
-    /// Legt die Standardkategorien an, sofern noch keine einzige Kategorie existiert. Bei bereits
-    /// vorhandenem Bestand ein reines No-op – idempotent, damit ein wiederholter Aufruf (z. B. erneuter
-    /// App-Start vor Abschluss der Einrichtung) keine Duplikate erzeugt.
-    ///
-    /// - Returns: Die neun neu angelegten Kategorien in Anlegereihenfolge, oder der unveränderte
-    ///   bestehende Bestand, falls bereits Kategorien vorhanden waren.
-    @discardableResult
-    public func standardkategorienSicherstellen(heute: Kalendertag) async throws -> [Kategorie] {
-        let bestehende = try await kategorieRepository.alle(einschliesslichArchivierter: true)
-        guard bestehende.isEmpty else { return bestehende }
+    /// Eine im Einrichtungsablauf einzutragende Zahlungsquelle, noch ohne Entitätsmetadaten.
+    public struct ZahlungsquelleEingabe: Sendable {
+        public let name: String
+        public let symbol: String?
 
-        var angelegt: [Kategorie] = []
-        for (index, eintrag) in StandardKategorien.alle.enumerated() {
-            let kategorie = try Kategorie(
+        public init(name: String, symbol: String? = nil) {
+            self.name = name
+            self.symbol = symbol
+        }
+    }
+
+    /// Baut die neun Standardkategorien sowie `zahlungsquellen` und übergibt beides an
+    /// `ErsteinrichtungAbschluss.abschliessen(...)`, die die Idempotenzprüfung und das atomare Schreiben
+    /// in einer einzigen aktor-isolierten Operation durchführt.
+    ///
+    /// - Returns: `true`, wenn die Einrichtung in diesem Aufruf tatsächlich durchgeführt wurde; `false`
+    ///   bei bereits vorhandenem Kategorienbestand (No-op).
+    @discardableResult
+    public func abschliessen(
+        zahlungsquellen eingaben: [ZahlungsquelleEingabe],
+        heute: Kalendertag
+    ) async throws -> Bool {
+        let kategorien = try StandardKategorien.alle.enumerated().map { index, eintrag in
+            try Kategorie(
                 metadaten: .neuAngelegt(heute: heute),
                 name: eintrag.name,
                 symbol: eintrag.symbol,
                 sortierung: index,
                 istSystemkategorie: eintrag.istSystemkategorie
             )
-            angelegt.append(try await kategorieRepository.speichern(kategorie, heute: heute))
         }
-        return angelegt
+        let zahlungsquellen = try eingaben.enumerated().map { index, eingabe in
+            try Zahlungsquelle(
+                metadaten: .neuAngelegt(heute: heute),
+                name: eingabe.name,
+                symbol: eingabe.symbol,
+                sortierung: index
+            )
+        }
+
+        return try await abschluss.abschliessen(kategorien: kategorien, zahlungsquellen: zahlungsquellen, heute: heute)
     }
 }

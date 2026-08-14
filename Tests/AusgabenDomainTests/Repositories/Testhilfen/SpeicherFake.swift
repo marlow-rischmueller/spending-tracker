@@ -198,6 +198,36 @@ extension SpeicherFake: ZahlungsquelleRepository {
     }
 }
 
+// MARK: - ErsteinrichtungAbschluss
+
+extension SpeicherFake: ErsteinrichtungAbschluss {
+    /// Kein eigenes Rollback-Verhalten nötig: Dieser Fake modelliert weder einen fehlschlagenden
+    /// Speichervorgang noch eine Transaktionsgrenze (dafür gibt es die echte SwiftData-Umsetzung samt
+    /// Fehlerinjektion in `AusgabenPersistenzTests`). Hier genügt die reine Orchestrierungslogik –
+    /// dieselbe sequenzielle Metadatenvergabe wie bei jedem einzelnen `speichern(_:heute:)`. Der Guard
+    /// unten spiegelt nur die **Form** der Idempotenzprüfung aus dem echten `SwiftDataSpeicher` – anders
+    /// als dort stehen hier `await`-Aufrufe (die `speichern(...)`-Schleifen) danach, sodass dieser Fake
+    /// **nicht** dieselbe Reentrancy-Zusicherung gegen einen zeitgleichen zweiten Aufruf leistet. Für die
+    /// reine Orchestrierungslogik dieser Suite ohne Nebenläufigkeit ist das ausreichend; die
+    /// Zusicherung selbst prüft `testGleichzeitigeAufrufeVerhindernDoppeltenBestand` in
+    /// `ErsteinrichtungAbschlussPersistenzTests.swift` gegen die echte SwiftData-Umsetzung.
+    @discardableResult
+    func abschliessen(
+        kategorien: [Kategorie], zahlungsquellen neueZahlungsquellen: [Zahlungsquelle], heute: Kalendertag
+    )
+        async throws -> Bool
+    {
+        guard self.kategorien.isEmpty else { return false }
+        for kategorie in kategorien {
+            _ = try await speichern(kategorie, heute: heute)
+        }
+        for zahlungsquelle in neueZahlungsquellen {
+            _ = try await speichern(zahlungsquelle, heute: heute)
+        }
+        return true
+    }
+}
+
 // MARK: - AusgabeRepository
 
 extension SpeicherFake: AusgabeRepository {

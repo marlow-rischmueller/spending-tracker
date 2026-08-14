@@ -166,6 +166,39 @@ die laut Auftrag für dieses Paket nicht spekulativ getroffen werden soll. P6/P7
 Schnittstelle, wenn ihr Schreibfall feststeht; die fünf hier entworfenen Protokolle stehen dem nicht im
 Weg, weil eine solche Schnittstelle ergänzend hinzukäme, nicht anstelle der bestehenden Methoden.
 
+**Erste konkrete Ergänzung: `ErsteinrichtungAbschluss` (P4-Nachbesserung).** Genau dieser Fall trat mit
+P4 tatsächlich ein: Die Ersteinrichtung (F-01) speicherte die neun Standardkategorien ursprünglich über
+neun einzelne `KategorieRepository.speichern(...)`-Aufrufe. Jeder für sich war atomar, die Gesamtmenge
+aber nicht – ein Fehler zwischen zwei Aufrufen konnte dauerhaft unvollständige Standardkategorien
+hinterlassen, während `AusgabenApp` bereits einen einzigen nichtleeren Kategorienbestand als
+abgeschlossene Einrichtung wertete. Bei den im Ablauf optional eingetragenen Zahlungsquellen bestand
+derselbe Fehler.
+
+Die Nachbesserung ergänzt `ErsteinrichtungAbschluss` (`Sources/AusgabenDomain/Einrichtung/`) – **kein**
+generisches Mehr-Repository-Transaktionsprotokoll, sondern eine einzige Methode für genau diesen
+Anwendungsfall: `abschliessen(kategorien:zahlungsquellen:heute:) -> Bool` legt eine feste Menge neuer
+`Kategorie`- und `Zahlungsquelle`-Werte gemeinsam an, sofern noch keine einzige Kategorie existiert.
+`SwiftDataSpeicher` setzt sie um, indem die Idempotenzprüfung **und** alle Zeilen im selben
+`ModelContext` vorbereitet werden, bevor genau ein `sichernMitRollback()` sie gemeinsam speichert oder
+bei einem Fehlschlag gemeinsam zurückrollt – dieselbe Zusicherung wie bei jeder einzelnen
+`speichern(_:heute:)`-Methode, hier nur über mehrere Entitäten hinweg. Das oben zurückgestellte
+generische `inTransaktion { … }` bleibt weiterhin zurückgestellt: `P6` (Import/Restore) und `P7`
+(wiederkehrende Erzeugung) haben andere, noch offene Anforderungen (variable Entitätsmengen und -typen,
+ggf. sehr große Mengen) und bekommen bei Bedarf ihre eigene, dann tatsächlich benötigte Schnittstelle.
+
+**Prüfung und Schreiben in einer Operation, nicht in zwei getrennten (Nachprüfung im Opus-Review,
+Befund B-2).** Eine erste Fassung ließ `StammdatenEinrichtung` den Kategorienbestand über ein separates
+`KategorieRepository.alle(...)` prüfen und rief `ErsteinrichtungAbschluss.abschliessen(...)` nur bei
+leerem Ergebnis auf – zwei für sich genommen aktor-isolierte, aber nicht gemeinsam atomare Schritte.
+Zwei zeitgleiche Aufrufe hätten beide einen leeren Bestand sehen und beide schreiben können: doppelte
+Standardkategorien, dieselbe Fehlerklasse wie der ursprünglich behobene Bug, nur eine Ebene höher. Die
+Idempotenzprüfung liegt deshalb jetzt **innerhalb** von `ErsteinrichtungAbschluss.abschliessen(...)`
+selbst; `StammdatenEinrichtung` braucht dafür kein eigenes `KategorieRepository` mehr. Da die
+SwiftData-Umsetzung innerhalb ihres Methodenrumpfs nie tatsächlich suspendiert (keine `await`-Aufrufe
+vor dem abschließenden `sichernMitRollback()`), kann kein zweiter Aufruf desselben `SwiftDataSpeicher`
+zwischen Prüfung und Schreiben dazwischentreten – belegt durch
+`testGleichzeitigeAufrufeVerhindernDoppeltenBestand` in `ErsteinrichtungAbschlussPersistenzTests.swift`.
+
 ## Nicht Teil dieses Pakets
 
 - Grabstein-Typ und Merge-/Konfliktvergleich nach ADR-009 §4.5–4.8 (P6/P13). `AusgabeRepository`

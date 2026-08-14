@@ -61,8 +61,9 @@ deshalb nicht Teil dieses Pakets.
 ## Transaktionsstrategie
 
 `SwiftDataSpeicher` (`Sources/AusgabenPersistenz/SwiftDataSpeicher.swift`) ist ein `actor`, der
-genau einen `ModelContext` hält und alle sechs Protokolle implementiert (analog zum `SpeicherFake`
-aus dem Vorpaket zu P3, aber gegen einen echten `ModelContainer`).
+genau einen `ModelContext` hält und alle sieben Protokolle implementiert (fünf Repository-Protokolle,
+`InstallationszustandSpeicher` sowie seit der P4-Nachbesserung `ErsteinrichtungAbschluss` – analog zum
+`SpeicherFake` aus dem Vorpaket zu P3, aber gegen einen echten `ModelContainer`).
 
 **Verbindliche Anforderung aus `repository-vertraege.md`:** Das Schreiben einer Entität und das
 Fortschreiben von `Installationszustand.lokalerZaehler` müssen in derselben Transaktion erfolgen.
@@ -136,6 +137,33 @@ dateibasierten Containers, der geschlossen und unabhängig neu geöffnet wird.
 Stammdaten ist – anders als das in ADR-009 §4.3 genannte „endgültige Löschen" einer `Ausgabe` mit
 Grabstein – kein synchronisierbarer Vorgang, solange es keinen Grabstein-Typ gibt (P6). Der
 `lokalerZaehler` bleibt bei einer erfolgreichen Löschung deshalb unverändert.
+
+**`ErsteinrichtungAbschluss` (P4-Nachbesserung) wendet dasselbe Muster über mehrere Entitäten hinweg
+an.** `ErsteinrichtungAbschluss+SwiftDataSpeicher.swift` prüft zunächst die Idempotenzbedingung (kein
+bereits vorhandener Kategorienbestand, `zeileExistiert(FetchDescriptor<SDKategorie>())`) und bereitet
+dann – bei leerem Bestand – alle Kategorien- und Zahlungsquellen-Zeilen im selben `ModelContext` vor.
+Jede Zeile erhält ihre Metadaten über `metadatenFuerSchreiben(...)`, das dieselbe, fortlaufend im Kontext
+mitgeführte `SDInstallationszustand`-Zeile liest und beschreibt und ihr dabei über alle zehn (bzw. mehr)
+Entitäten hinweg lückenlos aufsteigende Revisionen zuweist. Erst danach ruft **ein einziges**
+`sichernMitRollback()` `context.save()` auf und speichert alles gemeinsam. Schlägt es fehl, rollt
+`context.rollback()` sämtliche noch nicht gespeicherten Einfügungen – Kategorien **und**
+Zahlungsquellen – gemeinsam zurück; es kann nie eine Teilmenge übrig bleiben.
+
+Prüfung und Schreiben liegen bewusst in **derselben** aktor-isolierten Methode, nicht in einer separaten,
+vorgelagerten Prüfung des Aufrufers: Ein aus zwei getrennten Aufrufen zusammengesetzter Ablauf (erst
+`KategorieRepository.alle(...)` lesen, dann bei leerem Ergebnis schreiben) wäre zwischen beiden Schritten
+unterbrechbar und könnte bei zwei zeitgleichen Aufrufen doppelte Standardkategorien erzeugen – dieselbe
+Fehlerklasse wie der ursprünglich behobene Bug, nur auf einer Ebene höher. Da die gesamte Methode
+innerhalb ihres eigenen Rumpfs nie tatsächlich suspendiert (keine `await`-Aufrufe, die dem Actor die
+Kontrolle entziehen, bevor `sichernMitRollback()` zurückkehrt), kann kein zweiter, zeitgleicher Aufruf
+desselben `SwiftDataSpeicher` zwischen Prüfung und Schreiben dazwischentreten;
+`testGleichzeitigeAufrufeVerhindernDoppeltenBestand` in
+`ErsteinrichtungAbschlussPersistenzTests.swift` belegt das mit zwei parallelen `async let`-Aufrufen.
+
+Ausführliche Begründung, warum dies eine eng zugeschnittene Ergänzung und keine Vorwegnahme der oben
+zurückgestellten geräteübergreifenden Transaktionsschnittstelle ist, in
+[`repository-vertraege.md`](repository-vertraege.md). Weitere Fehlerinjektionstests in
+`ErsteinrichtungAbschlussPersistenzTests.swift`.
 
 ## Schemaversionen und Migration
 
