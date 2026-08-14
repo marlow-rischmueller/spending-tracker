@@ -39,4 +39,12 @@ extension XCUIApplication {
     func element(mitText text: String) -> XCUIElement {
         descendants(matching: .any).matching(NSPredicate(format: "label == %@", text)).firstMatch
     }
+
+    /// Wie `element(mitText:)`, aber mit Teiltextsuche statt exaktem Vergleich. Für Zeilen mit
+    /// mehreren kombinierten Textinhalten (z. B. `AusgabenZeile`: Kategorie, Betrag und Datum in
+    /// einem Element) wäre `label == "..."` nie ein Treffer, weil die zugängliche Beschriftung alle
+    /// Kindtexte konkateniert.
+    func element(dasEnthaelt text: String) -> XCUIElement {
+        descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", text)).firstMatch
+    }
 }

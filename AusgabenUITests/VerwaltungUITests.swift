@@ -81,6 +81,35 @@ final class VerwaltungUITests: XCTestCase {
         XCTAssertFalse(app.buttons["kategorie.archivieren.schaltflaeche"].exists)
     }
 
+    /// F-04: Anheften einer Kategorie in der Verwaltung muss sich unmittelbar in der Reihenfolge der
+    /// Schnellkategorien der Erfassung niederschlagen. „Sonstiges“ eignet sich als Testkategorie, weil
+    /// sie mit der höchsten `sortierung` (F-01: an letzter Stelle der neun Standardkategorien) bei
+    /// einem frischen, ungenutzten Bestand garantiert **nicht** unter den ersten
+    /// `Schnellkategorien.standardMaxAnzahl` (8) liegt (`Schnellkategorien.auswahl(...)`) – taucht sie
+    /// nach dem Anheften in der Erfassung auf, kann das nur am Anheften liegen, nicht an ohnehin
+    /// hoher Nutzungshäufigkeit oder Sortierung.
+    @MainActor
+    func testAnheftenBringtKategorieInDieSchnellkategorienDerErfassung() throws {
+        let app = oeffneVerwaltung()
+
+        app.element(mitText: "Sonstiges").tap()
+        XCTAssertTrue(app.descendants(matching: .any)["kategorie.detail"].waitForExistence(timeout: 3))
+
+        let anheften = app.buttons["kategorie.anheften.schaltflaeche"]
+        XCTAssertTrue(anheften.waitForExistence(timeout: 2))
+        anheften.tap()
+
+        let erfassungTab = app.tabBars.buttons["Erfassung"]
+        XCTAssertTrue(erfassungTab.waitForExistence(timeout: 2))
+        erfassungTab.tap()
+
+        XCTAssertTrue(
+            app.element(mitText: "Sonstiges").waitForExistence(timeout: 3),
+            "Eine angeheftete Kategorie muss unmittelbar unter den Schnellkategorien der Erfassung erscheinen, "
+                + "auch ohne App-Neustart."
+        )
+    }
+
     /// F-06: Eine archivierte Kategorie bleibt in der Verwaltung sichtbar (hier gilt das Vorgabeverhalten
     /// „alles anzeigen“), verschwindet aber, sobald „Nur aktive anzeigen“ aktiviert wird.
     @MainActor

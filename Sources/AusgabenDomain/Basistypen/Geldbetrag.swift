@@ -89,7 +89,19 @@ public struct Geldbetrag: Equatable, Hashable, Sendable {
     /// weiterhin `FormatStyle`, wie von ADR-006 vorgesehen – nur die Eingaberichtung braucht diese
     /// zusätzliche Absicherung.
     public static func auswerten(_ eingabe: String) throws(GeldbetragFehler) -> Geldbetrag {
-        let getrimmt = eingabe.trimmingCharacters(in: .whitespaces)
+        // `formatiert()` setzt über `Decimal.FormatStyle.Currency` (Locale de_DE) ein geschütztes
+        // Leerzeichen (U+00A0, teils auch das schmale U+202F) vor das Eurozeichen statt eines
+        // gewöhnlichen ASCII-Leerzeichens. Ohne diese Normalisierung würde `auswerten(formatiert(x))`
+        // nicht zu `x` zurückführen – ein Formular, das ein Feld mit `formatiert()` vorbelegt (z. B.
+        // beim Bearbeiten einer Ausgabe) könnte den unveränderten Vorgabewert dann nie wieder
+        // einlesen (Opus-Review-Befund B-1). Die äußere `trimmingCharacters(in: .whitespaces)`-Prüfung
+        // reicht dafür nicht: Sie entfernt nur Leerraum an den Rändern, das geschützte Leerzeichen
+        // steht aber mitten in der Zeichenkette, direkt vor dem Eurozeichen.
+        let ohneGeschuetzenLeerraum =
+            eingabe
+            .replacingOccurrences(of: "\u{00A0}", with: " ")
+            .replacingOccurrences(of: "\u{202F}", with: " ")
+        let getrimmt = ohneGeschuetzenLeerraum.trimmingCharacters(in: .whitespaces)
 
         // Reguläres Ausdrucksmuster für das deutsche Zahlenformat: optionales Minus, Ganzzahlteil
         // (entweder ohne Gruppierung oder korrekt in Dreiergruppen mit „.“ gruppiert), optionaler

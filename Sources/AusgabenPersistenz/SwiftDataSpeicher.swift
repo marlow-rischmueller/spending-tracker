@@ -199,7 +199,8 @@ extension SwiftDataSpeicher: KategorieRepository {
             farbe: nil,
             sortierung: 0,
             istSystemkategorie: false,
-            archiviert: false
+            archiviert: false,
+            istAngeheftet: false
         )
         context.insert(neue)
         return neue

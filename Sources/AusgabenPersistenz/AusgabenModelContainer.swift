@@ -15,7 +15,7 @@ public enum AusgabenModelContainer {
     public static func erzeugeInMemory() throws -> ModelContainer {
         let konfiguration = ModelConfiguration(isStoredInMemoryOnly: true)
         return try ModelContainer(
-            for: Schema(versionedSchema: SchemaV2.self),
+            for: Schema(versionedSchema: SchemaV3.self),
             migrationPlan: AusgabenMigrationPlan.self,
             configurations: [konfiguration]
         )
@@ -27,7 +27,7 @@ public enum AusgabenModelContainer {
     public static func erzeugeAnURL(_ url: URL) throws -> ModelContainer {
         let konfiguration = ModelConfiguration(url: url)
         return try ModelContainer(
-            for: Schema(versionedSchema: SchemaV2.self),
+            for: Schema(versionedSchema: SchemaV3.self),
             migrationPlan: AusgabenMigrationPlan.self,
             configurations: [konfiguration]
         )

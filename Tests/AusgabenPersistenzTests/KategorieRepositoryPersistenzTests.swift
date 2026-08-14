@@ -33,6 +33,34 @@ struct KategorieRepositoryPersistenzTests {
         #expect(gefunden.name == "Lebensmittel & Drogerie")
     }
 
+    /// Regressionstest zu Opus-Review-Befund B-6: Weder die Migrationstests (prüfen nur den
+    /// Vorgabewert `false`) noch ein anderer bestehender Test belegten bislang, dass `istAngeheftet
+    /// == true` über einen echten SwiftData-Rundlauf (`speichern` -> `finden`/`alle`) tatsächlich
+    /// erhalten bleibt – ein vertauschtes oder vergessenes Feld in `KategorieMapping` wäre dadurch
+    /// unentdeckt geblieben, obwohl die Persistenz dieses Felds der alleinige Grund für `SchemaV3`
+    /// war (F-04).
+    @Test("istAngeheftet == true übersteht einen SwiftData-Rundlauf über speichern/finden/alle")
+    func testIstAngeheftetUeberlebtRundlauf() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any KategorieRepository = speicher
+        let tag = try heute()
+
+        let angeheftet = try kategorie(name: "Freizeit", sortierung: 0, tag: tag).angeheftet()
+        let gespeichert = try await repo.speichern(angeheftet, heute: tag)
+        #expect(gespeichert.istAngeheftet == true)
+
+        let gefunden = try #require(await repo.finden(id: gespeichert.metadaten.id))
+        #expect(gefunden.istAngeheftet == true)
+
+        let alle = try await repo.alle(einschliesslichArchivierter: false)
+        #expect(alle.first(where: { $0.metadaten.id == gespeichert.metadaten.id })?.istAngeheftet == true)
+
+        let geloest = try await repo.speichern(gefunden.geloest(), heute: tag)
+        #expect(geloest.istAngeheftet == false)
+        let erneutGefunden = try #require(await repo.finden(id: geloest.metadaten.id))
+        #expect(erneutGefunden.istAngeheftet == false)
+    }
+
     @Test("finden liefert nil für unbekannte ID")
     func testFindenUnbekannt() async throws {
         let speicher = try neuerSpeicher()

@@ -16,6 +16,11 @@ public struct Kategorie: Equatable, Hashable, Sendable {
     /// Kennzeichnet die vordefinierte, nicht archivierbare Kategorie „Sonstiges“ (F-07).
     public let istSystemkategorie: Bool
     public let archiviert: Bool
+    /// Angeheftete Kategorien stehen in den Schnellkategorien (F-04) vor allen anderen, unabhängig
+    /// von ihrer Nutzungshäufigkeit – siehe `Schnellkategorien.auswahl(...)`. Reine Anzeige-/
+    /// Priorisierungssteuerung ohne Bezug zu `archiviert`/`istSystemkategorie`; auch die
+    /// Systemkategorie „Sonstiges“ kann angeheftet werden.
+    public let istAngeheftet: Bool
 
     /// Erzeugt eine validierte Kategorie. Lehnt einen leeren Namen ab (keine stille Ersatzbezeichnung)
     /// sowie eine bereits archivierte Systemkategorie – diese Kombination ist unabhängig vom
@@ -28,7 +33,8 @@ public struct Kategorie: Equatable, Hashable, Sendable {
         farbe: String? = nil,
         sortierung: Int,
         istSystemkategorie: Bool = false,
-        archiviert: Bool = false
+        archiviert: Bool = false,
+        istAngeheftet: Bool = false
     ) throws(KategorieFehler) {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw KategorieFehler.nameLeer
@@ -43,6 +49,7 @@ public struct Kategorie: Equatable, Hashable, Sendable {
         self.sortierung = sortierung
         self.istSystemkategorie = istSystemkategorie
         self.archiviert = archiviert
+        self.istAngeheftet = istAngeheftet
     }
 
     /// Interner, nicht validierender Initialisierer für Kopien mit bereits geprüften Feldern (die
@@ -56,7 +63,8 @@ public struct Kategorie: Equatable, Hashable, Sendable {
         farbe: String?,
         sortierung: Int,
         istSystemkategorie: Bool,
-        archiviert: Bool
+        archiviert: Bool,
+        istAngeheftet: Bool
     ) {
         self.metadaten = metadaten
         self.name = name
@@ -65,6 +73,7 @@ public struct Kategorie: Equatable, Hashable, Sendable {
         self.sortierung = sortierung
         self.istSystemkategorie = istSystemkategorie
         self.archiviert = archiviert
+        self.istAngeheftet = istAngeheftet
     }
 
     /// Liefert eine archivierte Kopie. Schlägt für die Systemkategorie fehl (F-07).
@@ -79,7 +88,8 @@ public struct Kategorie: Equatable, Hashable, Sendable {
             farbe: farbe,
             sortierung: sortierung,
             istSystemkategorie: istSystemkategorie,
-            archiviert: true
+            archiviert: true,
+            istAngeheftet: istAngeheftet
         )
     }
 
@@ -92,7 +102,36 @@ public struct Kategorie: Equatable, Hashable, Sendable {
             farbe: farbe,
             sortierung: sortierung,
             istSystemkategorie: istSystemkategorie,
-            archiviert: false
+            archiviert: false,
+            istAngeheftet: istAngeheftet
+        )
+    }
+
+    /// Liefert eine angeheftete Kopie (F-04) – auch für die Systemkategorie zulässig.
+    public func angeheftet() -> Kategorie {
+        Kategorie(
+            geprueft: metadaten,
+            name: name,
+            symbol: symbol,
+            farbe: farbe,
+            sortierung: sortierung,
+            istSystemkategorie: istSystemkategorie,
+            archiviert: archiviert,
+            istAngeheftet: true
+        )
+    }
+
+    /// Liefert eine nicht mehr angeheftete Kopie.
+    public func geloest() -> Kategorie {
+        Kategorie(
+            geprueft: metadaten,
+            name: name,
+            symbol: symbol,
+            farbe: farbe,
+            sortierung: sortierung,
+            istSystemkategorie: istSystemkategorie,
+            archiviert: archiviert,
+            istAngeheftet: false
         )
     }
 }
@@ -106,16 +145,22 @@ extension Kategorie: EntitaetMitMetadaten {
             farbe: farbe,
             sortierung: sortierung,
             istSystemkategorie: istSystemkategorie,
-            archiviert: archiviert
+            archiviert: archiviert,
+            istAngeheftet: istAngeheftet
         )
     }
 }
 
 extension Kategorie: Codable {
     private enum CodingKeys: String, CodingKey {
-        case metadaten, name, symbol, farbe, sortierung, istSystemkategorie, archiviert
+        case metadaten, name, symbol, farbe, sortierung, istSystemkategorie, archiviert, istAngeheftet
     }
 
+    /// `istAngeheftet` wird beim Dekodieren mit `decodeIfPresent`/Vorgabewert `false` gelesen: Ein
+    /// vor P5 exportierter oder anderweitig älterer Datensatz kennt dieses Feld noch nicht und soll
+    /// als nicht angeheftet gelten, statt beim Import abgelehnt zu werden (analog zur
+    /// Vorwärtskompatibilität, die die SwiftData-Migration für dasselbe Feld über einen
+    /// Attribut-Vorgabewert erreicht).
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         do {
@@ -126,7 +171,8 @@ extension Kategorie: Codable {
                 farbe: try container.decodeIfPresent(String.self, forKey: .farbe),
                 sortierung: try container.decode(Int.self, forKey: .sortierung),
                 istSystemkategorie: try container.decode(Bool.self, forKey: .istSystemkategorie),
-                archiviert: try container.decode(Bool.self, forKey: .archiviert)
+                archiviert: try container.decode(Bool.self, forKey: .archiviert),
+                istAngeheftet: try container.decodeIfPresent(Bool.self, forKey: .istAngeheftet) ?? false
             )
         } catch let fehler as KategorieFehler {
             throw DecodingError.dataCorruptedError(
@@ -146,6 +192,7 @@ extension Kategorie: Codable {
         try container.encode(sortierung, forKey: .sortierung)
         try container.encode(istSystemkategorie, forKey: .istSystemkategorie)
         try container.encode(archiviert, forKey: .archiviert)
+        try container.encode(istAngeheftet, forKey: .istAngeheftet)
     }
 }
 

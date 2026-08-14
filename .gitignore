@@ -36,3 +36,10 @@ Package.resolved
 
 # Obsidian
 .obsidian
+
+# SwiftData-Begleitdateien eines geöffneten Fixture-Stores (Tests/AusgabenPersistenzTests/Fixtures/):
+# Nur die Hauptdatei wird eingecheckt (ADR-003 §6, docs/architecture/persistenz-schema.md,
+# „Fixture-Store“) – ein lokal geöffneter Store (z. B. per `sqlite3` zur Inspektion) legt daneben
+# `-wal`/`-shm`-Begleitdateien an, die nie versioniert werden dürfen.
+*.store-wal
+*.store-shm

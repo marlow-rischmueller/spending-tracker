@@ -155,6 +155,28 @@
         }
       }
     },
+    "ausgabenliste.leer": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Ausgaben erfasst."
+          }
+        }
+      }
+    },
+    "ausgabenliste.nicht_verfuegbar": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ausgabenliste ist noch nicht verfügbar."
+          }
+        }
+      }
+    },
     "einrichtung.fertig": {
       "extractionState": "manual",
       "localizations": {
@@ -250,6 +272,226 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zahlungsquellen (optional)"
+          }
+        }
+      }
+    },
+    "erfassung.betrag.platzhalter": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0,00 €"
+          }
+        }
+      }
+    },
+    "erfassung.detail.betrag.platzhalter": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0,00 €"
+          }
+        }
+      }
+    },
+    "erfassung.detail.betrag.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betrag"
+          }
+        }
+      }
+    },
+    "erfassung.detail.datum.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum"
+          }
+        }
+      }
+    },
+    "erfassung.detail.haendler.platzhalter": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name des Händlers"
+          }
+        }
+      }
+    },
+    "erfassung.detail.haendler.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Händler"
+          }
+        }
+      }
+    },
+    "erfassung.detail.kategorie.keine_auswahl": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte wählen"
+          }
+        }
+      }
+    },
+    "erfassung.detail.kategorie.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kategorie"
+          }
+        }
+      }
+    },
+    "erfassung.detail.notiz.platzhalter": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiz (optional)"
+          }
+        }
+      }
+    },
+    "erfassung.detail.notiz.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiz"
+          }
+        }
+      }
+    },
+    "erfassung.detail.titel.bearbeiten": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgabe bearbeiten"
+          }
+        }
+      }
+    },
+    "erfassung.detail.titel.neu": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Details"
+          }
+        }
+      }
+    },
+    "erfassung.detail.unterkategorie.keine": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine"
+          }
+        }
+      }
+    },
+    "erfassung.detail.unterkategorie.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterkategorie"
+          }
+        }
+      }
+    },
+    "erfassung.detail.zahlungsquelle.keine": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine"
+          }
+        }
+      }
+    },
+    "erfassung.detail.zahlungsquelle.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zahlungsquelle"
+          }
+        }
+      }
+    },
+    "erfassung.gespeichert": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgabe gespeichert."
+          }
+        }
+      }
+    },
+    "erfassung.nicht_verfuegbar": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Erfassung ist noch nicht verfügbar."
+          }
+        }
+      }
+    },
+    "erfassung.rueckgaengig": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rückgängig"
+          }
+        }
+      }
+    },
+    "erfassung.weitere_details": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Details"
           }
         }
       }
@@ -353,17 +595,6 @@
         }
       }
     },
-    "platzhalter.ausgabenliste.beschreibung": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die durchsuchbare Ausgabenliste folgt in Paket P5."
-          }
-        }
-      }
-    },
     "platzhalter.auswertungen.beschreibung": {
       "extractionState": "manual",
       "localizations": {
@@ -371,17 +602,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kennzahlen, Diagramme und Vergleichszeiträume folgen in Paket P9."
-          }
-        }
-      }
-    },
-    "platzhalter.erfassung.beschreibung": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Schnellerfassung folgt in Paket P5."
           }
         }
       }
@@ -481,6 +701,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kein Symbol"
+          }
+        }
+      }
+    },
+    "stammdaten.kategorie.angeheftet": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angeheftet"
+          }
+        }
+      }
+    },
+    "stammdaten.kategorie.anheften": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anheften"
+          }
+        }
+      }
+    },
+    "stammdaten.kategorie.loesen": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lösen"
           }
         }
       }

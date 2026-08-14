@@ -191,4 +191,21 @@ struct GeldbetragTests {
             _ = try Geldbetrag.auswerten("1.234.567.890,00")
         }
     }
+
+    // MARK: - Rundlauf formatiert() -> auswerten()
+
+    /// `formatiert()` trennt Zahl und Eurozeichen mit einem geschützten Leerzeichen (U+00A0, siehe
+    /// oben), nicht mit einem regulären. Ein Formularfeld, das mit `formatiert()` vorbelegt wird
+    /// (z. B. beim Bearbeiten einer bestehenden Ausgabe, `ErfassungDetailAnsicht`), muss diesen
+    /// Wert unverändert wieder einlesen können, auch wenn die Person ihn nie anfasst – sonst bleibt
+    /// „Speichern" dauerhaft deaktiviert (Opus-Review-Befund B-1).
+    @Test(
+        "auswerten(formatiert(x)) liefert wieder x – auch ohne dass die Person das Feld anfasst",
+        arguments: [Int64(1), Int64(100), Int64(150), Int64(123_456), Int64(9_999_999_999)]
+    )
+    func testRundlaufFormatiertAuswerten(cent: Int64) throws {
+        let original = try Geldbetrag(cent: cent)
+        let zurueckgelesen = try Geldbetrag.auswerten(original.formatiert())
+        #expect(zurueckgelesen == original)
+    }
 }

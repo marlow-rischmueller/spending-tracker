@@ -203,6 +203,38 @@ Ausdrücklich **nicht** Teil von P2: echte Erfassungsformulare oder Kategorie-/
 Zahlungsquellenverwaltung (P4/P5), Face-ID-Sperre (P10), Kategorie-Farbpalette oder Icon-Picker
 (P4 ff.). SwiftData/Persistenz war zu diesem Zeitpunkt zurückgestellt (P3, siehe oben).
 
+**Historischer Stand.** Der Abschnitt oben beschreibt bewusst den Zustand direkt nach P2 – zu diesem
+Zeitpunkt zeigte tatsächlich jeder Bereich einen `ContentUnavailableView`-Platzhalter und
+`AusgabenDomain` war in der Oberfläche ungenutzt. Seit P4 zeigt „Verwaltung" echte Stammdaten, seit
+P5 zusätzlich „Erfassung" und „Ausgaben" (siehe folgender Abschnitt); nur „Übersicht" und
+„Auswertungen" zeigen weiterhin den P2-Platzhalter, bis P9 sie füllt.
+
+## Die Rolle der Erfassung und Ausgabenliste (P5)
+
+Mit P5 verlassen zwei der fünf F-24-Bereiche den `ContentUnavailableView`-Platzhalterzustand aus P2:
+
+- **`Ausgaben/Erfassung/`** – `ErfassungAnsicht` (Zwei-Schritt-Erfassung: Betrag eingeben,
+  Schnellkategorie antippen speichert sofort mit heutigem Datum, F-02/F-04) und
+  `ErfassungDetailAnsicht` (vollständiges Formular für Datum, Kategorie, Unterkategorie, Händler mit
+  Vorschlägen, Zahlungsquelle, Notiz – sowohl für „Weitere Details" bei der Neuanlage als auch für
+  das Bearbeiten einer bestehenden Ausgabe, F-09). `RueckgaengigZustand`/`RueckgaengigBanner` bilden
+  das 6-Sekunden-Rückgängig-Fenster ab, unabhängig von der konkreten Aktion (Neuanlage oder
+  Bearbeitung).
+- **`Ausgaben/AusgabenListe/`** – `AusgabenListeAnsicht`, eine nach Datum absteigend sortierte,
+  bewusst filter- und suchlose Liste aktiver Ausgaben als Bearbeiten-Einstieg. Die durchsuchbare,
+  filterbare Liste (F-20) bleibt P9 vorbehalten, das denselben Filterkontext auch für Kennzahlen und
+  Diagramme braucht (K11/UC-09) – siehe `projektstruktur.md`.
+- **`Sources/AusgabenDomain/Erfassung/`** – `Schnellkategorien` (reine, deterministische
+  Priorisierung: angeheftete Kategorien vor Nutzungshäufigkeit, F-04) und `AusgabenNutzungszaehler`
+  (reine Zählfunktion über bereits geladene Ausgaben). Beide ohne Persistenzzugriff, wie alle
+  übrigen Basistypen/Entitäten dieser Schicht.
+- **`Kategorie.istAngeheftet`** (F-04 „angeheftete Favoriten") mit `SchemaV3`-Migration in
+  `AusgabenPersistenz` sowie Anheften/Lösen in der bestehenden Stammdatenverwaltung
+  (`KategorieDetailAnsicht`). Details in [`persistenz-schema.md`](persistenz-schema.md).
+
+Ausdrücklich **nicht** Teil von P5: Papierkorb-Oberfläche, Backup/Import (P6), durchsuchbare/
+filterbare Ausgabenliste (F-20, P9), wiederkehrende Ausgaben (P7/P8).
+
 ## Prüfkette
 
 Siehe [`projektstruktur.md`](projektstruktur.md) für die vollständige Beschreibung von

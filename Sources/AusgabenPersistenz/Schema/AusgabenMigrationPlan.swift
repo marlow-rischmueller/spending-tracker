@@ -2,25 +2,25 @@ import AusgabenDomain
 import Foundation
 import SwiftData
 
-/// Expliziter Migrationsplan von `SchemaV1` nach `SchemaV2` (ADR-003: „Migrationsschritte werden in
-/// einem `SchemaMigrationPlan` explizit deklariert, auch wenn sie automatisch möglich wären").
-///
-/// Die Stufe ist bewusst `.custom` statt `.lightweight`, obwohl das neue Attribut
-/// `SDAusgabe.waehrungscode` einen Vorgabewert trägt und rein strukturell auch leichtgewichtig
-/// migrierbar wäre: `didMigrate` setzt `waehrungscode` zusätzlich ausdrücklich auf
-/// `Geldbetrag.waehrung` (statt sich auf den Attribut-Vorgabewert zu verlassen) und normalisiert
-/// leere bzw. nur aus Leerraum bestehende `notiz`-Werte auf `nil`. Letzteres ist eine echte
-/// Datenwert-Transformation, kein reines Strukturmapping – genau das, was ein Migrationstest gegen
-/// den Fixture-Store prüfen muss, um mehr als „der Store öffnet sich" zu belegen (ADR-003).
+/// Expliziter Migrationsplan von `SchemaV1` über `SchemaV2` nach `SchemaV3` (ADR-003:
+/// „Migrationsschritte werden in einem `SchemaMigrationPlan` explizit deklariert, auch wenn sie
+/// automatisch möglich wären").
 public enum AusgabenMigrationPlan: SchemaMigrationPlan {
     public static var schemas: [any VersionedSchema.Type] {
-        [SchemaV1.self, SchemaV2.self]
+        [SchemaV1.self, SchemaV2.self, SchemaV3.self]
     }
 
     public static var stages: [MigrationStage] {
-        [migrationV1ZuV2]
+        [migrationV1ZuV2, migrationV2ZuV3]
     }
 
+    /// Die Stufe ist bewusst `.custom` statt `.lightweight`, obwohl das neue Attribut
+    /// `SDAusgabe.waehrungscode` einen Vorgabewert trägt und rein strukturell auch leichtgewichtig
+    /// migrierbar wäre: `didMigrate` setzt `waehrungscode` zusätzlich ausdrücklich auf
+    /// `Geldbetrag.waehrung` (statt sich auf den Attribut-Vorgabewert zu verlassen) und normalisiert
+    /// leere bzw. nur aus Leerraum bestehende `notiz`-Werte auf `nil`. Letzteres ist eine echte
+    /// Datenwert-Transformation, kein reines Strukturmapping – genau das, was ein Migrationstest gegen
+    /// den Fixture-Store prüfen muss, um mehr als „der Store öffnet sich" zu belegen (ADR-003).
     static let migrationV1ZuV2 = MigrationStage.custom(
         fromVersion: SchemaV1.self,
         toVersion: SchemaV2.self,
@@ -35,5 +35,14 @@ public enum AusgabenMigrationPlan: SchemaMigrationPlan {
             }
             try context.save()
         }
+    )
+
+    /// Diese Stufe ist – anders als `migrationV1ZuV2` – bewusst `.lightweight`: Das neue Attribut
+    /// `SDKategorie.istAngeheftet` benötigt keine Datenwert-Transformation, nur seinen
+    /// CloudKit-tauglichen Vorgabewert `false` für jede bereits bestehende Zeile. `.lightweight`
+    /// bildet das rein strukturell ab, ohne dass ein `didMigrate`-Block etwas zu tun hätte.
+    static let migrationV2ZuV3 = MigrationStage.lightweight(
+        fromVersion: SchemaV2.self,
+        toVersion: SchemaV3.self
     )
 }

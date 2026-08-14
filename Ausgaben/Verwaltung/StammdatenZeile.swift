@@ -7,6 +7,9 @@ struct StammdatenZeile: View {
     let symbol: String?
     let farbeHex: String?
     let archiviert: Bool
+    /// Anheften-Indikator (F-04), bislang nur für Kategorien relevant. Vorgabe `false`, damit
+    /// bestehende Aufrufstellen (Unterkategorien, Zahlungsquellen) unverändert bleiben.
+    var istAngeheftet: Bool = false
 
     var body: some View {
         HStack {
@@ -14,6 +17,12 @@ struct StammdatenZeile: View {
                 .foregroundStyle(StammdatenAuswahl.farbe(fuerHex: farbeHex) ?? Color.accentColor)
                 .frame(width: 24)
             Text(name)
+            if istAngeheftet {
+                Image(systemName: "pin.fill")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("stammdaten.kategorie.angeheftet")
+            }
             if archiviert {
                 Spacer()
                 Text("stammdaten.archiviert")

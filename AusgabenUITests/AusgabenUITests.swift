@@ -10,11 +10,18 @@ import XCTest
 final class AusgabenUITests: XCTestCase {
 
     /// Tab-Beschriftung (deutsch, aus Localizable.xcstrings) und der stabile Accessibility-Identifier
-    /// des zugehörigen Platzhalter-Views – unabhängig vom angezeigten Text prüfbar.
+    /// des zugehörigen Bereichsinhalts – unabhängig vom angezeigten Text prüfbar. „Ausgaben“ zeigt
+    /// nach einem frischen Start ohne Ausgaben den Leerzustand (`ausgabenliste.leer`), seit P5 kein
+    /// Platzhalter mehr; „Erfassung“ zeigt seit P5 die echte Schnellerfassung – identifiziert über das
+    /// Betragsfeld (`erfassung.betrag`), nicht über einen Identifier auf dem umgebenden `VStack`: Ein
+    /// `.accessibilityIdentifier(...)` auf einem `VStack`-Container überschreibt dort die Identifier
+    /// mehrerer Kindelemente (u. a. TextField und Button), anders als bei einem `List`/`Form`-Container
+    /// (z. B. `einrichtung.ansicht`), dessen Zeilen eigene, unabhängige Accessibility-Elemente bleiben
+    /// (per `app.debugDescription` verifiziert).
     private let bereiche: [(tabTitel: String, platzhalterIdentifier: String)] = [
         ("Übersicht", "platzhalter.uebersicht"),
-        ("Ausgaben", "platzhalter.ausgabenliste"),
-        ("Erfassung", "platzhalter.erfassung"),
+        ("Ausgaben", "ausgabenliste.leer"),
+        ("Erfassung", "erfassung.betrag"),
         ("Auswertungen", "platzhalter.auswertungen"),
         ("Verwaltung", "verwaltung.liste"),
     ]
@@ -47,8 +54,8 @@ final class AusgabenUITests: XCTestCase {
             "F-24 verlangt Erfassung (Neue Ausgabe) als Standardansicht auf dem iPhone."
         )
         XCTAssertTrue(
-            app.staticTexts["platzhalter.erfassung"].waitForExistence(timeout: 2),
-            "Der Erfassung-Platzhalter sollte bereits beim Start ohne weiteren Tab-Wechsel sichtbar sein."
+            app.descendants(matching: .any)["erfassung.betrag"].waitForExistence(timeout: 2),
+            "Die Erfassung sollte bereits beim Start ohne weiteren Tab-Wechsel sichtbar sein."
         )
     }
 

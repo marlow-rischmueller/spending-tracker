@@ -13,7 +13,8 @@ func domaene(_ sd: SDKategorie) throws -> Kategorie {
         farbe: sd.farbe,
         sortierung: sd.sortierung,
         istSystemkategorie: sd.istSystemkategorie,
-        archiviert: sd.archiviert
+        archiviert: sd.archiviert,
+        istAngeheftet: sd.istAngeheftet
     )
 }
 
@@ -27,4 +28,5 @@ func schreibeFachfelder(_ sd: SDKategorie, _ kategorie: Kategorie) {
     sd.sortierung = kategorie.sortierung
     sd.istSystemkategorie = kategorie.istSystemkategorie
     sd.archiviert = kategorie.archiviert
+    sd.istAngeheftet = kategorie.istAngeheftet
 }

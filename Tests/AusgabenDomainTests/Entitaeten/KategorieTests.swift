@@ -83,6 +83,28 @@ struct KategorieTests {
         #expect(umbenannt.archiviert == false)
     }
 
+    @Test("istAngeheftet ist standardmäßig false")
+    func testIstAngeheftetVorgabewert() throws {
+        let kategorie = try Kategorie(metadaten: testMetadaten(), name: "Lebensmittel", sortierung: 0)
+        #expect(kategorie.istAngeheftet == false)
+    }
+
+    @Test("angeheftet() und geloest() setzen istAngeheftet, auch für die Systemkategorie")
+    func testAngeheftetUndGeloest() throws {
+        let sonstiges = try Kategorie(
+            metadaten: testMetadaten(),
+            name: "Sonstiges",
+            sortierung: 0,
+            istSystemkategorie: true
+        )
+        let angeheftet = sonstiges.angeheftet()
+        #expect(angeheftet.istAngeheftet == true)
+        #expect(angeheftet.istSystemkategorie == true, "Anheften darf istSystemkategorie nicht verändern.")
+
+        let geloest = angeheftet.geloest()
+        #expect(geloest.istAngeheftet == false)
+    }
+
     @Test("Codable-Roundtrip liefert eine identische Kategorie")
     func testCodableRoundtrip() throws {
         let original = try Kategorie(
@@ -92,11 +114,44 @@ struct KategorieTests {
             farbe: "#4A90D9",
             sortierung: 3,
             istSystemkategorie: false,
-            archiviert: false
+            archiviert: false,
+            istAngeheftet: true
         )
         let daten = try JSONEncoder().encode(original)
         let dekodiert = try JSONDecoder().decode(Kategorie.self, from: daten)
         #expect(dekodiert == original)
+        #expect(dekodiert.istAngeheftet == true)
+    }
+
+    /// Ein vor P5 exportierter (oder anderweitig älterer) Datensatz kennt `istAngeheftet` noch nicht.
+    /// Er muss trotzdem lesbar bleiben und als nicht angeheftet gelten (Vorwärtskompatibilität, analog
+    /// zum Attribut-Vorgabewert der SwiftData-Migration für dasselbe Feld).
+    @Test("Codable liest einen Datensatz ohne istAngeheftet-Feld als nicht angeheftet")
+    func testCodableOhneIstAngeheftetFeldGiltAlsNichtAngeheftet() throws {
+        let roh = RohKategorieOhneAnheften(
+            metadaten: try testMetadaten(),
+            name: "Freizeit",
+            symbol: nil,
+            farbe: nil,
+            sortierung: 0,
+            istSystemkategorie: false,
+            archiviert: false
+        )
+        let daten = try JSONEncoder().encode(roh)
+        let dekodiert = try JSONDecoder().decode(Kategorie.self, from: daten)
+        #expect(dekodiert.istAngeheftet == false)
+    }
+
+    /// Spiegelt die Kodierungsform von `Kategorie` **ohne** `istAngeheftet`, wie sie ein vor P5
+    /// exportierter Datensatz hätte.
+    private struct RohKategorieOhneAnheften: Encodable {
+        let metadaten: EntitaetsMetadaten
+        let name: String
+        let symbol: String?
+        let farbe: String?
+        let sortierung: Int
+        let istSystemkategorie: Bool
+        let archiviert: Bool
     }
 
     /// Spiegelt die Kodierungsform von `Kategorie`, um gezielt einen fachlich ungültigen Rohdatensatz
@@ -114,12 +169,18 @@ struct KategorieTests {
 
     @Test("mitMetadaten ersetzt ausschließlich die Metadaten")
     func testMitMetadatenErsetztNurMetadaten() throws {
-        let original = try Kategorie(metadaten: try testMetadaten(revision: 1), name: "Lebensmittel", sortierung: 0)
+        let original = try Kategorie(
+            metadaten: try testMetadaten(revision: 1),
+            name: "Lebensmittel",
+            sortierung: 0,
+            istAngeheftet: true
+        )
         let neueMetadaten = try testMetadaten(revision: 5)
         let ersetzt = original.mitMetadaten(neueMetadaten)
         #expect(ersetzt.metadaten == neueMetadaten)
         #expect(ersetzt.name == original.name)
         #expect(ersetzt.sortierung == original.sortierung)
+        #expect(ersetzt.istAngeheftet == true)
     }
 
     @Test("Codable lehnt eine archivierte Systemkategorie aus einem manipulierten Datensatz ab")

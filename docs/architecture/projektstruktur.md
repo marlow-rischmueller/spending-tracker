@@ -197,9 +197,9 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   -scheme Ausgaben` ausgeführt.
 - **AusgabenTests bewusst leer:** Siehe Abschnitt „AusgabenTests" oben.
 - **Kein App-Icon-Artwork:** Nur der von Xcode angelegte Platzhalter in `Assets.xcassets`.
-- **Fachdaten erst teilweise in der Oberfläche:** Seit P4 zeigt „Verwaltung" echte Stammdaten; die
-  übrigen vier Bereiche zeigen weiterhin Platzhalter – echte Inhalte kommen mit P5 (Erfassung,
-  Ausgaben), P9 (Übersicht, Auswertungen).
+- **Fachdaten erst teilweise in der Oberfläche:** Seit P4 zeigt „Verwaltung" echte Stammdaten, seit P5
+  zusätzlich „Erfassung" und „Ausgaben"; „Übersicht" und „Auswertungen" zeigen weiterhin Platzhalter –
+  echte Inhalte kommen mit P9.
 - **Kein Symbol-/Farbpicker mit Systemauswahl:** Die Stammdatenverwaltung bietet eine kuratierte,
   feste Auswahl an SF-Symbolen und Farben (`Ausgaben/Verwaltung/StammdatenAuswahl.swift`), keinen
   vollständigen Systempicker – für den MVP-Umfang bewusst ausreichend.
@@ -209,6 +209,35 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   übrigen Filterfelder danach in Swift (siehe [`persistenz-schema.md`](persistenz-schema.md),
   „Nicht Teil dieses Pakets"). Für die P3-Testdatenmengen unproblematisch; keine
   Leistungsmessung gegen den K14-Referenzbestand in diesem Paket.
+- **`.accessibilityIdentifier(...)` auf einem `VStack`-Container kann Kind-Identifier überschreiben**
+  (P5, per `app.debugDescription` verifiziert): Ein Identifier direkt auf `ErfassungAnsicht`s äußerem
+  `VStack` überschrieb dort u. a. den Identifier des Betragsfelds und des „Weitere Details"-Buttons,
+  obwohl beide einen eigenen `.accessibilityIdentifier(...)` trugen. Ein `List`/`Form`-Container ist
+  davon nicht betroffen – seine Zeilen bleiben eigenständige Accessibility-Elemente (z. B.
+  `einrichtung.ansicht`). Faustregel: Identifier möglichst nah am Zielelement setzen, nicht als
+  „Wrapper" über einen Container mit bereits eigenständig identifizierten Kindern.
+- **`.sheet(isPresented:)` mit separatem `Bool` + optionalem Zustand ist bei Listenzeilen unzuverlässig**
+  (P5, `AusgabenListeAnsicht`): Ein Button setzte in einer Zeile sowohl eine `Ausgabe?`-Auswahl als
+  auch das Sichtbarkeits-Flag; der präsentierte Bearbeiten-Dialog blieb dabei vereinzelt leer, weil
+  SwiftUI den Sheet-Inhalt auswertete, bevor die zugehörige Ausgabe im selben Zustands-Update sichtbar
+  war. `.sheet(item:)` mit einer `Identifiable`-Auswahl (Anzeige und Inhalt an denselben Wert gebunden)
+  behebt das strukturell.
+- **Verwaister Händler bei abgebrochener Neuanlage** (P5, Opus-Review-Befund B-4): Legt
+  `ErfassungDetailAnsicht.speichern()` beim Speichern freien Händlertexts einen neuen `Haendler` an
+  und schlägt danach das Speichern der `Ausgabe` selbst fehl, bleibt dieser Händler bestehen, auch
+  wenn die Person den Vorgang daraufhin abbricht statt es erneut zu versuchen. Ein Wiederholungsversuch
+  legt keinen zweiten Händler mehr an (die einmal zugeordnete `ausgewaehlteHaendlerID` wird dafür sofort
+  im UI-Zustand übernommen), ein endgültiger Abbruch hinterlässt aber einen unreferenzierten Datensatz.
+  Bereinigung setzt eine Löschmöglichkeit für Stammdaten ohne Verweise voraus, wie sie ab P6 im Rahmen
+  der Datenhoheit ohnehin entsteht.
+- **DatePicker-Zeitzonenkorrektur nicht empirisch unter einer westlichen Zeitzone verifiziert** (P5,
+  Opus-Review-Befund B-5): `ErfassungDetailAnsicht`s `DatePicker` erhält
+  `.environment(\.timeZone, TimeZone(identifier: "UTC") ?? .gmt)`, konsistent mit `Kalendertag`s
+  UTC-Mitternacht-Darstellung (ADR-006). Der Ansatz ist korrekt und mit derselben Absicherung in
+  `Kalendertag+Anzeige.swift` begründet, aber im iOS-Simulator (UTC-positive Zeitzone) verhält sich
+  alter und neuer Code identisch – ein Testfall unter einer Zeitzone westlich von UTC (z. B.
+  `America/Los_Angeles`) existiert nicht. Sollte P9 oder eine spätere Geräteprüfung (P11) einen
+  entsprechenden Testlauf durchführen, gehört diese Zeile dann in „behoben und verifiziert".
 
 ## Nächste Schritte
 
@@ -240,4 +269,13 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   atomar – entweder vollständig gespeichert oder vollständig verworfen, siehe
   [`repository-vertraege.md`](repository-vertraege.md), Abschnitt „Erste konkrete Ergänzung:
   ErsteinrichtungAbschluss".
+- **P5 (abgeschlossen):** Zwei-Schritt-Erfassung einmaliger Ausgaben (F-02, F-04, F-09) unter
+  `Ausgaben/Erfassung/` (`ErfassungAnsicht`, `ErfassungDetailAnsicht`, `RueckgaengigZustand`/
+  `RueckgaengigBanner`) sowie eine einfache, chronologische Ausgabenliste mit Bearbeiten-Einstieg
+  unter `Ausgaben/AusgabenListe/`. Neue Fachlogik unter `Sources/AusgabenDomain/Erfassung/`
+  (`Schnellkategorien`, `AusgabenNutzungszaehler`). `Kategorie` erhält das Feld `istAngeheftet`
+  (F-04 „angeheftete Favoriten") samt `SchemaV3`-Migration (`AusgabenPersistenz`) und
+  Anheften/Lösen in der Stammdatenverwaltung. Details in [`systemuebersicht.md`](systemuebersicht.md)
+  und [`persistenz-schema.md`](persistenz-schema.md). Weiterhin nicht enthalten: Papierkorb-Oberfläche,
+  Backup/Import (P6), durchsuchbare/filterbare Ausgabenliste (F-20, P9), wiederkehrende Ausgaben (P7/P8).
 - **P14:** iPad und macOS mit adaptiver Navigation.

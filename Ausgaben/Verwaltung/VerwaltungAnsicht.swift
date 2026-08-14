@@ -56,7 +56,8 @@ private struct VerwaltungInhaltAnsicht: View {
                                 name: kategorie.name,
                                 symbol: kategorie.symbol,
                                 farbeHex: kategorie.farbe,
-                                archiviert: kategorie.archiviert
+                                archiviert: kategorie.archiviert,
+                                istAngeheftet: kategorie.istAngeheftet
                             )
                         }
                     }
@@ -214,7 +215,8 @@ private struct VerwaltungInhaltAnsicht: View {
                     farbe: kategorie.farbe,
                     sortierung: index,
                     istSystemkategorie: kategorie.istSystemkategorie,
-                    archiviert: kategorie.archiviert
+                    archiviert: kategorie.archiviert,
+                    istAngeheftet: kategorie.istAngeheftet
                 )
                 _ = try await repositories.kategorien.speichern(aktualisiert, heute: heute)
             } catch {

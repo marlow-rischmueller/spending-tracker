@@ -25,6 +25,11 @@ struct KategorieDetailAnsicht: View {
                 Button("allgemein.bearbeiten") { zeigtBearbeiten = true }
                     .accessibilityIdentifier("kategorie.bearbeiten.schaltflaeche")
 
+                Button(kategorie.istAngeheftet ? "stammdaten.kategorie.loesen" : "stammdaten.kategorie.anheften") {
+                    anheftenUmschalten()
+                }
+                .accessibilityIdentifier("kategorie.anheften.schaltflaeche")
+
                 if kategorie.istSystemkategorie {
                     Text("stammdaten.systemkategorie.hinweis")
                         .font(.footnote)
@@ -124,7 +129,8 @@ struct KategorieDetailAnsicht: View {
                 farbe: farbe,
                 sortierung: kategorie.sortierung,
                 istSystemkategorie: kategorie.istSystemkategorie,
-                archiviert: kategorie.archiviert
+                archiviert: kategorie.archiviert,
+                istAngeheftet: kategorie.istAngeheftet
             )
             kategorie = try await repositories.kategorien.speichern(aktualisiert, heute: heute)
             await onAenderung()
@@ -139,6 +145,21 @@ struct KategorieDetailAnsicht: View {
             do {
                 let heute = uhr.heute()
                 let geaendert = kategorie.archiviert ? kategorie.entarchivieren() : try kategorie.archivieren()
+                kategorie = try await repositories.kategorien.speichern(geaendert, heute: heute)
+                await onAenderung()
+            } catch {
+                fehlermeldung = error.localizedDescription
+            }
+        }
+    }
+
+    /// Anheften/Lösen (F-04) – anders als Archivieren nicht für die Systemkategorie gesperrt: Auch
+    /// „Sonstiges“ kann als Schnellkategorie priorisiert werden.
+    private func anheftenUmschalten() {
+        Task {
+            do {
+                let heute = uhr.heute()
+                let geaendert = kategorie.istAngeheftet ? kategorie.geloest() : kategorie.angeheftet()
                 kategorie = try await repositories.kategorien.speichern(geaendert, heute: heute)
                 await onAenderung()
             } catch {

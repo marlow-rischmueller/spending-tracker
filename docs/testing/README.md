@@ -326,6 +326,61 @@ in der Accessibility-Hierarchie als `Switch` ab, nicht als `Button` – `app.swi
 `app.buttons[...]`. Per `app.debugDescription` ermittelt, nachdem `app.buttons["verwaltung.nur_aktive_anzeigen"]`
 trotz sichtbarem Element nie gefunden wurde.
 
+## Testgruppen in P5 (Einmalige Ausgaben und Schnellerfassung)
+
+Mit Paket P5 entstehen Domain-, Persistenz- und UI-Tests für die Zwei-Schritt-Erfassung (F-02, F-04),
+das Bearbeiten bestehender Ausgaben (F-09) und die neuen Schnellkategorien (F-04).
+
+**Ebene 1** – neue Suiten unter `Tests/AusgabenDomainTests/`:
+
+| Datei | Suite | Schwerpunkt |
+|---|---|---|
+| `Erfassung/SchnellkategorienTests.swift` | „Schnellkategorien" | Angeheftete Kategorien stehen vor allen übrigen unabhängig von der Nutzung; übrige sortieren absteigend nach Nutzungshäufigkeit; fehlender Zählereintrag gilt als null; stabiler Tie-Break (Nutzung → `sortierung` → `metadaten.id`) sowohl unter angehefteten als auch unter übrigen Kategorien; archivierte Kategorien werden nie vorgeschlagen, auch nicht angeheftet oder häufig genutzt; `maxAnzahl` begrenzt mit fortbestehendem Vorrang für Angeheftete; `maxAnzahl <= 0` und eine leere Kategorienliste liefern eine leere Auswahl; `standardMaxAnzahl == 8` (F-04 „sechs bis acht Aktionen"). |
+| `Erfassung/AusgabenNutzungszaehlerTests.swift` | „AusgabenNutzungszaehler" | Zählt Treffer korrekt je Kategorie-ID, leere Liste liefert leere Zählung, eine nicht referenzierte Kategorie-ID fehlt im Ergebnis statt mit `0` aufzutauchen. |
+| `Entitaeten/KategorieTests.swift` (erweitert) | „Kategorie" | Neue Fälle für `istAngeheftet`: Vorgabewert `false`, `angeheftet()`/`geloest()` (auch für die Systemkategorie), `mitMetadaten` erhält den Wert, Codable-Roundtrip mit `istAngeheftet == true`, ein Datensatz **ohne** `istAngeheftet`-Feld (vor P5 exportiert) wird als nicht angeheftet gelesen statt abgelehnt. |
+| `Basistypen/GeldbetragTests.swift` (erweitert, Opus-Nachbesserung B-1) | „Geldbetrag" | `auswerten(formatiert(x)) == x` für mehrere Beträge inklusive Tausenderpunkt und Obergrenze – `formatiert()` trennt Zahl und Eurozeichen mit einem geschützten Leerzeichen (U+00A0), das `auswerten` vor der Nachbesserung nicht akzeptierte. |
+
+**Ebene 2** – `Tests/AusgabenPersistenzTests/MigrationTests.swift` (erweitert auf zwei `@Suite`s,
+„Migration SchemaV1 -> SchemaV3" und „Migration SchemaV2 -> SchemaV3"): Migrationsplan umfasst mit
+`SchemaV3` (`Kategorie.istAngeheftet`, F-04) erstmals zwei Stufen; jeder eingecheckte Fixture-Stand
+(`SchemaV1`, neu: `SchemaV2`) wird bis zur aktuellen Version migriert und anhand von Datenwerten
+geprüft, inklusive `istAngeheftet == false` für migrierte Kategorien (Attribut-Vorgabewert der
+`.lightweight`-Stufe `migrationV2ZuV3`). Details zum neuen `SchemaV2`-Fixture in
+`docs/architecture/persistenz-schema.md`. Ergänzend (Opus-Nachbesserung B-6)
+`KategorieRepositoryPersistenzTests.swift`: `istAngeheftet == true` übersteht einen echten
+SwiftData-Rundlauf (`speichern` → `finden`/`alle` → `geloest()` → erneut `finden`) – die
+Migrationstests allein hätten ein vertauschtes oder vergessenes Feld in `KategorieMapping` nicht
+entdeckt, weil sie nur den Vorgabewert `false` prüfen.
+
+**Ebene 3** – zwei neue Testdateien unter `AusgabenUITests/`, dazu Erweiterungen bestehender Dateien:
+
+| Datei | Schwerpunkt |
+|---|---|
+| `ErfassungUITests.swift` | Schnellkategorien und „Weitere Details" sind ohne gültigen Betrag deaktiviert; eine Schnellkategorie speichert sofort und zeigt eine Rückgängig-Meldung; Rückgängig entfernt die soeben gespeicherte Ausgabe wieder aus der Liste; „Weitere Details" erlaubt Kategorieauswahl (auch für seltene Kategorien wie „Sonstiges") und Speichern. Ergänzt (Opus-Nachbesserung B-2): `testHaendlerVorschlagMitExaktemNamenGefolgtVonWeitererEingabeLegtNeuenHaendlerAn` – wählt einen Händler-Vorschlag, der exakt dem bereits getippten Text entspricht, ergänzt danach weiteren Text und prüft, dass ein **neuer** Händler entsteht statt der Ausgabe stillschweigend den alten zuzuordnen (K12). |
+| `AusgabenListeUITests.swift` | Eine leere Liste zeigt einen Leerzustand statt einer leeren Liste; Bearbeiten einer Ausgabe aktualisiert den angezeigten Betrag; Rückgängig nach einer Bearbeitung stellt den vorherigen Betrag wieder her. Ergänzt (Opus-Nachbesserung B-1): `testBearbeitenOhneBetragsaenderungIstMoeglich` – öffnet eine Ausgabe, rührt das vorbelegte Betragsfeld nicht an und prüft, dass „Speichern" trotzdem nutzbar ist. |
+| `VerwaltungUITests.swift` (erweitert, Opus-Nachbesserung B-7) | `testAnheftenBringtKategorieInDieSchnellkategorienDerErfassung` – heftet „Sonstiges" (per `sortierung` außerhalb der ungenutzten Top-8-Auswahl) in der Verwaltung an und prüft, dass sie ohne App-Neustart unter den Schnellkategorien der Erfassung erscheint; belegt nebenbei, dass `ErfassungAnsicht`s `.task` beim Tab-Wechsel erneut ausgeführt wird. |
+
+### Zwei SwiftUI-Fallstricke, per `app.debugDescription` diagnostiziert
+
+Beide betreffen ausschließlich die Oberfläche, nicht die Fachlogik, sind aber beim nächsten
+UI-Test-lastigen Paket relevant und deshalb hier zusätzlich zur Kurzfassung in
+`docs/architecture/projektstruktur.md` („Bekannte Einschränkungen") festgehalten:
+
+- **`.accessibilityIdentifier(...)` auf einem `VStack`-Container kann Kind-Identifier überschreiben.**
+  Ein Identifier direkt auf `ErfassungAnsicht`s äußerem `VStack` überschrieb dort den Identifier des
+  Betragsfelds und des „Weitere Details"-Buttons, obwohl beide einen eigenen
+  `.accessibilityIdentifier(...)` trugen – `app.textFields["erfassung.betrag"]` fand daraufhin nichts
+  mehr. Ein `List`/`Form`-Container ist davon nicht betroffen (z. B. `einrichtung.ansicht`). Behoben
+  durch Entfernen des Wrapper-Identifiers; die P2-Navigationstests identifizieren den
+  Erfassung-Bereich seither über `erfassung.betrag` statt eines Container-Identifiers.
+- **`.sheet(isPresented:)` mit separatem `Bool` + optionalem Zustand ist bei Listenzeilen
+  unzuverlässig.** `AusgabenListeAnsicht` setzte in einer Zeile sowohl eine `Ausgabe?`-Auswahl als
+  auch ein Sichtbarkeits-Flag; der präsentierte Bearbeiten-Dialog blieb dabei vereinzelt leer (leerer
+  Sheet-Container in der Accessibility-Hierarchie, kein `erfassung.detail.betrag`-Feld), weil SwiftUI
+  den Sheet-Inhalt auswertete, bevor die zugehörige Ausgabe im selben Zustands-Update sichtbar war.
+  Behoben durch `.sheet(item:)` mit einer lokalen `Identifiable`-Auswahl, die Anzeige und Inhalt an
+  denselben Wert bindet.
+
 ## Prüfkette stellt sicher
 
 Die lokale Prüfkette `scripts/pruefen.sh` erzwingt:

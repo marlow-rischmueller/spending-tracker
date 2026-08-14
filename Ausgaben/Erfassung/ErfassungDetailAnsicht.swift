@@ -1,0 +1,364 @@
+import AusgabenDomain
+import SwiftUI
+
+/// Detailformular für eine einmalige Ausgabe (F-02) – sowohl für „Weitere Details“ während der
+/// Schnellerfassung als auch für das Bearbeiten einer bestehenden Ausgabe (F-09). Datum, Kategorie
+/// (Pflicht), Unterkategorie, Händler (mit Vorschlägen, K12) und Zahlungsquelle sind erreichbar; nur
+/// Kategorie und ein gültiger Betrag sind zum Speichern erforderlich.
+struct ErfassungDetailAnsicht: View {
+    enum Modus {
+        /// Neuanlage. `betragVorbelegt` ist der bereits in der Schnellerfassung eingegebene Betrag
+        /// (hier weiterhin änderbar); die Kategorie ist zu Beginn unausgewählt – für seltene
+        /// Kategorien läuft der Ablauf laut UX-Vorgabe „Betrag -> Kategorie -> Speichern“.
+        case neu(betragVorbelegt: String)
+        /// Bearbeiten einer bestehenden Ausgabe (F-09) – alle Felder sind vorbelegt. `herkunft` und
+        /// eine bestehende Papierkorb-Markierung bleiben beim Speichern unverändert erhalten.
+        case bearbeiten(Ausgabe)
+    }
+
+    let modus: Modus
+    let repositories: AppRepositories
+    /// Aktive Kategorien für die Auswahl, bereits vom Aufrufer geladen (vermeidet einen erneuten
+    /// Ladevorgang bei jedem Formularaufruf).
+    let kategorien: [Kategorie]
+    /// Wird nach erfolgreichem Speichern mit der gespeicherten Ausgabe aufgerufen, bevor sich das
+    /// Formular schließt.
+    let onGespeichert: (Ausgabe) async -> Void
+
+    private let uhr: any Uhr = SystemUhr()
+
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var betragEingabe: String
+    @State private var datum: Date
+    @State private var kategorieID: UUID?
+    @State private var unterkategorieID: UUID?
+    @State private var haendlerText = ""
+    @State private var ausgewaehlteHaendlerID: UUID?
+    /// Name des zuletzt bewusst zugeordneten Händlers (per Vorschlag ausgewählt oder beim Bearbeiten
+    /// vorbelegt) – wertbasiert statt über ein Flag: Ein Flag, das nur „die nächste Textänderung
+    /// ignorieren" markiert, wird nie zurückgesetzt, wenn ein Vorschlag exakt dem bereits getippten
+    /// Text entspricht (`haendlerText` ändert sich dann nicht, `onChange` feuert nicht). Der Flag
+    /// blieb in diesem Fall bis zur nächsten echten Eingabe „scharf" und unterdrückte dort
+    /// fälschlich das Zurücksetzen von `ausgewaehlteHaendlerID` – eine Ausgabe konnte so einem
+    /// falschen, zufällig namensgleichen Händler zugeordnet werden (K12-Verletzung, Opus-Review-Befund
+    /// B-2). Der Wertvergleich `neuerText == ausgewaehlterHaendlerName` ist dagegen unabhängig davon,
+    /// ob sich der Text tatsächlich geändert hat.
+    @State private var ausgewaehlterHaendlerName: String?
+    @State private var haendlerVorschlaege: [Haendler] = []
+    @State private var zahlungsquelleID: UUID?
+    @State private var notiz: String
+
+    @State private var unterkategorien: [Unterkategorie] = []
+    @State private var zahlungsquellen: [Zahlungsquelle] = []
+    /// Die aktuell zugeordnete Kategorie einer bearbeiteten Ausgabe, falls sie inzwischen archiviert
+    /// wurde und deshalb nicht in `kategorien` (nur aktive) enthalten ist – ohne diese Ergänzung würde
+    /// die Auswahl beim Öffnen des Formulars stillschweigend auf „keine“ zurückfallen.
+    @State private var zusaetzlicheKategorie: Kategorie?
+
+    @State private var wirdGespeichert = false
+    @State private var fehlermeldung: String?
+
+    init(
+        modus: Modus,
+        repositories: AppRepositories,
+        kategorien: [Kategorie],
+        onGespeichert: @escaping (Ausgabe) async -> Void
+    ) {
+        self.modus = modus
+        self.repositories = repositories
+        self.kategorien = kategorien
+        self.onGespeichert = onGespeichert
+
+        switch modus {
+        case .neu(let betragVorbelegt):
+            _betragEingabe = State(initialValue: betragVorbelegt)
+            // Eine eigene, kurzlebige `SystemUhr()`-Instanz statt `self.uhr`: `self` ist an dieser
+            // Stelle im Initialisierer noch nicht vollständig aufgebaut, ein Zugriff auf eine
+            // gespeicherte Eigenschaft ist deshalb nicht möglich. `self.uhr` wird ab `body` regulär
+            // für `heuteDate`/`speichern()` verwendet – dort existieren dann keine zwei Uhrquellen.
+            _datum = State(initialValue: SystemUhr().heute().alsUTCDatum())
+            _kategorieID = State(initialValue: nil)
+            _unterkategorieID = State(initialValue: nil)
+            _ausgewaehlteHaendlerID = State(initialValue: nil)
+            _zahlungsquelleID = State(initialValue: nil)
+            _notiz = State(initialValue: "")
+        case .bearbeiten(let ausgabe):
+            _betragEingabe = State(initialValue: ausgabe.betrag.formatiert())
+            _datum = State(initialValue: ausgabe.datum.alsUTCDatum())
+            _kategorieID = State(initialValue: ausgabe.kategorieID)
+            _unterkategorieID = State(initialValue: ausgabe.unterkategorieID)
+            _ausgewaehlteHaendlerID = State(initialValue: ausgabe.haendlerID)
+            _zahlungsquelleID = State(initialValue: ausgabe.zahlungsquelleID)
+            _notiz = State(initialValue: ausgabe.notiz ?? "")
+        }
+    }
+
+    private var navigationsTitel: LocalizedStringKey {
+        switch modus {
+        case .neu: return "erfassung.detail.titel.neu"
+        case .bearbeiten: return "erfassung.detail.titel.bearbeiten"
+        }
+    }
+
+    private var heuteDate: Date { uhr.heute().alsUTCDatum() }
+
+    private var betragIstGueltig: Bool {
+        (try? Geldbetrag.auswerten(betragEingabe)) != nil
+    }
+
+    private var kannSpeichern: Bool {
+        kategorieID != nil && betragIstGueltig && !wirdGespeichert
+    }
+
+    private var anzeigbareKategorien: [Kategorie] {
+        guard let zusaetzlicheKategorie,
+            !kategorien.contains(where: { $0.metadaten.id == zusaetzlicheKategorie.metadaten.id })
+        else {
+            return kategorien
+        }
+        return (kategorien + [zusaetzlicheKategorie]).sorted { $0.sortierung < $1.sortierung }
+    }
+
+    private var anzeigbareZahlungsquellen: [Zahlungsquelle] {
+        zahlungsquellen.filter { !$0.archiviert || $0.metadaten.id == zahlungsquelleID }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("erfassung.detail.betrag.titel") {
+                    TextField("erfassung.detail.betrag.platzhalter", text: $betragEingabe)
+                        .keyboardType(.decimalPad)
+                        .accessibilityIdentifier("erfassung.detail.betrag")
+                }
+
+                Section("erfassung.detail.datum.titel") {
+                    DatePicker(
+                        "erfassung.detail.datum.titel",
+                        selection: $datum,
+                        in: ...heuteDate,
+                        displayedComponents: .date
+                    )
+                    .labelsHidden()
+                    // `datum` liegt auf UTC-Mitternacht (`Kalendertag.alsUTCDatum()`, ADR-006). Ohne
+                    // diese Umgebungsvorgabe rendert und mutiert `DatePicker` über
+                    // `Calendar.current`/die lokale Zeitzone – in Zeitzonen westlich von UTC (z. B.
+                    // `America/Los_Angeles`) zeigte die Vorbelegung dann den Vortag, die Obergrenze
+                    // `...heuteDate` schloss den tatsächlichen lokalen heutigen Tag aus, und eine
+                    // Auswahl behielt die lokale Uhrzeit bei, wodurch `Kalendertag(ausUTCDatum:)`
+                    // beim Speichern den Folgetag lesen konnte (Opus-Review-Befund B-5). Analog zur
+                    // Absicherung in `Kalendertag+Anzeige.swift`.
+                    .environment(\.timeZone, TimeZone(identifier: "UTC") ?? .gmt)
+                    .accessibilityIdentifier("erfassung.detail.datum")
+                }
+
+                Section {
+                    Picker("erfassung.detail.kategorie.titel", selection: $kategorieID) {
+                        Text("erfassung.detail.kategorie.keine_auswahl").tag(UUID?.none)
+                        ForEach(anzeigbareKategorien, id: \.metadaten.id) { kategorie in
+                            Label(kategorie.name, systemImage: kategorie.symbol ?? "circle")
+                                .tag(Optional(kategorie.metadaten.id))
+                        }
+                    }
+                    .accessibilityIdentifier("erfassung.detail.kategorie")
+
+                    if !unterkategorien.isEmpty {
+                        Picker("erfassung.detail.unterkategorie.titel", selection: $unterkategorieID) {
+                            Text("erfassung.detail.unterkategorie.keine").tag(UUID?.none)
+                            ForEach(unterkategorien, id: \.metadaten.id) { unterkategorie in
+                                Text(unterkategorie.name).tag(Optional(unterkategorie.metadaten.id))
+                            }
+                        }
+                        .accessibilityIdentifier("erfassung.detail.unterkategorie")
+                    }
+                } header: {
+                    Text("erfassung.detail.kategorie.titel")
+                }
+
+                Section("erfassung.detail.haendler.titel") {
+                    TextField("erfassung.detail.haendler.platzhalter", text: $haendlerText)
+                        .accessibilityIdentifier("erfassung.detail.haendler")
+                    ForEach(haendlerVorschlaege, id: \.metadaten.id) { vorschlag in
+                        Button(vorschlag.anzeigename) { haendlerVorschlagWaehlen(vorschlag) }
+                            .accessibilityIdentifier("erfassung.detail.haendler.vorschlag")
+                    }
+                }
+
+                Section("erfassung.detail.zahlungsquelle.titel") {
+                    Picker("erfassung.detail.zahlungsquelle.titel", selection: $zahlungsquelleID) {
+                        Text("erfassung.detail.zahlungsquelle.keine").tag(UUID?.none)
+                        ForEach(anzeigbareZahlungsquellen, id: \.metadaten.id) { zahlungsquelle in
+                            Text(zahlungsquelle.name).tag(Optional(zahlungsquelle.metadaten.id))
+                        }
+                    }
+                    .accessibilityIdentifier("erfassung.detail.zahlungsquelle")
+                }
+
+                Section("erfassung.detail.notiz.titel") {
+                    TextField("erfassung.detail.notiz.platzhalter", text: $notiz, axis: .vertical)
+                        .accessibilityIdentifier("erfassung.detail.notiz")
+                }
+            }
+            .navigationTitle(navigationsTitel)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("allgemein.abbrechen") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("allgemein.speichern") { speichern() }
+                        .accessibilityIdentifier("erfassung.detail.speichern")
+                        .disabled(!kannSpeichern)
+                }
+            }
+            .disabled(wirdGespeichert)
+            .task { await initialLaden() }
+            .onChange(of: kategorieID) { _, neueKategorieID in
+                unterkategorieID = nil
+                Task { await unterkategorienLaden(kategorieID: neueKategorieID, einschliesslichAktueller: nil) }
+            }
+            .onChange(of: haendlerText) { _, neuerText in
+                guard neuerText != ausgewaehlterHaendlerName else { return }
+                ausgewaehlteHaendlerID = nil
+                ausgewaehlterHaendlerName = nil
+                Task { await haendlerVorschlaegeLaden(fuer: neuerText) }
+            }
+            .alert(
+                "fehler.stammdaten.titel",
+                isPresented: Binding(
+                    get: { fehlermeldung != nil },
+                    set: { istPraesentiert in
+                        if !istPraesentiert { fehlermeldung = nil }
+                    }
+                )
+            ) {
+                Button("allgemein.ok", role: .cancel) {}
+            } message: {
+                Text(fehlermeldung ?? "")
+            }
+        }
+    }
+
+    private func haendlerVorschlagWaehlen(_ haendler: Haendler) {
+        ausgewaehlterHaendlerName = haendler.anzeigename
+        haendlerText = haendler.anzeigename
+        ausgewaehlteHaendlerID = haendler.metadaten.id
+        haendlerVorschlaege = []
+    }
+
+    private func initialLaden() async {
+        do {
+            zahlungsquellen = try await repositories.zahlungsquellen.alle(einschliesslichArchivierter: true)
+            await unterkategorienLaden(kategorieID: kategorieID, einschliesslichAktueller: unterkategorieID)
+
+            if case .bearbeiten(let ausgabe) = modus {
+                if let haendlerID = ausgabe.haendlerID,
+                    let haendler = try await repositories.haendler.finden(id: haendlerID)
+                {
+                    ausgewaehlterHaendlerName = haendler.anzeigename
+                    haendlerText = haendler.anzeigename
+                }
+                if !kategorien.contains(where: { $0.metadaten.id == ausgabe.kategorieID }) {
+                    zusaetzlicheKategorie = try await repositories.kategorien.finden(id: ausgabe.kategorieID)
+                }
+            }
+        } catch {
+            fehlermeldung = error.localizedDescription
+        }
+    }
+
+    private func unterkategorienLaden(kategorieID: UUID?, einschliesslichAktueller aktuelleUnterkategorieID: UUID?)
+        async
+    {
+        guard let kategorieID else {
+            unterkategorien = []
+            return
+        }
+        do {
+            let alle = try await repositories.unterkategorien.fuerKategorie(
+                kategorieID, einschliesslichArchivierter: true)
+            unterkategorien = alle.filter { !$0.archiviert || $0.metadaten.id == aktuelleUnterkategorieID }
+        } catch {
+            fehlermeldung = error.localizedDescription
+        }
+    }
+
+    private func haendlerVorschlaegeLaden(fuer text: String) async {
+        let getrimmt = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !getrimmt.isEmpty else {
+            haendlerVorschlaege = []
+            return
+        }
+        do {
+            haendlerVorschlaege = try await repositories.haendler.vorschlaege(fuerEingabe: text)
+        } catch {
+            fehlermeldung = error.localizedDescription
+        }
+    }
+
+    private func speichern() {
+        guard let kategorieID else { return }
+        wirdGespeichert = true
+        Task {
+            do {
+                let betrag = try Geldbetrag.auswerten(betragEingabe)
+                let heute = uhr.heute()
+                let ausgabendatum = try Kalendertag(ausUTCDatum: datum)
+
+                var endgueltigeHaendlerID = ausgewaehlteHaendlerID
+                let getrimmterHaendlerText = haendlerText.trimmingCharacters(in: .whitespacesAndNewlines)
+                if endgueltigeHaendlerID == nil, !getrimmterHaendlerText.isEmpty {
+                    let neuerHaendler = try Haendler(
+                        metadaten: .neuAngelegt(heute: heute),
+                        anzeigename: getrimmterHaendlerText
+                    )
+                    let gespeicherterHaendler = try await repositories.haendler.speichern(neuerHaendler, heute: heute)
+                    endgueltigeHaendlerID = gespeicherterHaendler.metadaten.id
+                    // Sofort auch im UI-Zustand übernehmen: Schlägt das anschließende Speichern der
+                    // Ausgabe fehl, verhindert das bei einem Wiederholungsversuch, dass derselbe
+                    // Händler ein zweites Mal angelegt wird (Opus-Review-Befund B-4) – der zweite
+                    // Versuch findet dann bereits eine zugeordnete `ausgewaehlteHaendlerID` vor.
+                    ausgewaehlteHaendlerID = endgueltigeHaendlerID
+                    ausgewaehlterHaendlerName = gespeicherterHaendler.anzeigename
+                }
+
+                let bestehendeMetadaten: EntitaetsMetadaten
+                let herkunft: Herkunft
+                let geloeschtAm: Kalendertag?
+                switch modus {
+                case .neu:
+                    bestehendeMetadaten = .neuAngelegt(heute: heute)
+                    herkunft = .manuell
+                    geloeschtAm = nil
+                case .bearbeiten(let bestehend):
+                    bestehendeMetadaten = bestehend.metadaten
+                    herkunft = bestehend.herkunft
+                    geloeschtAm = bestehend.geloeschtAm
+                }
+
+                let getrimmteNotiz = notiz.trimmingCharacters(in: .whitespacesAndNewlines)
+                let ausgabe = try Ausgabe(
+                    metadaten: bestehendeMetadaten,
+                    betrag: betrag,
+                    datum: ausgabendatum,
+                    heute: heute,
+                    kategorieID: kategorieID,
+                    unterkategorieID: unterkategorieID,
+                    haendlerID: endgueltigeHaendlerID,
+                    zahlungsquelleID: zahlungsquelleID,
+                    notiz: getrimmteNotiz.isEmpty ? nil : getrimmteNotiz,
+                    herkunft: herkunft,
+                    geloeschtAm: geloeschtAm
+                )
+                let gespeichert = try await repositories.ausgaben.speichern(ausgabe, heute: heute)
+                wirdGespeichert = false
+                await onGespeichert(gespeichert)
+                dismiss()
+            } catch {
+                wirdGespeichert = false
+                fehlermeldung = error.localizedDescription
+            }
+        }
+    }
+}

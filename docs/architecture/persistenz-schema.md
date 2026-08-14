@@ -170,9 +170,10 @@ zurückgestellten geräteübergreifenden Transaktionsschnittstelle ist, in
 | Version | Änderung |
 |---|---|
 | `SchemaV1` (1.0.0) | Erste Version: die sechs Modelle wie oben beschrieben. |
-| `SchemaV2` (2.0.0, aktuell) | `SDAusgabe` erhält `waehrungscode: String = "EUR"`. |
+| `SchemaV2` (2.0.0) | `SDAusgabe` erhält `waehrungscode: String = "EUR"`. |
+| `SchemaV3` (3.0.0, aktuell, P5) | `SDKategorie` erhält `istAngeheftet: Bool = false` (F-04, `Kategorie.istAngeheftet`). |
 
-`AktuellesSchema.swift` bündelt Typaliase auf die jeweils aktuelle Version (`SchemaV2`), damit
+`AktuellesSchema.swift` bündelt Typaliase auf die jeweils aktuelle Version (`SchemaV3`), damit
 `SwiftDataSpeicher` und die Mapping-Schicht nicht direkt auf eine konkrete Versionsnummer verweisen.
 
 **Warum es in P3 bereits eine zweite Version gibt.** ADR-003 §6 verlangt: „Ein Migrationstest lädt
@@ -183,10 +184,22 @@ spätere Erweiterung von `Geldbetrag`. `AusgabenDomain` selbst bleibt unverände
 `waehrungscode` ist eine rein persistenzinterne Vorbereitung, die die Mapping-Schicht beim
 Schreiben konstant auf `Geldbetrag.waehrung` setzt und beim Lesen validiert.
 
-Die Migrationsstufe in `AusgabenMigrationPlan` ist bewusst `.custom` statt `.lightweight`: Neben dem
-neuen Attribut normalisiert sie zusätzlich eine echte Datenwert-Transformation – eine nur aus
-Leerraum bestehende `notiz` wird auf `nil` gesetzt. Das macht die migrierten Datenwerte für einen
-Test tatsächlich prüfbar, statt nur eine strukturelle Änderung zu demonstrieren.
+Die Migrationsstufe `migrationV1ZuV2` in `AusgabenMigrationPlan` ist bewusst `.custom` statt
+`.lightweight`: Neben dem neuen Attribut normalisiert sie zusätzlich eine echte
+Datenwert-Transformation – eine nur aus Leerraum bestehende `notiz` wird auf `nil` gesetzt. Das
+macht die migrierten Datenwerte für einen Test tatsächlich prüfbar, statt nur eine strukturelle
+Änderung zu demonstrieren.
+
+**`SchemaV3` (P5): `Kategorie.istAngeheftet`.** F-04 verlangt, dass angeheftete Kategorien in den
+Schnellkategorien vor allen anderen stehen (`Schnellkategorien.auswahl(...)`, `AusgabenDomain`).
+`SDKategorie` erhält dafür `istAngeheftet: Bool = false` – CloudKit-tauglich (Vorgabewert, kein
+`@Attribute(.unique)`, keine `@Relationship`, ADR-004 §4). Die Migrationsstufe `migrationV2ZuV3` ist
+bewusst `.lightweight` statt `.custom`: Anders als bei `waehrungscode` gibt es hier keine
+Datenwert-Transformation zu leisten – jede bestehende Zeile soll schlicht den Attribut-Vorgabewert
+`false` erhalten, was `.lightweight` bereits rein strukturell leistet. `KategorieMapping.swift`
+bildet das Feld in beiden Richtungen ab; `Kategorie`s `Codable`-Konformität liest ein fehlendes
+`istAngeheftet` (z. B. aus einem vor P5 exportierten Datensatz) über `decodeIfPresent(...) ?? false`
+mit derselben Vorwärtskompatibilitäts-Semantik.
 
 ## Fixture-Store
 
@@ -197,19 +210,31 @@ verbleibt dauerhaft im Repository"). Er enthält zwei Kategorien (darunter die S
 eine mit nur aus Leerraum bestehender Notiz (prüft die Migrationsnormalisierung), eine wiederkehrend
 erzeugte mit nicht leerer Notiz (muss unverändert bleiben) und eine im Papierkorb.
 
+`Tests/AusgabenPersistenzTests/Fixtures/SchemaV2/ausgaben-schema-v2.store` (P5) ergänzt einen
+zweiten, dauerhaften Ausgangsstand direkt in `SchemaV2` – notwendig, weil der Migrationsplan mit
+`SchemaV3` erstmals zwei Stufen umfasst (`SchemaV1` → `SchemaV2` → `SchemaV3`) und ADR-003 §6
+verlangt, dass **jeder** eingecheckte Fixture-Stand migriert und anhand von Datenwerten geprüft
+wird – nicht nur der älteste. Struktur analog zum `SchemaV1`-Fixture (zwei Kategorien inklusive
+„Sonstiges", eine Unterkategorie, ein Händler, eine Zahlungsquelle, drei Ausgaben – regulär,
+wiederkehrend, im Papierkorb), mit eigenen IDs.
+
 Nur die SwiftData-Hauptdatei wird eingecheckt, keine `-shm`/`-wal`-Begleitdateien: Ein frisch
 geschriebener, sauber geschlossener Store lässt sich beim erneuten Öffnen allein aus der
 Hauptdatei rekonstruieren (empirisch verifiziert, bevor die Datei übernommen wurde).
 
-`Tests/AusgabenPersistenzTests/Testhilfen/SchemaV1FixtureDaten.swift` enthält sowohl die festen,
-dokumentierten IDs/Werte für Testassertions als auch `erzeugeSchemaV1FixtureStore(an:)`, die den
-Store erzeugt hat. Diese Funktion ist **kein** laufender Test – sie wird nur manuell aufgerufen,
-falls ein künftiges `SchemaV3` einen neuen Fixture-Stand für `SchemaV2` braucht.
+`Tests/AusgabenPersistenzTests/Testhilfen/SchemaV1FixtureDaten.swift` und `SchemaV2FixtureDaten.swift`
+enthalten je die festen, dokumentierten IDs/Werte für Testassertions sowie
+`erzeugeSchemaV1FixtureStore(an:)`/`erzeugeSchemaV2FixtureStore(an:)`, die die jeweiligen Stores
+erzeugt haben. Diese Funktionen sind **kein** laufender Test – sie werden nur manuell aufgerufen,
+falls ein künftiges `SchemaV4` einen weiteren Fixture-Stand braucht.
 
-Migrationstests (`MigrationTests.swift`) kopieren den eingecheckten, schreibgeschützten Fixture in
+Migrationstests (`MigrationTests.swift`, zwei `@Suite`s – „Migration SchemaV1 -> SchemaV3" und
+„Migration SchemaV2 -> SchemaV3") kopieren den jeweils eingecheckten, schreibgeschützten Fixture in
 ein temporäres Verzeichnis, öffnen ihn dort mit `AusgabenModelContainer.erzeugeAnURL(_:)`
-(`SchemaV2` + `AusgabenMigrationPlan`) und prüfen anschließend konkrete Datenwerte alle migrierten
-Entitäten – nicht nur, dass der Store sich öffnen lässt.
+(`SchemaV3` + `AusgabenMigrationPlan`) und prüfen anschließend konkrete Datenwerte aller migrierten
+Entitäten – nicht nur, dass der Store sich öffnen lässt. Beide Suiten prüfen zusätzlich, dass
+migrierte Kategorien `istAngeheftet == false` tragen (Attribut-Vorgabewert der `.lightweight`-Stufe
+`migrationV2ZuV3`).
 
 ## Testabdeckung: Haltbarkeit und Nebenläufigkeit
 
@@ -262,7 +287,6 @@ innerhalb von `SwiftDataSpeicher`.
 - CloudKit-Anbindung, echte CloudKit-Schemavalidierung (P13).
 - Grabstein-Typ, Merge-/Konfliktvergleich nach ADR-009 §4.5–4.8, Papierkorb-Bereinigung (P6).
 - Serien, Regelversionen, Vorkommnisse (ADR-005, P7).
-- UI-Anbindung, Stammdaten-/Onboarding-Oberfläche (P4/P5).
 - Automatische Sicherung vor einer Migration (ADR-003 §4: „Vor einer Migration erzeugt die App eine
   Sicherung"). Diese Sicherung setzt die Sicherungsverwaltung aus ADR-007 voraus, die erst mit P6
   entsteht; `AusgabenMigrationPlan` migriert deshalb bislang ohne vorgelagerte Sicherung.
