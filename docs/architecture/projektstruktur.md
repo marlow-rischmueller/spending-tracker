@@ -10,7 +10,8 @@ Das Projekt folgt der in ADR-010 festgelegten Aufbaustruktur: Eine SwiftPM-Bibli
 app_coding_test/
 ├── Package.swift                  # SwiftPM-Paketdefinition
 ├── Sources/
-│   ├── AusgabenDomain/             # Wertetypen, Entitäten, Fachlogik, Repositories/ (Protokolle)
+│   ├── AusgabenDomain/             # Wertetypen, Entitäten, Fachlogik, Repositories/ (Protokolle),
+│   │                               # Einrichtung/ (Standarddaten, ab P4)
 │   └── AusgabenPersistenz/         # SwiftData-Umsetzung der Repository-Protokolle (ab P3)
 ├── Tests/
 │   ├── AusgabenDomainTests/        # Unit-Tests (Swift Testing)
@@ -26,9 +27,13 @@ app_coding_test/
 │   └── decisions/                 # ADRs und Entscheidungsdokumentation
 ├── Ausgaben.xcodeproj              # App-Projekt, manuell angelegt und versioniert (ADR-010 §4.5)
 ├── Ausgaben/                       # App-Quellen, synchronisierter Ordner
-│   ├── AusgabenApp.swift           # Einstiegspunkt (@main)
+│   ├── AusgabenApp.swift           # Einstiegspunkt (@main), Persistenz-Initialisierung (ab P4)
+│   ├── Infrastruktur/AppRepositories.swift  # Environment-Bündel der Stammdaten-Repositories (ab P4)
 │   ├── Navigation/WurzelAnsicht.swift  # TabView über die fünf Bereiche aus F-24
-│   ├── Uebersicht/, AusgabenListe/, Erfassung/, Auswertungen/, Verwaltung/  # je ein Platzhalter-View
+│   ├── Einrichtung/                # Überspringbarer Einrichtungsablauf, F-01 (ab P4)
+│   ├── Verwaltung/                 # Stammdatenverwaltung: Kategorien, Unterkategorien,
+│   │                               # Zahlungsquellen, F-06/F-07/F-08 (ab P4)
+│   ├── Uebersicht/, AusgabenListe/, Erfassung/, Auswertungen/  # je ein Platzhalter-View
 │   ├── Assets.xcassets/            # AccentColor, App-Icon-Platzhalter
 │   └── Localizable.xcstrings       # String-Katalog, Deutsch (ADR-002)
 ├── AusgabenTests/                  # App-Unit-Testtarget (vom Projektassistenten angelegt, bewusst ohne Testfälle)
@@ -57,8 +62,8 @@ app_coding_test/
 
 - **Plattform:** iOS 26.0, iPhone-only (ADR-001)
 - **Bundle Identifier:** `com.marlow.ausgaben`
-- **Abhängigkeiten:** AusgabenDomain (lokale Package-Abhängigkeit, `relativePath = .` im Xcode-Projekt). `AusgabenPersistenz` ist seit P3 als Produkt buildbar, aber im Xcode-Projekt noch **nicht** als Abhängigkeit des App-Targets verdrahtet (`project.pbxproj` verweist bislang nur auf `AusgabenDomain`) – das Verdrahten folgt mit der ersten tatsächlichen Verwendung in P4/P5, es gibt noch keine Fachdaten zum Anzeigen.
-- **Inhalt:** `WurzelAnsicht` (TabView, `Bereich`-Enum) mit den fünf Bereichen aus F-24 – Übersicht, Ausgaben, Erfassung, Auswertungen, Verwaltung. Auf dem iPhone startet die App im Bereich Erfassung. Jeder Bereich zeigt bislang ausschließlich einen `ContentUnavailableView`-Platzhalter, keine Fachdaten.
+- **Abhängigkeiten:** AusgabenDomain (lokale Package-Abhängigkeit, `relativePath = .` im Xcode-Projekt). Seit P4 zusätzlich `AusgabenPersistenz` als Abhängigkeit des App-Targets verdrahtet (`project.pbxproj`, `XCSwiftPackageProductDependency`) – `AusgabenApp` öffnet darüber den produktiven `ModelContainer` und reicht die Repositories über `AppRepositories`/`EnvironmentValues` an die Ansichten durch.
+- **Inhalt:** `WurzelAnsicht` (TabView, `Bereich`-Enum) mit den fünf Bereichen aus F-24 – Übersicht, Ausgaben, Erfassung, Auswertungen, Verwaltung. Auf dem iPhone startet die App im Bereich Erfassung. Seit P4 zeigt „Verwaltung" echte Stammdaten (Kategorien, Unterkategorien, Zahlungsquellen) sowie beim ersten Start den überspringbaren Einrichtungsablauf (F-01); Übersicht, Ausgaben, Erfassung und Auswertungen zeigen weiterhin einen `ContentUnavailableView`-Platzhalter.
 - **Lokalisierung:** `Localizable.xcstrings`, Deutsch als `sourceLanguage`/`developmentRegion`. Views referenzieren ausschließlich Schlüssel (z. B. `"navigation.tab.uebersicht"`), keine literalen deutschen Texte (ADR-002).
 - **Testebene:** XCUITest gegen iOS-26-Simulator-Runtime (nicht in der schnellen Schleife, siehe `docs/testing/README.md`)
 
@@ -192,8 +197,12 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   -scheme Ausgaben` ausgeführt.
 - **AusgabenTests bewusst leer:** Siehe Abschnitt „AusgabenTests" oben.
 - **Kein App-Icon-Artwork:** Nur der von Xcode angelegte Platzhalter in `Assets.xcassets`.
-- **Keine Fachdaten in der Oberfläche:** Alle fünf Bereiche zeigen Platzhalter; echte Inhalte kommen
-  mit P4 (Verwaltung), P5 (Erfassung, Ausgaben), P9 (Übersicht, Auswertungen).
+- **Fachdaten erst teilweise in der Oberfläche:** Seit P4 zeigt „Verwaltung" echte Stammdaten; die
+  übrigen vier Bereiche zeigen weiterhin Platzhalter – echte Inhalte kommen mit P5 (Erfassung,
+  Ausgaben), P9 (Übersicht, Auswertungen).
+- **Kein Symbol-/Farbpicker mit Systemauswahl:** Die Stammdatenverwaltung bietet eine kuratierte,
+  feste Auswahl an SF-Symbolen und Farben (`Ausgaben/Verwaltung/StammdatenAuswahl.swift`), keinen
+  vollständigen Systempicker – für den MVP-Umfang bewusst ausreichend.
 - **`AusgabenPersistenzTests` benötigt `--no-parallel`:** siehe Abschnitt „Prüfkette" oben und
   [`persistenz-schema.md`](persistenz-schema.md).
 - **`AusgabeRepository.suchen(...)` filtert nur den Papierkorb-Status auf SQL-Ebene vor**, alle
@@ -220,4 +229,10 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   Migrationsplan, ein dauerhafter Fixture-Store für `SchemaV1` sowie Persistenz- und
   Migrationstests. Details in [`persistenz-schema.md`](persistenz-schema.md). Weiterhin nicht
   enthalten: Grabsteine/Merge (P6), CloudKit (P13), UI-Anbindung (P4/P5).
+- **P4 (abgeschlossen):** Standardkategorien und Einrichtungsablauf (`StammdatenEinrichtung`,
+  `Sources/AusgabenDomain/Einrichtung/`), `AusgabenPersistenz` als App-Target-Abhängigkeit verdrahtet,
+  echte Stammdatenverwaltung (Kategorien, Unterkategorien, Zahlungsquellen: anlegen, umbenennen,
+  archivieren/entarchivieren, sortieren) unter `Ausgaben/Verwaltung/`, überspringbarer
+  Einrichtungsablauf unter `Ausgaben/Einrichtung/` (F-01). Weiterhin nicht enthalten: einmalige
+  Ausgaben und Schnellerfassung (P5), Papierkorb/Backup/Import (P6).
 - **P14:** iPad und macOS mit adaptiver Navigation.

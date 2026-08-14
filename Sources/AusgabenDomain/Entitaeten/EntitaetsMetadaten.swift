@@ -57,6 +57,42 @@ public struct EntitaetsMetadaten: Equatable, Hashable, Sendable {
             aenderungskennung: aenderungskennung
         )
     }
+
+    /// Nicht validierender interner Initialisierer für Fälle, in denen die Invariante durch die
+    /// Konstruktion bereits strukturell feststeht – analog zum „geprüft"-Muster der Entitäten (z. B.
+    /// `Kategorie.init(geprueft:)`). Bislang nur von `neuAngelegt(heute:)` verwendet, wo
+    /// `erstelltAm == geaendertAm` gilt.
+    private init(
+        geprueft id: UUID,
+        erstelltAm: Kalendertag,
+        geaendertAm: Kalendertag,
+        aenderungskennung: Aenderungskennung
+    ) {
+        self.id = id
+        self.erstelltAm = erstelltAm
+        self.geaendertAm = geaendertAm
+        self.aenderungskennung = aenderungskennung
+    }
+
+    /// Platzhalter-Metadaten für eine noch nicht gespeicherte, neu angelegte Entität mit frischer
+    /// UUID.
+    ///
+    /// `aenderungskennung` (und implizit auch `geaendertAm`) ist ein reiner Platzhalter: Jede
+    /// `speichern(_:heute:)`-Methode der Repository-Schicht verwirft die vom Aufrufer übergebenen
+    /// `geaendertAm`/`aenderungskennung`-Werte und berechnet sie neu
+    /// (`Aenderungskennungsvergabe.metadatenFuerSchreiben`, siehe Dokumentation der einzelnen
+    /// Repository-Protokolle). Nur `id` und – bei Neuanlage – `erstelltAm` gehen tatsächlich vom
+    /// Aufrufer aus. Diese Fabrikmethode bündelt das wiederkehrende Muster „neue Entität vor dem
+    /// ersten Speichern konstruieren" (`StammdatenEinrichtung`, künftige Erfassungsabläufe), damit es
+    /// nicht an jeder Aufrufstelle erneut mit denselben Platzhalterwerten dupliziert wird.
+    public static func neuAngelegt(heute: Kalendertag) -> EntitaetsMetadaten {
+        EntitaetsMetadaten(
+            geprueft: UUID(),
+            erstelltAm: heute,
+            geaendertAm: heute,
+            aenderungskennung: Aenderungskennung(revision: 0, geraeteID: UUID())
+        )
+    }
 }
 
 extension EntitaetsMetadaten: Codable {

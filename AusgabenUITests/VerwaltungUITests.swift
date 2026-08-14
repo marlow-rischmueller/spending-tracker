@@ -1,0 +1,115 @@
+//
+//  VerwaltungUITests.swift
+//  AusgabenUITests
+//
+
+import XCTest
+
+/// UI-Tests für die Stammdatenverwaltung (F-06, F-07, F-08, `VerwaltungAnsicht`).
+final class VerwaltungUITests: XCTestCase {
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    private func oeffneVerwaltung() -> XCUIApplication {
+        let app = starteAppNachEinrichtung()
+        let verwaltungTab = app.tabBars.buttons["Verwaltung"]
+        XCTAssertTrue(verwaltungTab.waitForExistence(timeout: 3))
+        verwaltungTab.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["verwaltung.liste"].waitForExistence(timeout: 3))
+        return app
+    }
+
+    @MainActor
+    func testStandardkategorienSindInDerVerwaltungSichtbar() throws {
+        let app = oeffneVerwaltung()
+
+        XCTAssertTrue(app.element(mitText: "Sonstiges").waitForExistence(timeout: 3))
+        XCTAssertTrue(app.element(mitText: "Lebensmittel").exists)
+        XCTAssertTrue(app.element(mitText: "Wohnen").exists)
+    }
+
+    @MainActor
+    func testNeueKategorieKannAngelegtWerden() throws {
+        let app = oeffneVerwaltung()
+
+        app.buttons["verwaltung.kategorie.neu.schaltflaeche"].tap()
+
+        let nameFeld = app.textFields["stammdaten.formular.name"]
+        XCTAssertTrue(nameFeld.waitForExistence(timeout: 2))
+        nameFeld.tap()
+        nameFeld.typeText("Testkategorie")
+
+        app.buttons["stammdaten.formular.speichern"].tap()
+
+        XCTAssertTrue(
+            app.element(mitText: "Testkategorie").waitForExistence(timeout: 3),
+            "Eine neu angelegte Kategorie muss unmittelbar in der Liste erscheinen."
+        )
+    }
+
+    @MainActor
+    func testNeueZahlungsquelleKannAngelegtWerden() throws {
+        let app = oeffneVerwaltung()
+
+        app.buttons["verwaltung.zahlungsquelle.neu.schaltflaeche"].tap()
+
+        let nameFeld = app.textFields["stammdaten.formular.name"]
+        XCTAssertTrue(nameFeld.waitForExistence(timeout: 2))
+        nameFeld.tap()
+        nameFeld.typeText("Bargeld")
+
+        app.buttons["stammdaten.formular.speichern"].tap()
+
+        XCTAssertTrue(
+            app.element(mitText: "Bargeld").waitForExistence(timeout: 3),
+            "Eine neu angelegte Zahlungsquelle muss unmittelbar in der Liste erscheinen."
+        )
+    }
+
+    /// F-07: „Sonstiges“ darf nicht archivierbar sein – die Verwaltung darf für diese Kategorie keine
+    /// Archivieren-Schaltfläche anbieten.
+    @MainActor
+    func testSonstigesKannNichtArchiviertWerden() throws {
+        let app = oeffneVerwaltung()
+
+        app.element(mitText: "Sonstiges").tap()
+        XCTAssertTrue(app.descendants(matching: .any)["kategorie.detail"].waitForExistence(timeout: 3))
+
+        XCTAssertFalse(app.buttons["kategorie.archivieren.schaltflaeche"].exists)
+    }
+
+    /// F-06: Eine archivierte Kategorie bleibt in der Verwaltung sichtbar (hier gilt das Vorgabeverhalten
+    /// „alles anzeigen“), verschwindet aber, sobald „Nur aktive anzeigen“ aktiviert wird.
+    @MainActor
+    func testArchivierteKategorieWirdDurchNurAktiveAnzeigenAusgeblendet() throws {
+        let app = oeffneVerwaltung()
+
+        app.element(mitText: "Freizeit").tap()
+        XCTAssertTrue(app.descendants(matching: .any)["kategorie.detail"].waitForExistence(timeout: 3))
+
+        let archivieren = app.buttons["kategorie.archivieren.schaltflaeche"]
+        XCTAssertTrue(archivieren.waitForExistence(timeout: 2))
+        archivieren.tap()
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.descendants(matching: .any)["verwaltung.liste"].waitForExistence(timeout: 3))
+        XCTAssertTrue(
+            app.element(mitText: "Freizeit").waitForExistence(timeout: 2),
+            "Archivierte Kategorien bleiben in der Verwaltung standardmäßig sichtbar."
+        )
+
+        // `.toggleStyle(.button)` bildet sich in der Accessibility-Hierarchie als `Switch`, nicht als
+        // `Button` ab – per Diagnose der Elementbaum-Ausgabe (`app.debugDescription`) ermittelt.
+        let nurAktiveAnzeigen = app.switches["verwaltung.nur_aktive_anzeigen"]
+        XCTAssertTrue(nurAktiveAnzeigen.waitForExistence(timeout: 3))
+        nurAktiveAnzeigen.tap()
+
+        XCTAssertFalse(
+            app.element(mitText: "Freizeit").waitForExistence(timeout: 2),
+            "„Nur aktive anzeigen“ muss archivierte Kategorien ausblenden."
+        )
+    }
+}

@@ -60,6 +60,17 @@ struct EntitaetsMetadatenTests {
         #expect(aktualisiert.aenderungskennung == neueKennung)
     }
 
+    @Test("neuAngelegt liefert erstelltAm == geaendertAm == heute mit frischer ID")
+    func testNeuAngelegtLiefertPlatzhalter() throws {
+        let heute = try Kalendertag(jahr: 2026, monat: 8, tag: 14)
+        let erste = EntitaetsMetadaten.neuAngelegt(heute: heute)
+        let zweite = EntitaetsMetadaten.neuAngelegt(heute: heute)
+
+        #expect(erste.erstelltAm == heute)
+        #expect(erste.geaendertAm == heute)
+        #expect(erste.id != zweite.id)
+    }
+
     @Test("Codable-Roundtrip liefert identische Metadaten")
     func testCodableRoundtrip() throws {
         let original = try testMetadaten(revision: 5)

@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		0199F30A302E0E4100555C0E /* AusgabenDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 0199F309302E0E4100555C0E /* AusgabenDomain */; };
+		A5287C42A33E6F1F24A62624 /* AusgabenPersistenz in Frameworks */ = {isa = PBXBuildFile; productRef = 95E00F8BBFF9E24BB9B2C73F /* AusgabenPersistenz */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -57,6 +58,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				0199F30A302E0E4100555C0E /* AusgabenDomain in Frameworks */,
+				A5287C42A33E6F1F24A62624 /* AusgabenPersistenz in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -118,6 +120,7 @@
 			name = Ausgaben;
 			packageProductDependencies = (
 				0199F309302E0E4100555C0E /* AusgabenDomain */,
+				95E00F8BBFF9E24BB9B2C73F /* AusgabenPersistenz */,
 			);
 			productName = Ausgaben;
 			productReference = 01A94BDB302E0BBC00E41E51 /* Ausgaben.app */;
@@ -593,6 +596,10 @@
 		0199F309302E0E4100555C0E /* AusgabenDomain */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = AusgabenDomain;
+		};
+		95E00F8BBFF9E24BB9B2C73F /* AusgabenPersistenz */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AusgabenPersistenz;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

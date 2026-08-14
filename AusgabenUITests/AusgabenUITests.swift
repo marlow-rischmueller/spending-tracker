@@ -16,7 +16,7 @@ final class AusgabenUITests: XCTestCase {
         ("Ausgaben", "platzhalter.ausgabenliste"),
         ("Erfassung", "platzhalter.erfassung"),
         ("Auswertungen", "platzhalter.auswertungen"),
-        ("Verwaltung", "platzhalter.verwaltung"),
+        ("Verwaltung", "verwaltung.liste"),
     ]
 
     override func setUpWithError() throws {
@@ -25,8 +25,7 @@ final class AusgabenUITests: XCTestCase {
 
     @MainActor
     func testAlleFuenfBereicheSindErreichbar() throws {
-        let app = XCUIApplication()
-        app.launch()
+        let app = starteAppNachEinrichtung()
 
         let tabBar = app.tabBars.firstMatch
         for bereich in bereiche {
@@ -39,8 +38,7 @@ final class AusgabenUITests: XCTestCase {
 
     @MainActor
     func testErfassungIstDerStandardbereichAufDemIPhone() throws {
-        let app = XCUIApplication()
-        app.launch()
+        let app = starteAppNachEinrichtung()
 
         let erfassungTab = app.tabBars.buttons["Erfassung"]
         XCTAssertTrue(erfassungTab.waitForExistence(timeout: 2))
@@ -55,13 +53,13 @@ final class AusgabenUITests: XCTestCase {
     }
 
     /// Tippt jeden der fünf Bereiche einzeln an und prüft über den Accessibility-Identifier des
-    /// jeweiligen Platzhalter-Views, dass genau der zugehörige und kein anderer Platzhalter sichtbar
-    /// ist. Reine Tab-Existenz oder gleichlautende Titeltexte würden nicht erkennen, wenn versehentlich
-    /// alle Bereiche denselben Inhalt anzeigen.
+    /// jeweiligen Platzhalter-Views (Verwaltung: die echte Liste seit P4), dass genau der zugehörige und
+    /// kein anderer Platzhalter sichtbar ist. Reine Tab-Existenz oder gleichlautende Titeltexte würden
+    /// nicht erkennen, wenn versehentlich alle Bereiche denselben Inhalt anzeigen.
     @MainActor
-    func testJederBereichZeigtNachAntippenGenauSeinenEigenenPlatzhalter() throws {
-        let app = XCUIApplication()
-        app.launch()
+    func testJederBereichZeigtNachAntippenGenauSeinenEigenenInhalt() throws {
+        let app = starteAppNachEinrichtung()
+        let alleIdentifier = bereiche.map(\.platzhalterIdentifier)
 
         for bereich in bereiche {
             let tabButton = app.tabBars.buttons[bereich.tabTitel]
@@ -69,14 +67,14 @@ final class AusgabenUITests: XCTestCase {
             tabButton.tap()
 
             XCTAssertTrue(
-                app.staticTexts[bereich.platzhalterIdentifier].waitForExistence(timeout: 2),
-                "Nach Antippen von \(bereich.tabTitel) sollte der Platzhalter \(bereich.platzhalterIdentifier) sichtbar sein."
+                app.descendants(matching: .any)[bereich.platzhalterIdentifier].waitForExistence(timeout: 2),
+                "Nach Antippen von \(bereich.tabTitel) sollte \(bereich.platzhalterIdentifier) sichtbar sein."
             )
 
-            for andererBereich in bereiche where andererBereich.platzhalterIdentifier != bereich.platzhalterIdentifier {
+            for andererIdentifier in alleIdentifier where andererIdentifier != bereich.platzhalterIdentifier {
                 XCTAssertFalse(
-                    app.staticTexts[andererBereich.platzhalterIdentifier].exists,
-                    "Nach Antippen von \(bereich.tabTitel) darf der Platzhalter \(andererBereich.platzhalterIdentifier) nicht sichtbar sein."
+                    app.descendants(matching: .any)[andererIdentifier].exists,
+                    "Nach Antippen von \(bereich.tabTitel) darf \(andererIdentifier) nicht sichtbar sein."
                 )
             }
         }

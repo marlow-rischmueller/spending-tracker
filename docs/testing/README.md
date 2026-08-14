@@ -256,7 +256,7 @@ Mit Paket P2 entstehen die ersten Tests der Ebene 3 unter `AusgabenUITests/Ausga
 |---|---|
 | `testAlleFuenfBereicheSindErreichbar` | Alle fünf Bereiche aus F-24 (Übersicht, Ausgaben, Erfassung, Auswertungen, Verwaltung) sind über die Tableiste erreichbar. |
 | `testErfassungIstDerStandardbereichAufDemIPhone` | Der beim Start ausgewählte Bereich ist „Erfassung" (F-24) und dessen Platzhalter ist ohne weiteren Tab-Wechsel sichtbar. |
-| `testJederBereichZeigtNachAntippenGenauSeinenEigenenPlatzhalter` | Tippt jeden der fünf Bereiche einzeln an und prüft über den stabilen Accessibility-Identifier des jeweiligen Platzhalter-Views (`platzhalter.<bereich>`), dass genau dieser und kein anderer Platzhalter sichtbar ist. Reine Tab-Existenz oder gleichlautende Titeltexte reichen dafür nicht. |
+| `testJederBereichZeigtNachAntippenGenauSeinenEigenenInhalt` | Tippt jeden der fünf Bereiche einzeln an und prüft über den stabilen Accessibility-Identifier des jeweiligen Platzhalter-Views bzw. (Verwaltung, seit P4) der echten Liste, dass genau dieser und kein anderer Inhalt sichtbar ist. Reine Tab-Existenz oder gleichlautende Titeltexte reichen dafür nicht. |
 | `testLaunchPerformance` | Startperformance über `XCTApplicationLaunchMetric`. |
 
 `AusgabenUITestsLaunchTests.swift` (vom Projektassistenten angelegt, unverändert) ergänzt einen
@@ -271,6 +271,40 @@ Screenshot-Test nach jedem Start.
   Kategorien oder Regeln getestet werden könnte – diese Tests entstehen mit P4, P5, P7, P9.
 - **UI-Tests nicht in der schnellen Schleife:** `xcodebuild test` läuft separat, nicht bei jedem
   `bash scripts/pruefen.sh` (ADR-010 §6, bewusste Entscheidung wegen Simulator-Laufzeit).
+
+## Testgruppen in P4 (Stammdaten und Einrichtungsablauf)
+
+Mit Paket P4 entstehen Domain- und UI-Tests für den überspringbaren Einrichtungsablauf (F-01) und die
+Stammdatenverwaltung (F-06, F-07, F-08).
+
+**Ebene 1** – `Tests/AusgabenDomainTests/Repositories/StammdatenEinrichtungTests.swift` (Suite
+„StammdatenEinrichtung", gegen `SpeicherFake`): Standardkategorien werden bei leerem Bestand in
+Reihenfolge angelegt, „Sonstiges" ist die einzige Systemkategorie und bleibt nicht archivierbar,
+wiederholter Aufruf ist idempotent (keine Duplikate), ein bereits vorhandener – auch abweichender –
+Bestand bleibt unverändert (No-op). Ergänzend ein Test für `EntitaetsMetadaten.neuAngelegt(heute:)` in
+`EntitaetsMetadatenTests.swift`.
+
+**Ebene 3** – zwei neue Testdateien unter `AusgabenUITests/`:
+
+| Datei | Schwerpunkt |
+|---|---|
+| `EinrichtungUITests.swift` | Einrichtungsablauf erscheint beim ersten Start mit den neun Standardkategorien; „Überspringen" legt sie dennoch an; „Fertig" übernimmt eine eingegebene Zahlungsquelle, „Überspringen" verwirft eine nur eingetragene, nicht bestätigte Entwurfs-Zahlungsquelle. |
+| `VerwaltungUITests.swift` | Standardkategorien sind in der Verwaltung sichtbar; neue Kategorie/Zahlungsquelle anlegen; „Sonstiges" bietet keine Archivieren-Schaltfläche (F-07); eine archivierte Kategorie bleibt standardmäßig sichtbar und wird erst durch „Nur aktive anzeigen" ausgeblendet. |
+
+**Testisolation über einen In-Memory-Speicher:** Ab P4 persistiert die App produktiv über einen
+echten, dateibasierten `ModelContainer` (`AusgabenApp`, `AusgabenModelContainer.erzeugeProduktiv()`).
+Damit der Einrichtungsablauf bei jedem UI-Testlauf reproduzierbar als „erster Start" beobachtbar
+bleibt – unabhängig davon, was ein früherer Testlauf auf demselben Simulator bereits gespeichert hat –
+setzen alle UI-Tests (`AusgabenUITests/UITestUnterstuetzung.swift`, `starteAppFrisch()`) die
+Launch-Umgebungsvariable `UI_TESTS_IN_MEMORY_SPEICHER=1`. `AusgabenApp` verwendet dann
+`AusgabenModelContainer.erzeugeInMemory()` statt des produktiven Containers. `starteAppNachEinrichtung()`
+baut darauf auf und überspringt den Ablauf zusätzlich für Tests, die einen bereits eingerichteten
+Bestand voraussetzen.
+
+**Elementtyp-Falle bei `.toggleStyle(.button)`:** Ein `Toggle` mit `.toggleStyle(.button)` bildet sich
+in der Accessibility-Hierarchie als `Switch` ab, nicht als `Button` – `app.switches[...]`, nicht
+`app.buttons[...]`. Per `app.debugDescription` ermittelt, nachdem `app.buttons["verwaltung.nur_aktive_anzeigen"]`
+trotz sichtbarem Element nie gefunden wurde.
 
 ## Prüfkette stellt sicher
 
