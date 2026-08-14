@@ -197,3 +197,76 @@ Die beiden nachrangigen Doku-Ungenauigkeiten wurden im Anschluss noch behoben (`
 `testing/README.md` verweisen jetzt korrekt auf `testErstesLesenPersistiertGeraeteIDUeberNeustart`).
 
 **Finales Urteil dieser Runde: `APPROVED`.**
+
+## Runde 4 — P3b: Nachweis gegen den tatsächlich persistierten Store (separater Auftrag)
+
+Der Benutzer hat trotz „kein Nachbesserungsbedarf" beauftragt, die drei Fehlerinjektionstests
+(Neuanlage, Aktualisierung, `loeschen`) zusätzlich über einen **frischen** `SwiftDataSpeicher`
+gegen denselben `ModelContainer` zu prüfen – nicht nur über den Actor/Context, der den Fehlschlag
+selbst verursacht hat. Ein neuer `ModelContext` sieht ausschließlich tatsächlich persistierte
+Daten; das belegt die Atomaritätszusage gegen den wirklich gespeicherten Stand, nicht nur gegen
+einen möglicherweise fehlerhaft „vergesslichen" ursprünglichen Context.
+
+**Vorgenommene Änderungen (vor dem Review):**
+
+- Alle drei Tests in `TransaktionsFehlerinjektionTests.swift` von `neuerSpeicher()` (gibt den
+  `ModelContainer` nicht heraus) auf direktes `AusgabenModelContainer.erzeugeInMemory()` +
+  `SwiftDataSpeicher(container:)` umgestellt, damit ein zweiter `SwiftDataSpeicher` gegen denselben
+  Container erzeugt werden kann.
+- Für jeden der drei Tests: nach den bestehenden Assertions über den ursprünglichen Speicher
+  dieselben Prüfungen zusätzlich über einen frischen `SwiftDataSpeicher(container: container)`.
+- Vor der Umsetzung mit einem temporären, nicht committeten Sanity-Test verifiziert, dass zwei
+  `SwiftDataSpeicher`-Instanzen gegen denselben In-Memory-Container tatsächlich denselben
+  zugrunde liegenden Store teilen (eine über den einen erfolgreich gespeicherte Entität ist über
+  den anderen sichtbar) – das Muster beweist also grundsätzlich etwas, statt zwei unabhängig leere
+  Contexts zu vergleichen.
+- Nach der Umsetzung mit derselben Methode wie in Runde 3 verifiziert: `context.rollback()`
+  temporär entfernt → der `loeschen`-Test schlägt mit drei statt vorher zwei Issues fehl
+  (zusätzlich die neue Assertion über den frischen Speicher) → wieder eingesetzt → alle 252 Tests
+  grün.
+- Dateikommentar sowie `persistenz-schema.md`/`docs/testing/README.md` um die Begründung ergänzt.
+
+**Kein Produktivcode geändert** (`git diff --cached --stat`: nur die Testdatei und zwei
+Doku-Dateien) – der zuvor geprüfte und freigegebene Stand von `SwiftDataSpeicher.swift` bleibt
+unberührt.
+
+### Nachprüfung: `APPROVED`
+
+Derselbe Reviewer (per `SendMessage` fortgesetzt; ein erster Versuch brach wegen eines
+Session-Limits ohne Ergebnis ab und wurde erneut angestoßen) erhielt Auftrag und Diff.
+
+> **Zu Frage 1 (teilen die beiden Speicher wirklich denselben Store?) — ja, und das belegt die
+> Testsuite selbst, ohne den weggeworfenen Sanity-Test.** `#require(await
+> frischesRepo.finden(id: angelegt.metadaten.id))` bzw. `!= nil` im `loeschen`-Test verlangt vom
+> frischen Context eine Entität, die ausschließlich der erste `SwiftDataSpeicher` gespeichert hat.
+> Legte `ModelContainer` pro `ModelContext` einen eigenen isolierten Speicherbereich an, wären
+> beide Tests rot. Sie sind grün (selbst ausgeführt) — die Store-Teilung ist damit dauerhaft im
+> Repository abgesichert, was das temporäre Experiment sogar überflügelt, weil es gegen künftige
+> Regressionen wirkt.
+>
+> Nachrangiger Befund (kein Nachbesserungsbedarf, einzeilige Stärkung möglich): Für sich allein
+> genommen beweist `testInjizierterFehlerBeiNeuanlage` das nicht – `finden(...) == nil` und
+> `lokalerZaehler == 0` wären auch von einem völlig leeren, unabhängigen Store erfüllt; der Test
+> borgt seine Beweiskraft von den beiden Geschwistertests. Ein zusätzlicher Vergleich der
+> `geraeteID` schließt das lokal.
+>
+> Zu Frage 2 (Verifikationsmethode): ausreichend, strukturell unabhängig bestätigt (`loeschen(...)`
+> hat kein eigenes `catch`, der einzig mögliche Rollback ist der eine in `sichernMitRollback()`).
+>
+> Ausgeführte Prüfungen: vollständige Lektüre der drei geänderten Tests und des
+> Suite-Dateikommentars; `Testhilfen/Testkontext.swift` (bestätigt, dass die Umstellung auf
+> `erzeugeInMemory()` sachlich notwendig war); `git diff --cached --stat`/`-- docs/`;
+> `bash scripts/pruefen.sh` vollständig grün.
+>
+> Verbleibendes Risiko (unverändert zu Runde 3, zusätzlich): Die Fehlerinjektion deckt weiterhin
+> nur `Kategorie` ab, nicht die identisch aufgebauten Pfade für `Ausgabe`, `Unterkategorie`,
+> `Haendler`, `Zahlungsquelle`; der Injektions-Rollback läuft nur gegen In-Memory-Container, nie
+> gegen einen dateibasierten Store; kein Test liest aus einem frischen Context, während im anderen
+> echte ungesicherte Änderungen anstehen (nur nach einem bereits abgeschlossenen Fehlschlag).
+
+**Vorgenommen nach der Nachprüfung:** `#expect(frischerZustand.geraeteID ==
+zustandVorher.geraeteID)` in `testInjizierterFehlerBeiNeuanlage` ergänzt (die vorgeschlagene
+einzeilige Stärkung), damit dieser Test unabhängig von den beiden Geschwistertests aussagekräftig
+ist. `bash scripts/pruefen.sh` (252 Tests/33 Suiten) und `xcodebuild` erneut grün.
+
+**Finales Urteil dieser Runde: `APPROVED`.**

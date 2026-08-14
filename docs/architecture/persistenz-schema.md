@@ -92,11 +92,21 @@ dazu, dass jeder `context.save()`-Aufruf **innerhalb von `SwiftDataSpeicher`** �
 `context.save()`-Aufruf außerhalb dieses Actors liegt im `didMigrate`-Block von
 `AusgabenMigrationPlan` und arbeitet auf einem von SwiftData während der Migration selbst
 bereitgestellten, separaten Kontext – siehe unten.) `TransaktionsFehlerinjektionTests.swift` prüft
-den Rollback-Pfad
-zusätzlich direkt: `SwiftDataSpeicher.naechsterTestFehlerBeimSpeichern` (nur über `@testable import`
-sichtbar) erzwingt einen `save()`-Fehlschlag, ohne einen echten Fehler auf Betriebssystemebene
-provozieren zu müssen, und belegt für Neuanlage, Aktualisierung und Löschung, dass weder die
-Entität noch `lokalerZaehler` einen Teilzustand zurücklassen.
+den Rollback-Pfad zusätzlich direkt: `SwiftDataSpeicher.naechsterTestFehlerBeimSpeichern` (nur über
+`@testable import` sichtbar) erzwingt einen `save()`-Fehlschlag, ohne einen echten Fehler auf
+Betriebssystemebene provozieren zu müssen, und belegt für Neuanlage, Aktualisierung und Löschung,
+dass weder die Entität noch `lokalerZaehler` einen Teilzustand zurücklassen.
+
+Jeder dieser drei Fehlerinjektionstests prüft das **zweifach**: zuerst über denselben
+`SwiftDataSpeicher`/`ModelContext`, der den Fehlschlag verursacht hat (schnelles, unmittelbares
+Feedback), und zusätzlich über einen völlig frischen `SwiftDataSpeicher` gegen denselben
+`ModelContainer`. Der zweite Schritt ist der eigentlich entscheidende: Ein neuer `ModelContext`
+sieht ausschließlich tatsächlich persistierte Daten, nie ungesicherte Änderungen eines anderen
+Contexts – das gilt auch für einen In-Memory-Container, weil mehrere `ModelContext`-Instanzen
+desselben `ModelContainer` einen gemeinsamen zugrunde liegenden Store teilen. Ohne diesen zweiten
+Schritt bliebe denkbar, dass ein fehlerhafter `ModelContext` seine eigenen Änderungen nur lokal
+„vergisst", ohne dass der Store selbst tatsächlich unverändert ist – ein Test gegen denselben
+Context könnte das nicht unterscheiden.
 
 **Der einmalige Bootstrap der `SDInstallationszustand`-Zeile speichert nicht separat.**
 `installationszustandZeile()` legt eine fehlende Zeile nur an (`context.insert(...)`), speichert sie

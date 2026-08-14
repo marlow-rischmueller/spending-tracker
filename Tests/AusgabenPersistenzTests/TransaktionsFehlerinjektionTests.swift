@@ -10,7 +10,7 @@ private enum InjizierterTestFehler: Error, Equatable {
     case absichtlich
 }
 
-/// Schließt zwei Lücken, die die übrigen Persistenztests offen lassen (Opus-Review-Nachbesserung
+/// Schließt drei Lücken, die die übrigen Persistenztests offen lassen (Opus-Review-Nachbesserung
 /// nach P3):
 ///
 /// 1. Ein echter `ModelContext.save()`-Fehlschlag (voller Datenträger, SQLite-Beschädigung) lässt
@@ -24,6 +24,16 @@ private enum InjizierterTestFehler: Error, Equatable {
 ///    gemeinsam in **einem** `save()` sichern – nicht in zwei getrennten Aufrufen (Bootstrap separat
 ///    von der eigentlichen Entität). `SwiftDataSpeicher.anzahlSpeichernAufrufe` macht das direkt
 ///    zählbar.
+/// 3. Eine Prüfung, die nach dem Fehlschlag über **denselben** `SwiftDataSpeicher`/`ModelContext`
+///    liest, belegt nur, dass dieser eine Context konsistent aussieht – nicht, dass der
+///    tatsächlich persistierte Store unverändert ist. Ein `ModelContext`, dessen eigene
+///    Änderungsverfolgung fehlerhaft „vergisst" statt korrekt zurückzurollen, könnte einen
+///    solchen Test dennoch bestehen. Die drei Fehlerinjektionstests (Neuanlage, Aktualisierung,
+///    `loeschen`) prüfen deshalb zusätzlich über einen **frischen** `SwiftDataSpeicher` gegen
+///    denselben `ModelContainer`: Ein neuer `ModelContext` sieht ausschließlich tatsächlich
+///    gespeicherte Daten, nie ungesicherte Änderungen eines anderen Contexts – auch bei einem
+///    In-Memory-Container, weil mehrere `ModelContext`-Instanzen desselben `ModelContainer` einen
+///    gemeinsamen zugrunde liegenden Store teilen, nicht jeweils einen eigenen isolierten Speicher.
 @Suite("Transaktionsfehler: Fehlerinjektion und Erstschreibfall")
 struct TransaktionsFehlerinjektionTests {
     private func heute() throws -> Kalendertag { try Kalendertag(jahr: 2026, monat: 8, tag: 13) }
@@ -36,7 +46,8 @@ struct TransaktionsFehlerinjektionTests {
 
     @Test("Ein injizierter Speicherfehler bei einer Neuanlage lässt weder Entität noch Zähler zurück")
     func testInjizierterFehlerBeiNeuanlage() async throws {
-        let speicher = try neuerSpeicher()
+        let container = try AusgabenModelContainer.erzeugeInMemory()
+        let speicher = SwiftDataSpeicher(container: container)
         let kategorieRepo: any KategorieRepository = speicher
         let tag = try heute()
 
@@ -52,16 +63,34 @@ struct TransaktionsFehlerinjektionTests {
             try await kategorieRepo.speichern(neueKategorie, heute: tag)
         }
 
+        // Zunächst über denselben Actor/Context prüfen (schnelles, unmittelbares Feedback) …
         #expect(try await kategorieRepo.finden(id: neueKategorie.metadaten.id) == nil)
         let zustandNachher = try await speicher.lesen()
         #expect(zustandNachher.lokalerZaehler == zustandVorher.lokalerZaehler)
+
+        // … und entscheidend zusätzlich über einen völlig frischen `SwiftDataSpeicher` gegen
+        // denselben `ModelContainer`: Ein neuer `ModelContext` sieht ausschließlich tatsächlich
+        // persistierte Daten, keine ungespeicherten Änderungen des ursprünglichen Actors. Das
+        // belegt die Atomaritätszusage gegen den wirklich gespeicherten Stand, nicht nur gegen den
+        // (möglicherweise nur lokal „vergesslichen") Cache des ursprünglichen Contexts.
+        let frischerSpeicher = SwiftDataSpeicher(container: container)
+        let frischesRepo: any KategorieRepository = frischerSpeicher
+        #expect(try await frischesRepo.finden(id: neueKategorie.metadaten.id) == nil)
+        let frischerZustand = try await frischerSpeicher.lesen()
+        #expect(frischerZustand.lokalerZaehler == zustandVorher.lokalerZaehler)
+        // `finden(...) == nil` und `lokalerZaehler == 0` wären auch von einem völlig leeren,
+        // unabhängigen zweiten Store erfüllt – erst der Vergleich der bei `zustandVorher`
+        // persistierten, zufällig erzeugten `geraeteID` belegt für sich allein, dass
+        // `frischerSpeicher` tatsächlich denselben zugrunde liegenden Store liest wie `speicher`.
+        #expect(frischerZustand.geraeteID == zustandVorher.geraeteID)
     }
 
     @Test(
         "Ein injizierter Speicherfehler bei einer Aktualisierung lässt die ursprüngliche Fassung und den Zähler unverändert"
     )
     func testInjizierterFehlerBeiAktualisierung() async throws {
-        let speicher = try neuerSpeicher()
+        let container = try AusgabenModelContainer.erzeugeInMemory()
+        let speicher = SwiftDataSpeicher(container: container)
         let kategorieRepo: any KategorieRepository = speicher
         let tag = try heute()
 
@@ -87,11 +116,24 @@ struct TransaktionsFehlerinjektionTests {
 
         let zustandNachher = try await speicher.lesen()
         #expect(zustandNachher.lokalerZaehler == zustandVorher.lokalerZaehler)
+
+        // Entscheidend zusätzlich über einen frischen `SwiftDataSpeicher` gegen denselben
+        // `ModelContainer`: belegt die unveränderten Fachfelder, die Revision und den Zähler gegen
+        // den tatsächlich persistierten Stand, nicht nur gegen den Context, der den Fehlschlag
+        // selbst verursacht hat.
+        let frischerSpeicher = SwiftDataSpeicher(container: container)
+        let frischesRepo: any KategorieRepository = frischerSpeicher
+        let frischGefunden = try #require(await frischesRepo.finden(id: angelegt.metadaten.id))
+        #expect(frischGefunden.name == "Lebensmittel")
+        #expect(frischGefunden.metadaten.aenderungskennung.revision == angelegt.metadaten.aenderungskennung.revision)
+        let frischerZustand = try await frischerSpeicher.lesen()
+        #expect(frischerZustand.lokalerZaehler == zustandVorher.lokalerZaehler)
     }
 
     @Test("Ein injizierter Speicherfehler bei loeschen wird nicht nachträglich in einem späteren save() mitgespeichert")
     func testInjizierterFehlerBeiLoeschenWirdNichtNachtraeglichMitgespeichert() async throws {
-        let speicher = try neuerSpeicher()
+        let container = try AusgabenModelContainer.erzeugeInMemory()
+        let speicher = SwiftDataSpeicher(container: container)
         let kategorieRepo: any KategorieRepository = speicher
         let tag = try heute()
 
@@ -113,6 +155,14 @@ struct TransaktionsFehlerinjektionTests {
         try await kategorieRepo.speichern(kategorie(name: "Sonstiges", tag: tag), heute: tag)
 
         #expect(try await kategorieRepo.finden(id: angelegt.metadaten.id) != nil)
+
+        // Entscheidend zusätzlich über einen frischen `SwiftDataSpeicher` gegen denselben
+        // `ModelContainer`: belegt, dass die ursprünglich zu löschende Kategorie tatsächlich
+        // dauerhaft im Store vorhanden ist – nicht nur im Context, der Fehlschlag und
+        // Folge-Schreibvorgang selbst ausgeführt hat.
+        let frischerSpeicher = SwiftDataSpeicher(container: container)
+        let frischesRepo: any KategorieRepository = frischerSpeicher
+        #expect(try await frischesRepo.finden(id: angelegt.metadaten.id) != nil)
     }
 
     // MARK: - Erstschreibfall
