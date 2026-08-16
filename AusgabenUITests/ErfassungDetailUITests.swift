@@ -292,12 +292,28 @@ final class ErfassungDetailUITests: XCTestCase {
 
     // MARK: - Ungültige Betrags-/Datumszustände
 
-    /// F-03 („0 EUR und negative Beträge sind ungültig") wird proaktiv verhindert statt nachträglich
-    /// mit einer Fehlermeldung quittiert: Ungültige Beträge lassen sich in dieser App nicht zum
-    /// Speichern bringen, weil Schnellkategorien und „Weitere Details" deaktiviert bleiben. Diese
-    /// deutschsprachig beschrifteten, sichtbar inaktiven Bedienelemente sind die tatsächliche
-    /// Nutzer-Rückmeldung – ein zusätzlicher Alarmdialog für einen Zustand, der gar nicht erst zum
-    /// Speicherversuch führen kann, wäre redundant.
+    /// Die genaue, deutschsprachige Domain-Fehlermeldung je nach Art des ungültigen Betrags
+    /// (`GeldbetragFehler.errorDescription`, `Sources/AusgabenDomain/Basistypen/Geldbetrag.swift`):
+    /// „0“/„0,00“ sind vom Zahlenformat her lesbar, liegen aber außerhalb des gültigen Wertebereichs
+    /// (F-03: 0 € ist kein gültiger Betrag); „abc“ ist bereits vom Format her nicht lesbar.
+    private func erwarteteBetragsFehlermeldung(fuer ungueltig: String) -> String {
+        switch ungueltig {
+        case "0", "0,00":
+            return "Der Betrag muss zwischen 0,01 € und 99.999.999,99 € liegen."
+        case "abc":
+            return "Der Betrag konnte nicht gelesen werden. Bitte im Format „12,50 €“ eingeben."
+        default:
+            // Kein stillschweigender Rückfall auf eine der beiden Meldungen (Opus-Review-Befund N-11):
+            // ein neuer, hier nicht vorgesehener Testfall soll sichtbar scheitern statt eine zufällig
+            // passende Erwartung zu erhalten.
+            XCTFail("Unbekannter Testfall „\(ungueltig)“ – erwarteteBetragsFehlermeldung(fuer:) muss ergänzt werden.")
+            return ""
+        }
+    }
+
+    /// F-03 („0 EUR und negative Beträge sind ungültig") wird sowohl proaktiv verhindert (Schnellkategorien
+    /// und „Weitere Details" bleiben deaktiviert) als auch unmittelbar mit einer sichtbaren, konkreten
+    /// deutschen Fehlermeldung erklärt – nicht erst nach einem fehlgeschlagenen Speicherversuch.
     @MainActor
     func testUngueltigerBetragHaeltSchnellerfassungGesperrt() throws {
         let app = starteAppNachEinrichtung()
@@ -308,6 +324,11 @@ final class ErfassungDetailUITests: XCTestCase {
         let lebensmittel = app.buttons.matching(
             NSPredicate(format: "identifier BEGINSWITH 'erfassung.schnellkategorie.'")
         ).firstMatch
+        let fehlermeldung = app.descendants(matching: .any)["erfassung.betrag.fehlermeldung"]
+
+        // Vor jeder Eingabe ist das Feld leer – dafür darf keine Fehlermeldung sichtbar sein (noch
+        // keine ungültige Eingabe erfolgt).
+        XCTAssertFalse(fehlermeldung.exists, "Ohne Eingabe darf keine Betrags-Fehlermeldung sichtbar sein.")
 
         for ungueltig in ["0", "0,00", "abc"] {
             betragFeld.tap()
@@ -321,10 +342,22 @@ final class ErfassungDetailUITests: XCTestCase {
                 "Die Eingabe „\(ungueltig)“ muss im Feld angekommen sein, bevor die Sperre geprüft wird.")
             XCTAssertFalse(weitereDetails.isEnabled, "„\(ungueltig)“ muss als ungültiger Betrag gelten (F-03).")
             XCTAssertFalse(lebensmittel.isEnabled, "„\(ungueltig)“ darf keine Schnellkategorie aktivieren (F-03).")
+            XCTAssertTrue(
+                fehlermeldung.waitForExistence(timeout: 2),
+                "„\(ungueltig)“ muss unmittelbar eine sichtbare deutsche Fehlermeldung zeigen.")
+            XCTAssertEqual(
+                fehlermeldung.label, erwarteteBetragsFehlermeldung(fuer: ungueltig),
+                "Die Fehlermeldung für „\(ungueltig)“ muss konkret und handlungsorientiert sein.")
             // Feld für den nächsten Fall leeren.
             if let text = betragFeld.value as? String, !text.isEmpty {
                 betragFeld.typeText(String(repeating: "\u{8}", count: text.count))
             }
+            // `waitForNonExistence` statt einer sofortigen `exists`-Prüfung (Opus-Review-Befund N-9):
+            // Das Verschwinden folgt unmittelbar auf ein Tastaturereignis, ein einzelner Snapshot direkt
+            // danach könnte den SwiftUI-Aktualisierungslauf sporadisch noch vor sich haben.
+            XCTAssertTrue(
+                fehlermeldung.waitForNonExistence(timeout: 2),
+                "Nach dem Leeren des Feldes darf keine Fehlermeldung mehr sichtbar sein.")
         }
     }
 
@@ -350,6 +383,8 @@ final class ErfassungDetailUITests: XCTestCase {
         XCTAssertTrue(detailBetragFeld.waitForExistence(timeout: 2))
         let speichern = app.buttons["erfassung.detail.speichern"]
         XCTAssertTrue(speichern.isEnabled, "Mit gültigem Betrag und gewählter Kategorie muss Speichern nutzbar sein.")
+        let fehlermeldung = app.descendants(matching: .any)["erfassung.detail.betrag.fehlermeldung"]
+        XCTAssertFalse(fehlermeldung.exists, "Mit gültigem Betrag darf keine Fehlermeldung sichtbar sein.")
 
         detailBetragFeld.tap()
         if let text = detailBetragFeld.value as? String, !text.isEmpty {
@@ -358,11 +393,42 @@ final class ErfassungDetailUITests: XCTestCase {
         detailBetragFeld.typeText("0")
 
         XCTAssertFalse(speichern.isEnabled, "Ein auf „0“ geänderter Betrag muss Speichern sofort sperren (F-03).")
+        XCTAssertTrue(
+            fehlermeldung.waitForExistence(timeout: 2),
+            "Ein ungültiger Betrag muss unmittelbar eine sichtbare deutsche Fehlermeldung zeigen.")
+        XCTAssertEqual(
+            fehlermeldung.label, erwarteteBetragsFehlermeldung(fuer: "0"),
+            "Die Fehlermeldung muss konkret und handlungsorientiert sein.")
+
+        // Korrektur auf einen gültigen Betrag muss die Meldung wieder verschwinden lassen und
+        // „Speichern" wieder freigeben (Opus-Review-Befund N-10 – zuvor nur das Erscheinen geprüft).
+        detailBetragFeld.typeText(",50")
+        XCTAssertTrue(speichern.isEnabled, "Ein korrigierter, gültiger Betrag muss Speichern wieder freigeben.")
+        XCTAssertTrue(
+            fehlermeldung.waitForNonExistence(timeout: 2),
+            "Nach der Korrektur auf einen gültigen Betrag darf keine Fehlermeldung mehr sichtbar sein.")
+
+        // Formatfehler-Pfad im Detailformular (Opus-Review-Befund N-10 – zuvor nur im Schnellerfassung
+        // getestet).
+        if let text = detailBetragFeld.value as? String, !text.isEmpty {
+            detailBetragFeld.typeText(String(repeating: "\u{8}", count: text.count))
+        }
+        detailBetragFeld.typeText("abc")
+        XCTAssertFalse(speichern.isEnabled, "„abc“ muss als ungültiger Betrag gelten (F-03).")
+        XCTAssertTrue(
+            fehlermeldung.waitForExistence(timeout: 2),
+            "„abc“ muss unmittelbar eine sichtbare deutsche Fehlermeldung zeigen.")
+        XCTAssertEqual(
+            fehlermeldung.label, erwarteteBetragsFehlermeldung(fuer: "abc"),
+            "Die Formatfehlermeldung muss konkret und handlungsorientiert sein.")
     }
 
-    /// F-02 („eine tatsächliche Ausgabe ist niemals für die Zukunft datiert") wird ebenfalls
-    /// strukturell verhindert: Der Kalendermonat kann über den Monatswechsel des `DatePicker` nicht
-    /// über den aktuellen Monat hinaus vorwärts navigiert werden.
+    /// F-02 („eine tatsächliche Ausgabe ist niemals für die Zukunft datiert") wird strukturell
+    /// verhindert: Der Kalendermonat kann über den Monatswechsel des `DatePicker` nicht über den
+    /// aktuellen Monat hinaus vorwärts navigiert werden – eine zukünftige Auswahl ist über die
+    /// Kalenderoberfläche gar nicht erst erreichbar. Da es deshalb keinen tatsächlichen „ungültigen
+    /// Zukunftszustand" gibt, den man erst durch Auswahl herbeiführen könnte, erklärt ein dauerhaft
+    /// sichtbarer deutscher Hinweistext die Einschränkung, statt einer bedingten Fehlermeldung.
     @MainActor
     func testDatePickerErlaubtKeineZukuenftigenMonate() throws {
         let app = starteAppNachEinrichtung()
@@ -372,6 +438,13 @@ final class ErfassungDetailUITests: XCTestCase {
         betragFeld.tap()
         betragFeld.typeText("15,00")
         app.buttons["erfassung.weitere_details"].tap()
+
+        let hinweis = app.descendants(matching: .any)["erfassung.detail.datum.hinweis"]
+        XCTAssertTrue(
+            hinweis.waitForExistence(timeout: 3), "Der Datumshinweis muss unmittelbar im Formular sichtbar sein.")
+        XCTAssertEqual(
+            hinweis.label, "Nur heute oder ein vergangenes Datum ist wählbar.",
+            "Der Hinweis muss verständlich erklären, dass nur heute oder ein vergangenes Datum möglich ist.")
 
         let datumsauswahl = app.buttons["Datumsauswahl"]
         XCTAssertTrue(datumsauswahl.waitForExistence(timeout: 3))

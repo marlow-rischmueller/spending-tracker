@@ -59,6 +59,12 @@ struct ErfassungDetailAnsicht: View {
     @State private var wirdGespeichert = false
     @State private var fehlermeldung: String?
 
+    /// Verzögert angezeigter Betragsfehler (F-03), siehe `betragFehlerVerzoegertAnzeigen(...)` in
+    /// `BetragValidierung.swift` (Opus-Review-Befund B-19, P5-Nachbesserung Runde 4) – dieselbe Logik
+    /// wie in `ErfassungAnsicht`.
+    @State private var betragFehler: GeldbetragFehler?
+    @State private var betragFehlerAufgabe: Task<Void, Never>?
+
     init(
         modus: Modus,
         repositories: AppRepositories,
@@ -131,6 +137,12 @@ struct ErfassungDetailAnsicht: View {
                     TextField("erfassung.detail.betrag.platzhalter", text: $betragEingabe)
                         .keyboardType(.decimalPad)
                         .accessibilityIdentifier("erfassung.detail.betrag")
+                    if let betragFehler {
+                        Text(betragFehlermeldungsText(betragFehler))
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                            .accessibilityIdentifier("erfassung.detail.betrag.fehlermeldung")
+                    }
                 }
 
                 Section("erfassung.detail.datum.titel") {
@@ -151,6 +163,14 @@ struct ErfassungDetailAnsicht: View {
                     // Absicherung in `Kalendertag+Anzeige.swift`.
                     .environment(\.timeZone, TimeZone(identifier: "UTC") ?? .gmt)
                     .accessibilityIdentifier("erfassung.detail.datum")
+                    // Erklärt die Grenze `in: ...heuteDate` in Worten (F-02): Der Kalender lässt eine
+                    // zukünftige Auswahl strukturell gar nicht erst zu (kein Fehlerzustand, den man
+                    // durch Auswahl herbeiführen könnte, siehe `NextMonth` oben), daher ein dauerhafter
+                    // Hinweistext statt einer bedingten Fehlermeldung.
+                    Text("erfassung.detail.datum.hinweis")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("erfassung.detail.datum.hinweis")
                 }
 
                 Section {
@@ -214,6 +234,11 @@ struct ErfassungDetailAnsicht: View {
             }
             .disabled(wirdGespeichert)
             .task { await initialLaden() }
+            .onChange(of: betragEingabe) { _, neuerText in
+                betragFehlerVerzoegertAnzeigen(fuer: neuerText, bisherigeAufgabe: &betragFehlerAufgabe) {
+                    betragFehler = $0
+                }
+            }
             .onChange(of: kategorieID) { _, neueKategorieID in
                 unterkategorieID = nil
                 Task { await unterkategorienLaden(kategorieID: neueKategorieID, einschliesslichAktueller: nil) }

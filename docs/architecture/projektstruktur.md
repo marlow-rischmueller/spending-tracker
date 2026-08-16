@@ -253,6 +253,12 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   (Mutation statt Insert), kombiniert mit einem neuen Händler, ist ungetestet. Das Rollback-Verhalten
   von `sichernMitRollback()`/`context.rollback()` ist unabhängig von Insert vs. Update (dieselbe
   `ModelContext`-Ebene), das Risiko ist deshalb gering – als bekannte Testlücke akzeptiert.
+- **Betrags-Validierungsmeldungen liegen nicht in `Localizable.xcstrings`** (P5-Nachbesserung Runde 3,
+  Runde 4 des Opus-Reviews, Restrisiko aus der Review-Antwort): `GeldbetragFehler.localizedDescription`
+  liefert fest kodierte deutsche Literale direkt aus `Geldbetrag.swift`. Für den einsprachigen MVP
+  bewusst so belassen (eine einzige Quelle statt zweier, siehe oben) – der String-Katalog ist damit
+  aber nicht mehr das vollständige Inventar benutzersichtbarer Texte und müsste bei einer künftigen
+  Mehrsprachigkeit eigens berücksichtigt werden.
 
 ## Nächste Schritte
 
@@ -304,4 +310,20 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   Bearbeiten-Ablauf (Datum, Unterkategorie, Zahlungsquelle, Notiz gemeinsam geändert und über
   erneutes Öffnen verifiziert), bewusstes Übernehmen eines Händler-Vorschlags und die strukturelle
   Verhinderung ungültiger Betrags-/Datumszustände (`ErfassungDetailUITests.swift`).
+  **P5-Nachbesserung Runde 3 (gezielte Ergänzung nach Commit `b964bf0`, entspricht Runde 4 des
+  Opus-Reviews in `docs/reviews/`):** Ungültige Betrags-/Datumszustände bleiben strukturell gesperrt
+  (Aktionen deaktiviert), zeigen zusätzlich aber unmittelbar im Formular eine sichtbare,
+  deutschsprachige, konkrete Fehlermeldung – nicht erst nach einem fehlgeschlagenen Speicherversuch
+  (löst den zuvor unter „Offener Punkt" dokumentierten Auslegungsvorbehalt zu B-14 auf). Betrag:
+  `Ausgaben/Erfassung/BetragValidierung.swift` liest die Meldung aus `GeldbetragFehler.localizedDescription`
+  (einzige Quelle für Wertebereich/Format bleibt `Geldbetrag.swift`) und zeigt sie mit rund 500 ms
+  Verzögerung unter dem Betragsfeld (`ErfassungAnsicht`, `ErfassungDetailAnsicht`, Bezeichner
+  `erfassung(.detail).betrag.fehlermeldung`) – die Verzögerung verhindert, dass eine flüchtig ungültige
+  Zwischeneingabe wie „12," vor „12,50" als Fehlalarm aufblitzt (Opus-Review-Befund B-19); die Sperre der
+  Aktionen selbst bleibt unverzögert. Ein leeres Betragsfeld im Detailformular bleibt bewusst ohne
+  sichtbare Meldung gesperrt (kein „ungültiger", sondern ein „noch nicht befüllter" Zustand,
+  Opus-Review-Befund N-13). Datum: Da der `DatePicker` eine zukünftige Auswahl bereits strukturell
+  verhindert (kein tatsächlich erreichbarer Fehlerzustand), erklärt ein dauerhafter Hinweistext
+  (`erfassung.detail.datum.hinweis`) die Einschränkung statt einer bedingten Meldung. Details und Tests
+  in `docs/reviews/p5-einmalige-ausgaben-und-schnellerfassung.md`, „Runde 4".
 - **P14:** iPad und macOS mit adaptiver Navigation.

@@ -309,6 +309,17 @@
         }
       }
     },
+    "erfassung.detail.datum.hinweis": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur heute oder ein vergangenes Datum ist wählbar."
+          }
+        }
+      }
+    },
     "erfassung.detail.datum.titel": {
       "extractionState": "manual",
       "localizations": {

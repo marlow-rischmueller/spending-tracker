@@ -45,6 +45,13 @@ private struct ErfassungInhaltAnsicht: View {
     @State private var wirdGespeichert = false
     @FocusState private var betragFokussiert: Bool
 
+    /// Verzögert angezeigter Betragsfehler (F-03) – `nil` bei leerem Feld, gültigem Betrag oder solange
+    /// eine gerade erst erkannte ungültige Eingabe noch nicht lange genug unverändert stand
+    /// (`betragFehlerVerzoegertAnzeigen(...)`, Opus-Review-Befund B-19: verhindert ein Aufblitzen der
+    /// Meldung bei flüchtig ungültigen Zwischenzuständen während des Tippens, z. B. "12," vor "12,50").
+    @State private var betragFehler: GeldbetragFehler?
+    @State private var betragFehlerAufgabe: Task<Void, Never>?
+
     private var betragIstGueltig: Bool {
         (try? Geldbetrag.auswerten(betragEingabe)) != nil
     }
@@ -53,6 +60,13 @@ private struct ErfassungInhaltAnsicht: View {
         NavigationStack {
             VStack(spacing: 24) {
                 betragsFeld
+                if let betragFehler {
+                    Text(betragFehlermeldungsText(betragFehler))
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("erfassung.betrag.fehlermeldung")
+                }
                 schnellkategorienRaster
                 Button("erfassung.weitere_details") {
                     betragFokussiert = false
@@ -65,6 +79,11 @@ private struct ErfassungInhaltAnsicht: View {
             .padding()
             .navigationTitle("navigation.tab.erfassung")
             .task { await schnellkategorienNeuBerechnen() }
+            .onChange(of: betragEingabe) { _, neuerText in
+                betragFehlerVerzoegertAnzeigen(fuer: neuerText, bisherigeAufgabe: &betragFehlerAufgabe) {
+                    betragFehler = $0
+                }
+            }
             .overlay(alignment: .bottom) {
                 if rueckgaengig.sichtbar {
                     RueckgaengigBanner(text: "erfassung.gespeichert") { rueckgaengig.ausloesen() }

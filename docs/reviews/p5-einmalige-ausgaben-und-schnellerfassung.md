@@ -343,7 +343,7 @@ Alle fünf Punkte sind umgesetzt (N-1/N-4 als dokumentierte bekannte Einschränk
 direkte Korrekturen). Erneut verifiziert nach diesen letzten Korrekturen: `bash scripts/pruefen.sh`,
 `xcodebuild build`, betroffene UI-Test-Suiten – siehe „Finales Urteil" für die konkreten Ergebnisse.
 
-## Finales Urteil
+## Urteil nach Runde 3
 
 **APPROVED für den P5-Nachbesserungsauftrag (Runde 3 des Reviews / Runde 2 des Folgeauftrags).** Beide
 gezielten Nachprüfungen sind abgeschlossen: Durchgang 1 (`REVISION_REQUIRED`, B-12 bis B-18) und
@@ -378,3 +378,161 @@ bestehenden Ausgabe nur analytisch, nicht empirisch belegt (N-4); DatePicker-Zei
 unter einer westlichen Zeitzone verifiziert (B-5); keine Fehlerpfadtests der Ansichtsschicht; Rückgängig
 bei Fehlschlag unwiederbringlich; unsichtbare Papierkorb-Einträge bis P6; keine Leistungsmessung gegen
 den K14-Referenzbestand.
+
+Commit `b964bf0`.
+
+## Runde 4 — Gezielte Ergänzung: sichtbare deutsche Validierungsrückmeldung (nach Commit `b964bf0`)
+
+**Auftrag des Benutzers:** Der in Runde 3 offen gelassene Punkt (B-14/N-3) wurde vom Benutzer
+entschieden, nicht bei der strukturellen Verhinderung allein belassen:
+
+> Bei ungültigem Betrag und ungültigem Datum muss unmittelbar im Formular eine deutsche, konkrete und
+> handlungsorientierte Validierungsrückmeldung sichtbar sein – nicht erst durch einen fehlgeschlagenen
+> Speicherversuch. Die Aktionen dürfen weiterhin deaktiviert bleiben. Betrag: Fehlertext passend zur
+> bestehenden Domain-Validierung. Datum: Bei einer nicht zulässigen Zukunftsauswahl verständlich
+> erklären, dass nur heute oder ein vergangenes Datum möglich ist. Ergänze XCUITests, die die
+> sichtbaren deutschen Texte für ungültigen Betrag sowie Datum in der Zukunft prüfen.
+
+**Erste Umsetzung:**
+
+- **Betrag** (`Ausgaben/Erfassung/ErfassungAnsicht.swift`, `Ausgaben/Erfassung/ErfassungDetailAnsicht.swift`):
+  Neue berechnete Eigenschaft `betragFehler: GeldbetragFehler?` – `nil` bei leerem Feld (noch keine
+  Eingabe) oder gültigem Betrag, sonst der von `Geldbetrag.auswerten(_:)` geworfene Fehler. Die Ansicht
+  zeigt bei einem ungültigen, nicht leeren Betrag unmittelbar `betragFehler.errorDescription` in Rot
+  unter dem Betragsfeld (Bezeichner `erfassung.betrag.fehlermeldung` bzw.
+  `erfassung.detail.betrag.fehlermeldung`).
+- **Datum** (`ErfassungDetailAnsicht.swift`): Der `DatePicker` verhindert eine zukünftige Auswahl
+  bereits strukturell (`in: ...heuteDate`, `NextMonth` im aktuellen Monat deaktiviert) – es gibt also
+  keinen tatsächlich erreichbaren „ungültigen Zukunftszustand", auf den eine bedingte Fehlermeldung
+  reagieren könnte. Stattdessen ein dauerhaft sichtbarer, deutschsprachiger Hinweistext direkt unter
+  dem `DatePicker`: „Nur heute oder ein vergangenes Datum ist wählbar." (neuer Localizable-Schlüssel
+  `erfassung.detail.datum.hinweis`, Bezeichner gleichen Namens).
+- **Tests** (`AusgabenUITests/ErfassungDetailUITests.swift`, keine neue Datei): die drei bestehenden
+  Tests zu ungültigen Zuständen erweitert statt dupliziert.
+
+**Verifiziert vor der ersten Nachprüfung:** `bash scripts/pruefen.sh` (296 Tests, unverändert), `xcodebuild
+build`, `xcrun swift-format lint` (sauber), `xcodebuild test` für `ErfassungDetailUITests` (5/5) sowie
+`ErfassungUITests`/`AusgabenListeUITests` (9/9) – keine Regression.
+
+### Erste gezielte Nachprüfung: `REVISION_REQUIRED`
+
+**B-19 (blockierend):** `betragFehler` wertete bei **jedem Tastendruck** aus, ohne zwischen „endgültig
+ungültig" und „noch unvollständig" zu unterscheiden. Konkret blitzte beim Tippen von „12,50" beim
+Zwischenzustand „12," (Format-Regex verlangt 1–2 Nachkommastellen) kurzzeitig die Formatfehlermeldung
+auf; beim Tippen von „0,50" zeigte der Zwischenzustand „0" kurzzeitig die Bereichsfehlermeldung. Damit
+erschien in der Schnellerfassung – dem Kernpfad F-04 – bei praktisch jedem Betrag mit Nachkommastellen
+mindestens ein Fehlalarm. Zusätzliche Nebenwirkung: Jedes Erscheinen/Verschwinden verschob in
+`ErfassungAnsicht` das Schnellkategorien-Raster im `VStack` nach unten und zurück.
+
+**Nachrangige Befunde:** N-6 (`GeldbetragFehler.ueberlaufBeiAddition`s Text „…Ergebnis der Berechnung…"
+wurde durch diese Ergänzung erstmals benutzersichtbar, obwohl die Person keine Berechnung ausgelöst
+hat), N-7 (`errorDescription ?? ""` statt des garantiert nicht-optionalen `localizedDescription`), N-8
+(doppelte Parse-Aufrufe für `betragIstGueltig`/`betragFehler`, als vertretbar akzeptiert – siehe unten),
+N-9 (`XCTAssertFalse(fehlermeldung.exists, …)` unmittelbar nach einem Tastaturereignis statt
+`waitForNonExistence`), N-10 (Detailformular-Test prüfte nur das Erscheinen, nicht das Verschwinden nach
+Korrektur oder den Formatfehler-Pfad), N-11 (`erwarteteBetragsFehlermeldung(fuer:)` bildete unbekannte
+Fälle stillschweigend auf die Bereichsmeldung ab statt zu scheitern), N-12 (Bezeichnung „Runde 3" ohne
+Querverweis auf „Runde 4" dieses Berichts, derselbe Befund wie B-18), N-13 (ein leeres Betragsfeld im
+Detailformular bleibt ohne sichtbare Erklärung gesperrt – fachlich anders gelagert als „ungültige
+Eingabe", aber nicht explizit dokumentiert).
+
+**Vorgenommene Nachbesserungen:**
+
+- B-19 behoben durch eine ~500-ms-Verzögerung vor der Anzeige eines erkannten Fehlers (nicht vor dessen
+  Verschwinden – ein Feld, das leer wird oder gültig wird, blendet die Meldung weiterhin sofort aus):
+  neue Datei `Ausgaben/Erfassung/BetragValidierung.swift` mit der geteilten Funktion
+  `betragFehlerVerzoegertAnzeigen(fuer:bisherigeAufgabe:anzeigen:)` (abbrechbarer `Task`, jeder neue
+  Tastendruck storniert die noch wartende Anzeige des vorherigen Zustands) – von `ErfassungAnsicht` und
+  `ErfassungDetailAnsicht` über `.onChange(of: betragEingabe)` genutzt, statt die Logik zu verdoppeln.
+  Die Sperre der Aktionen (`betragIstGueltig`/`kannSpeichern`) bleibt unverändert synchron und
+  unverzögert wirksam – nur die Anzeige der Meldung ist entkoppelt.
+- N-6/N-7 gemeinsam behoben: neue Funktion `betragFehlermeldungsText(_:)` in derselben Datei, bildet
+  `ueberlaufBeiAddition` bewusst auf denselben Text wie `betragAusserhalbDesBereichs` ab (aus Sicht der
+  Eingabevalidierung ist eine absurd lange Ziffernfolge „außerhalb des gültigen Wertebereichs", keine
+  „Berechnung") und nutzt durchgängig `localizedDescription` statt des optionalen `errorDescription`.
+- N-8 bewusst nicht verändert: `betragIstGueltig` (synchron, für die Sperre) und die Fehlerermittlung in
+  `betragFehlerVerzoegertAnzeigen(...)` (verzögert, für die Anzeige) haben unterschiedliche Zeitsemantik
+  und dürfen nicht zusammengelegt werden, ohne den Unterschied „leer → `betragIstGueltig == false`, aber
+  keine Meldung" zu gefährden; die doppelte Parse-Auswertung eines kurzen Strings ist keine relevante
+  Kostenstelle.
+- N-9 behoben: `waitForNonExistence(timeout: 2)` statt der sofortigen `exists`-Prüfung nach dem Leeren
+  des Feldes.
+- N-10 behoben: `testUngueltigerBetragImDetailformularSperrtSpeichern` prüft jetzt zusätzlich die
+  Korrektur auf einen gültigen Betrag (Meldung verschwindet, „Speichern" wird wieder freigegeben) sowie
+  den Formatfehler-Pfad („abc") im Detailformular.
+- N-11 behoben: `erwarteteBetragsFehlermeldung(fuer:)` listet die drei bekannten Testfälle explizit;
+  ein unbekannter Fall löst `XCTFail` statt einer stillschweigend falschen Erwartung aus.
+- N-12 behoben: `docs/testing/README.md` und `projektstruktur.md` verweisen jetzt an der jeweils ersten
+  Nennung von „Runde 3" explizit auf die Entsprechung „Runde 4 des Opus-Reviews".
+- N-13 dokumentiert: neuer Absatz in `projektstruktur.md`, „Bekannte Einschränkungen" (leeres
+  Betragsfeld im Detailformular bleibt ohne Meldung gesperrt, bewusst so belassen).
+- Zusätzlich dokumentiert (Restrisiko aus der Review-Antwort, nicht Teil der Befundliste): Die
+  Betragsmeldungen bleiben hartkodierte deutsche Literale in `Geldbetrag.swift`, nicht in
+  `Localizable.xcstrings` – als bekannte Einschränkung in `projektstruktur.md` ergänzt.
+
+**Verifiziert nach der Nachbesserung:** `bash scripts/pruefen.sh` (296 Tests in 39 Suiten – unverändert,
+diese Runde betrifft ausschließlich die Ansichtsschicht), `xcodebuild build` (keine Fehler/Warnungen),
+`xcrun swift-format lint` (sauber), `xcodebuild test` für `ErfassungDetailUITests` (5/5) sowie erneut
+`ErfassungUITests`/`AusgabenListeUITests` (9/9) – keine Regression.
+
+### Zweite gezielte Nachprüfung: `APPROVED`
+
+Ein neu gestarteter, unabhängiger Opus-Reviewer erhielt B-19 und N-6 bis N-13 sowie die oben
+beschriebenen Korrekturen und den aktuellen Diff als Kontext (gezielte Nachprüfung, keine erneute
+Gesamtprüfung). Ergebnis: Alle neun Befunde sind angemessen behoben bzw. – bei N-13 und dem
+Lokalisierungs-Restrisiko – nachvollziehbar dokumentiert. Insbesondere zu B-19: Die Abbruchlogik in
+`betragFehlerVerzoegertAnzeigen(...)` wurde Zeile für Zeile gegen die genannten Tastenfolgen geprüft
+(„12," vor „12,50", „0" vor „0,50") und als korrekt und lückenlos bestätigt – `cancel()` steht vor jeder
+Verzweigung, MainActor-Isolation serialisiert Abbruch und Fortsetzung deterministisch, die Sperre der
+Aktionen bleibt unverändert synchron und unverzögert. `betragFehlermeldungsText(_:)` deckt alle drei
+`GeldbetragFehler`-Fälle ab, `localizedDescription` liefert garantiert den deutschen Text (kein
+Rückfall auf eine generische Foundation-Meldung).
+
+Der Reviewer nannte fünf neue, nicht blockierende Punkte:
+
+- Die Verzögerung ist eine Entprellung, keine echte Unterscheidung „unvollständig vs. endgültig
+  ungültig" – bei einer Tippgeschwindigkeit langsamer als 500 ms/Zeichen bliebe ein kurzes Aufblitzen
+  weiterhin möglich. Der praktisch relevante Fall (normales Tippen) ist gelöst; als bekannte Grenze
+  akzeptiert, keine weitere Maßnahme in dieser Runde.
+- Die Layoutverschiebung im `VStack` der Schnellerfassung besteht fort (seltener durch die Entprellung,
+  aber nicht beseitigt) – als bekannte Grenze akzeptiert.
+- Die neu ergänzte Zusicherung `XCTAssertTrue(speichern.isEnabled, ...)` unmittelbar nach
+  `typeText(",50")` (`ErfassungDetailUITests.swift`) wartet nicht explizit auf den Übergang – dasselbe
+  Muster, wegen dessen N-9 aufgenommen wurde. In der Praxis durch XCUITests eigene Ruhezustandserkennung
+  meist unproblematisch; belassen, da die unmittelbar folgende, korrekt wartende Meldungsprüfung
+  denselben Zustandsübergang ohnehin absichert.
+- Zwei kosmetische Punkte (ein Kommentar verweist noch auf `errorDescription` statt
+  `localizedDescription`; eine stornierte `Task`-Referenz wird nicht auf `nil` zurückgesetzt) – ohne
+  funktionale Auswirkung, nicht nachgebessert.
+
+Erneut verifiziert nach Abschluss: `bash scripts/pruefen.sh` (296 Tests in 39 Suiten – unverändert),
+`xcodebuild build`, `xcrun swift-format lint` (sauber), `xcodebuild test` für `ErfassungDetailUITests`
+(5/5) sowie `ErfassungUITests`/`AusgabenListeUITests` (9/9) – keine Regression.
+
+## Finales Urteil
+
+**APPROVED für die P5-Nachbesserung Runde 3 (sichtbare deutsche Validierungsrückmeldung, Runde 4 des
+Reviews).** Beide gezielten Nachprüfungen sind abgeschlossen: Durchgang 1 (`REVISION_REQUIRED`, B-19
+plus N-6 bis N-13) und Durchgang 2 (`APPROVED`) wurden vollständig durch den Hauptagenten behoben bzw.
+dokumentiert. Der vom Benutzer entschiedene, in Runde 3 offen gelassene Punkt (B-14/N-3) ist damit
+umgesetzt:
+
+1. Ungültige Beträge zeigen unmittelbar im Formular eine konkrete, deutsche, handlungsorientierte
+   Fehlermeldung (Schnellerfassung und Detailformular identisch), ohne Fehlalarme während normalen
+   Tippens (B-19 behoben durch eine ~500-ms-Entprellung mit korrekter, MainActor-serialisierter
+   Abbruchlogik). Die Sperre der Aktionen bleibt unverändert wirksam und unverzögert.
+2. Der Datumshinweis erklärt verständlich, dass nur heute oder ein vergangenes Datum wählbar ist – als
+   dauerhafter Text, da der Kalender eine Zukunftsauswahl strukturell gar nicht erst zulässt.
+3. Neue XCUITests prüfen die sichtbaren deutschen Texte exakt (nicht nur Existenz), inklusive Erscheinen,
+   Verschwinden nach Korrektur/Leeren und beider Fehlerklassen in beiden Formularen.
+
+**Bekannte, dokumentierte Restrisiken** (alle in `projektstruktur.md` unter „Bekannte Einschränkungen"
+nachvollziehbar, keine davon blockierend): Entprellung statt struktureller Unterscheidung bei sehr
+langsamer Eingabe; Layoutverschiebung im `VStack` der Schnellerfassung; leeres Betragsfeld im
+Detailformular bleibt ohne Meldung gesperrt (N-13, bewusst); Betragsmeldungen liegen als Domain-Literale
+außerhalb von `Localizable.xcstrings`; alle unveränderten Restrisiken aus Runde 1–3 (B-5
+Zeitzonenverifikation, N-1 Namensduplikat-Dedupe, N-4 Update-Rollback nur analytisch belegt, keine
+Fehlerpfadtests der Ansichtsschicht, Rückgängig bei Fehlschlag unwiederbringlich, unsichtbare
+Papierkorb-Einträge bis P6, keine Leistungsmessung gegen K14).
+
+Commit folgt.
