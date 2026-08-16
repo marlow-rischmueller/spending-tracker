@@ -225,6 +225,25 @@ Opus selbst bleibt rein lesend und schreibt keine Projektdateien, auch keine Rev
 Ablegen des Berichts ist Aufgabe des Hauptagenten, der Opus' Antworten dafür zusammenfasst bzw.
 wörtlich übernimmt.
 
+## Akzeptanzmatrix und gebündelte Nachbesserung
+
+Für jedes größere Paket wird vor der Implementierung eine knappe, versionierte Akzeptanzmatrix
+unter `docs/reviews/` angelegt. Sie enthält Scope, Nicht-Scope, Datenintegritätsinvarianten,
+Fehlerfälle und Pflicht-Tests und ist der feste Prüfkontext für den späteren Opus-Review.
+
+Nach einem vollständigen Opus-Review werden alle Befunde zuerst in einem einzigen Fix-Commit
+gebündelt.
+
+Die anschließende Nachprüfung prüft ausschließlich die nummerierten Befunde und durch deren Fix
+verursachte Regressionen. Sie ist kein Gesamt-Review.
+
+Neue Befunde der Nachprüfung werden dokumentiert und nur dann in derselben Paketphase behoben,
+wenn sie Datenverlust, Sicherheitsrisiko, Architekturbruch, Scope-Bruch oder eine unerfüllte
+explizite Anforderung bedeuten. Andere Punkte werden als Folgearbeit eingeplant.
+
+Kein zusätzlicher Opus-Durchgang für nachträgliche UX-Politur, sofern kein obiges
+Blockerkriterium erfüllt ist.
+
 ---
 
 # 9. Dokumentation
