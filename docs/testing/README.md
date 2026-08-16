@@ -350,15 +350,30 @@ geprüft, inklusive `istAngeheftet == false` für migrierte Kategorien (Attribut
 `KategorieRepositoryPersistenzTests.swift`: `istAngeheftet == true` übersteht einen echten
 SwiftData-Rundlauf (`speichern` → `finden`/`alle` → `geloest()` → erneut `finden`) – die
 Migrationstests allein hätten ein vertauschtes oder vergessenes Feld in `KategorieMapping` nicht
-entdeckt, weil sie nur den Vorgabewert `false` prüfen.
+entdeckt, weil sie nur den Vorgabewert `false` prüfen. Ergänzend (P5-Nachbesserung Runde 2, entspricht
+Runde 3 des Opus-Reviews, Befund B-4) `AusgabeErfassungPersistenzTests.swift` (Suite „AusgabeErfassung –
+Persistenz"): erfolgreicher Ablauf persistiert Händler-ID und alle Ausgabendetails korrekt; beide
+Entitäten entstehen in genau einem `save()`; ein injizierter Speicherfehler hinterlässt weder Händler
+noch Ausgabe noch einen fortgeschriebenen `lokalerZaehler` (geprüft über denselben **und** einen
+frischen `SwiftDataSpeicher`); eine Wiederholung nach Fehler erzeugt keinen doppelten Händler (Revisionen
+setzen sich lückenlos fort); `speichern` ohne neuen Händler aktualisiert nur die Ausgabe; eine Ausgabe,
+deren `haendlerID` nicht auf den übergebenen neuen Händler zeigt, wird mit
+`AusgabeErfassungFehler.haendlerIDStimmtNichtUeberein` abgelehnt, ohne einen Teilzustand zu hinterlassen.
+Ergänzt in der gezielten Nachprüfung dieser Runde (Opus-Review-Befunde B-16/B-17): ein `neuerHaendler`
+mit bereits vergebener ID wird mit `AusgabeErfassungFehler.haendlerExistiertBereits` abgelehnt, statt
+stillschweigend eine zweite Zeile mit identischer ID anzulegen; eine bestehende Ausgabe kann beim
+Aktualisieren gleichzeitig mit einem neuen Händler verknüpft werden (der bislang ungetestete
+Produktivpfad „bestehende Ausgabe + neuer Händler"). Details zur ersetzten Zwei-Schritt-Fassung in
+`docs/architecture/repository-vertraege.md`, „Zweite konkrete Ergänzung: AusgabeErfassung".
 
-**Ebene 3** – zwei neue Testdateien unter `AusgabenUITests/`, dazu Erweiterungen bestehender Dateien:
+**Ebene 3** – drei neue Testdateien unter `AusgabenUITests/`, dazu Erweiterungen bestehender Dateien:
 
 | Datei | Schwerpunkt |
 |---|---|
 | `ErfassungUITests.swift` | Schnellkategorien und „Weitere Details" sind ohne gültigen Betrag deaktiviert; eine Schnellkategorie speichert sofort und zeigt eine Rückgängig-Meldung; Rückgängig entfernt die soeben gespeicherte Ausgabe wieder aus der Liste; „Weitere Details" erlaubt Kategorieauswahl (auch für seltene Kategorien wie „Sonstiges") und Speichern. Ergänzt (Opus-Nachbesserung B-2): `testHaendlerVorschlagMitExaktemNamenGefolgtVonWeitererEingabeLegtNeuenHaendlerAn` – wählt einen Händler-Vorschlag, der exakt dem bereits getippten Text entspricht, ergänzt danach weiteren Text und prüft, dass ein **neuer** Händler entsteht statt der Ausgabe stillschweigend den alten zuzuordnen (K12). |
 | `AusgabenListeUITests.swift` | Eine leere Liste zeigt einen Leerzustand statt einer leeren Liste; Bearbeiten einer Ausgabe aktualisiert den angezeigten Betrag; Rückgängig nach einer Bearbeitung stellt den vorherigen Betrag wieder her. Ergänzt (Opus-Nachbesserung B-1): `testBearbeitenOhneBetragsaenderungIstMoeglich` – öffnet eine Ausgabe, rührt das vorbelegte Betragsfeld nicht an und prüft, dass „Speichern" trotzdem nutzbar ist. |
 | `VerwaltungUITests.swift` (erweitert, Opus-Nachbesserung B-7) | `testAnheftenBringtKategorieInDieSchnellkategorienDerErfassung` – heftet „Sonstiges" (per `sortierung` außerhalb der ungenutzten Top-8-Auswahl) in der Verwaltung an und prüft, dass sie ohne App-Neustart unter den Schnellkategorien der Erfassung erscheint; belegt nebenbei, dass `ErfassungAnsicht`s `.task` beim Tab-Wechsel erneut ausgeführt wird. |
+| `ErfassungDetailUITests.swift` (neu, P5-Nachbesserung Runde 2, deckt Opus-Review-Befund B-8) | `testBearbeitenAktualisiertDatumUnterkategorieZahlungsquelleUndNotiz` – ändert Datum (Kalender-Popover: „Vorheriger Monat" + Tag 15, unabhängig vom Ausführungstag immer gültig und ohne Monatswechsel-Sonderfall), Unterkategorie, Zahlungsquelle und Notiz in einem Bearbeiten-Vorgang und öffnet den Eintrag danach erneut, um zu prüfen, dass alle vier Werte aus der Persistenz zurückgelesen wurden – die Liste selbst zeigt nur Kategorie, Händler, Betrag und Datum, nicht Unterkategorie/Zahlungsquelle/Notiz. `testHaendlerVorschlagWirdBewusstUebernommen` – legt einen Händler per Freitext an und übernimmt ihn bei einer zweiten Ausgabe bewusst über den Vorschlag; prüft dabei unmittelbar nach der Übernahme das vorbelegte Händlerfeld und das Verschwinden des Vorschlags sowie nach dem Speichern, dass die zweite Zeile in der Liste tatsächlich den übernommenen Händlernamen trägt (Opus-Review-Befund B-12: die ursprüngliche Fassung prüfte nach dem Speichern nur die Beträge, nicht den Händlerbezug selbst). `testUngueltigerBetragHaeltSchnellerfassungGesperrt`/`testUngueltigerBetragImDetailformularSperrtSpeichern` – „0", „0,00" und „abc" halten Schnellkategorien, „Weitere Details" bzw. „Speichern" gesperrt (F-03 wird proaktiv verhindert, nicht nachträglich per Alarmdialog quittiert); Ersterer prüft zusätzlich (Befund B-13), dass der ungültige Text tatsächlich im Feld angekommen ist, bevor die Sperre geprüft wird. `testDatePickerErlaubtKeineZukuenftigenMonate` – „Nächster Monat" ist im aktuellen Kalendermonat deaktiviert (F-02). |
 
 ### Zwei SwiftUI-Fallstricke, per `app.debugDescription` diagnostiziert
 

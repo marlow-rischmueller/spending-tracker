@@ -222,14 +222,15 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   SwiftUI den Sheet-Inhalt auswertete, bevor die zugehörige Ausgabe im selben Zustands-Update sichtbar
   war. `.sheet(item:)` mit einer `Identifiable`-Auswahl (Anzeige und Inhalt an denselben Wert gebunden)
   behebt das strukturell.
-- **Verwaister Händler bei abgebrochener Neuanlage** (P5, Opus-Review-Befund B-4): Legt
-  `ErfassungDetailAnsicht.speichern()` beim Speichern freien Händlertexts einen neuen `Haendler` an
-  und schlägt danach das Speichern der `Ausgabe` selbst fehl, bleibt dieser Händler bestehen, auch
-  wenn die Person den Vorgang daraufhin abbricht statt es erneut zu versuchen. Ein Wiederholungsversuch
-  legt keinen zweiten Händler mehr an (die einmal zugeordnete `ausgewaehlteHaendlerID` wird dafür sofort
-  im UI-Zustand übernommen), ein endgültiger Abbruch hinterlässt aber einen unreferenzierten Datensatz.
-  Bereinigung setzt eine Löschmöglichkeit für Stammdaten ohne Verweise voraus, wie sie ab P6 im Rahmen
-  der Datenhoheit ohnehin entsteht.
+- ~~Verwaister Händler bei abgebrochener Neuanlage (P5, Opus-Review-Befund B-4)~~ **behoben in der
+  P5-Nachbesserung (Runde 2 des Folgeauftrags, entspricht Runde 3 des Opus-Reviews in
+  `docs/reviews/`):** `ErfassungDetailAnsicht.speichern()` speicherte einen freien
+  Händlertext ursprünglich über einen eigenen `HaendlerRepository.speichern(...)`-Aufruf, bevor die
+  Ausgabe selbst gespeichert wurde – schlug Letzteres fehl, blieb der Händler bestehen. Seit der
+  Nachbesserung schreibt `AusgabeErfassung.speichern(_:neuerHaendler:heute:)` (siehe
+  [`repository-vertraege.md`](repository-vertraege.md), „Zweite konkrete Ergänzung:
+  AusgabeErfassung") Händler und Ausgabe atomar in einer Transaktion; ein Fehlschlag hinterlässt
+  strukturell keinen Teilzustand mehr, kein Wiederholungsversuch nötig.
 - **DatePicker-Zeitzonenkorrektur nicht empirisch unter einer westlichen Zeitzone verifiziert** (P5,
   Opus-Review-Befund B-5): `ErfassungDetailAnsicht`s `DatePicker` erhält
   `.environment(\.timeZone, TimeZone(identifier: "UTC") ?? .gmt)`, konsistent mit `Kalendertag`s
@@ -238,6 +239,20 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   alter und neuer Code identisch – ein Testfall unter einer Zeitzone westlich von UTC (z. B.
   `America/Los_Angeles`) existiert nicht. Sollte P9 oder eine spätere Geräteprüfung (P11) einen
   entsprechenden Testlauf durchführen, gehört diese Zeile dann in „behoben und verifiziert".
+- **Kein Dedupe-Schutz gegen ein stillschweigendes Namensduplikat bei Vorschlagsübernahme** (P5,
+  Opus-Review-Befund N-1, Runde 3): `HaendlerRepository.vorschlaege(fuerEingabe:)` dedupliziert nicht
+  nach Anzeigename. `ErfassungDetailUITests.testHaendlerVorschlagWirdBewusstUebernommen` prüft die
+  bewusste Übernahme eines einzelnen Vorschlags, aber nicht, dass eine dritte Erfassung mit demselben
+  Text nicht versehentlich einen zweiten, gleichnamigen Händler anlegt, statt den bereits bestehenden
+  vorzuschlagen. Auswirkung wäre ein zusätzlicher Stammdatensatz, keine Verfälschung an der Ausgabe
+  selbst – als bekannte Testlücke akzeptiert, kein Blocker.
+- **Rollback-Pfad von `AusgabeErfassung.speichern(...)` beim Aktualisieren einer bestehenden Ausgabe
+  nur analytisch, nicht empirisch belegt** (P5, Opus-Review-Befund N-4, Runde 3): Der Fehlerinjektionstest
+  `testInjizierterFehlerHinterlaesstWederHaendlerNochAusgabeNochZaehler` deckt nur den Neuanlage-Zweig
+  (Insert) ab; ein injizierter Fehlschlag beim Aktualisieren einer bereits persistierten Ausgabe-Zeile
+  (Mutation statt Insert), kombiniert mit einem neuen Händler, ist ungetestet. Das Rollback-Verhalten
+  von `sichernMitRollback()`/`context.rollback()` ist unabhängig von Insert vs. Update (dieselbe
+  `ModelContext`-Ebene), das Risiko ist deshalb gering – als bekannte Testlücke akzeptiert.
 
 ## Nächste Schritte
 
@@ -278,4 +293,15 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   Anheften/Lösen in der Stammdatenverwaltung. Details in [`systemuebersicht.md`](systemuebersicht.md)
   und [`persistenz-schema.md`](persistenz-schema.md). Weiterhin nicht enthalten: Papierkorb-Oberfläche,
   Backup/Import (P6), durchsuchbare/filterbare Ausgabenliste (F-20, P9), wiederkehrende Ausgaben (P7/P8).
+  **P5-Nachbesserung Runde 2 (gezielter Folgeauftrag nach dem Opus-Review, entspricht Runde 3 des
+  Opus-Reviews, siehe `docs/reviews/`):**
+  Der zuvor nur retry-sichere, aber nicht atomare Zwei-Schritt-Ablauf „freien Händler speichern, dann
+  Ausgabe speichern" (Befund B-4) ist durch `AusgabeErfassung.speichern(_:neuerHaendler:heute:)`
+  ersetzt – ein neuer Händler und die Ausgabe entstehen jetzt in genau einer Transaktion, siehe
+  [`repository-vertraege.md`](repository-vertraege.md), „Zweite konkrete Ergänzung:
+  AusgabeErfassung". Ergänzend: Persistenz-Fehlerinjektionstests
+  (`AusgabeErfassungPersistenzTests.swift`) sowie echte XCUITests für einen vollständigen
+  Bearbeiten-Ablauf (Datum, Unterkategorie, Zahlungsquelle, Notiz gemeinsam geändert und über
+  erneutes Öffnen verifiziert), bewusstes Übernehmen eines Händler-Vorschlags und die strukturelle
+  Verhinderung ungültiger Betrags-/Datumszustände (`ErfassungDetailUITests.swift`).
 - **P14:** iPad und macOS mit adaptiver Navigation.

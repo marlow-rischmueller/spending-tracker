@@ -3,7 +3,10 @@ import Foundation
 import SwiftData
 
 extension SwiftDataSpeicher: HaendlerRepository {
-    private func zeile(haendlerID id: UUID) throws -> SDHaendler? {
+    /// Nicht `private`: Wird auch von `AusgabeErfassung+SwiftDataSpeicher.swift` genutzt, um vor der
+    /// Neuanlage eines Händlers zu prüfen, dass dessen ID nicht bereits vergeben ist (`id` trägt aus
+    /// CloudKit-Gründen bewusst kein `.unique`-Attribut, siehe `SchemaV3.swift`).
+    func zeile(haendlerID id: UUID) throws -> SDHaendler? {
         var deskriptor = FetchDescriptor<SDHaendler>(predicate: #Predicate { $0.id == id })
         deskriptor.fetchLimit = 1
         return try context.fetch(deskriptor).first
@@ -34,7 +37,10 @@ extension SwiftDataSpeicher: HaendlerRepository {
         }
     }
 
-    private func neueLeereHaendlerZeile(id: UUID) -> SDHaendler {
+    /// Nicht `private`: Wird auch von `AusgabeErfassung+SwiftDataSpeicher.swift` wiederverwendet, das
+    /// einen neu eingetragenen Händler und die zugehörige Ausgabe gemeinsam in einer Transaktion
+    /// schreibt (`neuerHaendler` dort ist stets eine Neuanlage, nie eine Aktualisierung).
+    func neueLeereHaendlerZeile(id: UUID) -> SDHaendler {
         let neue = SDHaendler(
             id: id,
             erstelltAm: .distantPast,

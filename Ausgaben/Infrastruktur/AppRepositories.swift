@@ -15,6 +15,9 @@ struct AppRepositories: Sendable {
     let ausgaben: any AusgabeRepository
     /// Seit P5: Händler-Vorschläge beim Erfassen (F-05).
     let haendler: any HaendlerRepository
+    /// Seit P5-Nachbesserung: atomares Speichern einer Ausgabe mit optional neu angelegtem Händler
+    /// (F-02, F-05, F-09) – siehe `AusgabeErfassung`.
+    let ausgabeErfassung: any AusgabeErfassung
     /// Atomarer Abschluss der Ersteinrichtung (F-01) – siehe `ErsteinrichtungAbschluss`.
     let ersteinrichtungAbschluss: any ErsteinrichtungAbschluss
 }

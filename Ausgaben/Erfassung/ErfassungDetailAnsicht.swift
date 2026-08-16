@@ -306,21 +306,24 @@ struct ErfassungDetailAnsicht: View {
                 let heute = uhr.heute()
                 let ausgabendatum = try Kalendertag(ausUTCDatum: datum)
 
+                // Ein freitextlich eingetragener neuer Händler wird hier nur als Wert konstruiert,
+                // nicht separat gespeichert: `EntitaetsMetadaten.neuAngelegt(heute:)` vergibt die ID
+                // bereits clientseitig, bevor irgendetwas persistiert wird. Die Ausgabe kann diese ID
+                // deshalb sofort referenzieren; `AusgabeErfassung.speichern(...)` schreibt beide
+                // Entitäten anschließend gemeinsam in einer Transaktion (P5-Nachbesserung,
+                // Opus-Review-Befund B-4: die frühere Zwei-Schritt-Fassung – erst Händler, dann
+                // Ausgabe – konnte bei einem Fehlschlag des zweiten Schreibvorgangs einen dauerhaft
+                // unreferenzierten Händler hinterlassen).
                 var endgueltigeHaendlerID = ausgewaehlteHaendlerID
+                var neuerHaendlerWert: Haendler?
                 let getrimmterHaendlerText = haendlerText.trimmingCharacters(in: .whitespacesAndNewlines)
                 if endgueltigeHaendlerID == nil, !getrimmterHaendlerText.isEmpty {
                     let neuerHaendler = try Haendler(
                         metadaten: .neuAngelegt(heute: heute),
                         anzeigename: getrimmterHaendlerText
                     )
-                    let gespeicherterHaendler = try await repositories.haendler.speichern(neuerHaendler, heute: heute)
-                    endgueltigeHaendlerID = gespeicherterHaendler.metadaten.id
-                    // Sofort auch im UI-Zustand übernehmen: Schlägt das anschließende Speichern der
-                    // Ausgabe fehl, verhindert das bei einem Wiederholungsversuch, dass derselbe
-                    // Händler ein zweites Mal angelegt wird (Opus-Review-Befund B-4) – der zweite
-                    // Versuch findet dann bereits eine zugeordnete `ausgewaehlteHaendlerID` vor.
-                    ausgewaehlteHaendlerID = endgueltigeHaendlerID
-                    ausgewaehlterHaendlerName = gespeicherterHaendler.anzeigename
+                    neuerHaendlerWert = neuerHaendler
+                    endgueltigeHaendlerID = neuerHaendler.metadaten.id
                 }
 
                 let bestehendeMetadaten: EntitaetsMetadaten
@@ -351,7 +354,15 @@ struct ErfassungDetailAnsicht: View {
                     herkunft: herkunft,
                     geloeschtAm: geloeschtAm
                 )
-                let gespeichert = try await repositories.ausgaben.speichern(ausgabe, heute: heute)
+                let gespeichert = try await repositories.ausgabeErfassung.speichern(
+                    ausgabe,
+                    neuerHaendler: neuerHaendlerWert,
+                    heute: heute
+                )
+                if let neuerHaendlerWert {
+                    ausgewaehlteHaendlerID = neuerHaendlerWert.metadaten.id
+                    ausgewaehlterHaendlerName = neuerHaendlerWert.anzeigename
+                }
                 wirdGespeichert = false
                 await onGespeichert(gespeichert)
                 dismiss()

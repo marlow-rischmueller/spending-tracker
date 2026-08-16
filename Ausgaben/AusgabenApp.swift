@@ -73,6 +73,7 @@ struct AusgabenApp: App {
                 zahlungsquellen: speicher,
                 ausgaben: speicher,
                 haendler: speicher,
+                ausgabeErfassung: speicher,
                 ersteinrichtungAbschluss: speicher
             )
             let bestand = try await neueRepositories.kategorien.alle(einschliesslichArchivierter: true)

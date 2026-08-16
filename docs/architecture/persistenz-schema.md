@@ -61,9 +61,10 @@ deshalb nicht Teil dieses Pakets.
 ## Transaktionsstrategie
 
 `SwiftDataSpeicher` (`Sources/AusgabenPersistenz/SwiftDataSpeicher.swift`) ist ein `actor`, der
-genau einen `ModelContext` hält und alle sieben Protokolle implementiert (fünf Repository-Protokolle,
-`InstallationszustandSpeicher` sowie seit der P4-Nachbesserung `ErsteinrichtungAbschluss` – analog zum
-`SpeicherFake` aus dem Vorpaket zu P3, aber gegen einen echten `ModelContainer`).
+genau einen `ModelContext` hält und alle acht Protokolle implementiert (fünf Repository-Protokolle,
+`InstallationszustandSpeicher`, seit der P4-Nachbesserung `ErsteinrichtungAbschluss` und seit der
+P5-Nachbesserung `AusgabeErfassung` – analog zum `SpeicherFake` aus dem Vorpaket zu P3, aber gegen
+einen echten `ModelContainer`).
 
 **Verbindliche Anforderung aus `repository-vertraege.md`:** Das Schreiben einer Entität und das
 Fortschreiben von `Installationszustand.lokalerZaehler` müssen in derselben Transaktion erfolgen.
@@ -164,6 +165,34 @@ Ausführliche Begründung, warum dies eine eng zugeschnittene Ergänzung und kei
 zurückgestellten geräteübergreifenden Transaktionsschnittstelle ist, in
 [`repository-vertraege.md`](repository-vertraege.md). Weitere Fehlerinjektionstests in
 `ErsteinrichtungAbschlussPersistenzTests.swift`.
+
+**`AusgabeErfassung` (P5-Nachbesserung, Opus-Review-Befund B-4) wendet dasselbe Muster auf genau zwei
+feste Entitäten an.** `AusgabeErfassung+SwiftDataSpeicher.swift` prüft zunächst zwei Vorbedingungen
+(beide **vor** jeder Kontextmutation): `ausgabe.haendlerID == neuerHaendler?.metadaten.id` (wirft sonst
+`AusgabeErfassungFehler.haendlerIDStimmtNichtUeberein`) und – falls ein neuer Händler übergeben wurde –
+dass unter dessen ID noch keine Zeile existiert (wirft sonst `haendlerExistiertBereits`,
+Opus-Review-Befund B-16 aus der gezielten Nachprüfung: `SDHaendler.id` trägt aus CloudKit-Gründen
+bewusst kein `.unique`-Attribut, ohne diese Prüfung entstünden bei einem Aufruf mit bereits vergebener
+ID stillschweigend zwei Zeilen mit identischer ID). Danach bereitet die Methode – falls ein neuer
+Händler übergeben wurde – dessen Zeile sowie die Ausgabe-Zeile im selben `ModelContext` vor, jede mit
+eigener, über `metadatenFuerSchreiben(...)` fortlaufend vergebener Änderungskennung. Erst danach ruft
+**ein einziges** `sichernMitRollback()` `context.save()` auf. Schlägt es fehl, rollt `context.rollback()`
+beide Zeilen gemeinsam zurück – der Fehlerfall, der die Nachbesserung ausgelöst hat (ein bereits
+gespeicherter, dann unreferenziert bleibender Händler), ist damit strukturell ausgeschlossen, nicht nur
+durch eine wiederholungssichere Zuordnung im UI-Zustand gemildert. `zeile(ausgabeID:)`,
+`neueLeereAusgabeZeile(id:)`, `neueLeereHaendlerZeile(id:)` und `zeile(haendlerID:)` sind aus
+`AusgabeRepository+SwiftDataSpeicher.swift` bzw. `HaendlerRepository+SwiftDataSpeicher.swift` dafür
+bewusst nicht `private`, demselben Muster wie `KategorieRepository`s `neueLeereZeile(id:)` für
+`ErsteinrichtungAbschluss`.
+
+`AusgabeErfassungPersistenzTests.swift` prüft, analog zu `ErsteinrichtungAbschlussPersistenzTests.swift`:
+den erfolgreichen Ablauf (Händler-ID und alle Ausgabendetails korrekt persistiert), genau einen
+`save()`-Aufruf für beide Entitäten, einen injizierten Fehlschlag (weder Händler noch Ausgabe noch ein
+fortgeschriebener `lokalerZaehler` bleiben zurück – geprüft über denselben **und** einen frischen
+`SwiftDataSpeicher`), eine Wiederholung nach Fehler ohne Doppelhändler, den Vertragsfehler bei
+inkonsistenter Händler-ID, den Vertragsfehler bei bereits vergebener Händler-ID (B-16) sowie das
+gleichzeitige Aktualisieren einer bestehenden Ausgabe mit Verknüpfung eines neuen Händlers (B-17, der
+F-09-Fall „bestehende Ausgabe nachträglich mit einem Händler versehen").
 
 ## Schemaversionen und Migration
 

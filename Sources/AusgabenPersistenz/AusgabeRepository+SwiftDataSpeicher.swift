@@ -3,7 +3,9 @@ import Foundation
 import SwiftData
 
 extension SwiftDataSpeicher: AusgabeRepository {
-    private func zeile(ausgabeID id: UUID) throws -> SDAusgabe? {
+    /// Nicht `private`: Wird auch von `AusgabeErfassung+SwiftDataSpeicher.swift` wiederverwendet, das
+    /// eine Ausgabe und optional einen neuen Händler gemeinsam in einer Transaktion schreibt.
+    func zeile(ausgabeID id: UUID) throws -> SDAusgabe? {
         var deskriptor = FetchDescriptor<SDAusgabe>(predicate: #Predicate { $0.id == id })
         deskriptor.fetchLimit = 1
         return try context.fetch(deskriptor).first
@@ -34,7 +36,8 @@ extension SwiftDataSpeicher: AusgabeRepository {
         }
     }
 
-    private func neueLeereAusgabeZeile(id: UUID) -> SDAusgabe {
+    /// Nicht `private`: Wird auch von `AusgabeErfassung+SwiftDataSpeicher.swift` wiederverwendet.
+    func neueLeereAusgabeZeile(id: UUID) -> SDAusgabe {
         let neue = SDAusgabe(
             id: id,
             erstelltAm: .distantPast,

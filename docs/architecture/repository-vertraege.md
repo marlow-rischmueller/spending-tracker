@@ -199,6 +199,37 @@ vor dem abschließenden `sichernMitRollback()`), kann kein zweiter Aufruf dessel
 zwischen Prüfung und Schreiben dazwischentreten – belegt durch
 `testGleichzeitigeAufrufeVerhindernDoppeltenBestand` in `ErsteinrichtungAbschlussPersistenzTests.swift`.
 
+**Zweite konkrete Ergänzung: `AusgabeErfassung` (P5-Nachbesserung, Opus-Review-Befund B-4).** Dieselbe
+Fehlerklasse trat mit P5 erneut auf, diesmal bei der Ausgabenerfassung statt bei der Ersteinrichtung:
+`ErfassungDetailAnsicht` speicherte einen freitextlich eingetragenen neuen Händler über
+`HaendlerRepository.speichern(...)` und danach die Ausgabe über `AusgabeRepository.speichern(...)` –
+zwei für sich atomare, aber nicht gemeinsam atomare Schreibvorgänge. Schlug der zweite fehl, blieb der
+bereits gespeicherte Händler dauerhaft unreferenziert zurück. Eine erste Nachbesserung machte den
+Ablauf lediglich *wiederholungssicher* (die einmal vergebene Händler-ID wurde sofort im UI-Zustand
+übernommen, sodass ein erneuter Versuch keinen zweiten Händler anlegte) – der Teilzustand selbst blieb
+bei einem endgültigen Abbruch nach dem Fehlschlag jedoch bestehen.
+
+`AusgabeErfassung` (`Sources/AusgabenDomain/Erfassung/`) schließt die Lücke strukturell, nach demselben
+Muster wie `ErsteinrichtungAbschluss`: `speichern(_:neuerHaendler:heute:) -> Ausgabe` schreibt eine
+Ausgabe und optional einen dabei neu angelegten Händler gemeinsam in einer Transaktion. Möglich, weil
+`EntitaetsMetadaten.neuAngelegt(heute:)` die ID einer Entität bereits clientseitig vergibt, bevor
+irgendetwas persistiert wird – der Aufrufer kann `Ausgabe.haendlerID` deshalb schon auf die ID des noch
+nicht gespeicherten `Haendler`-Werts setzen, ohne einen Zwischenschritt zu benötigen. Zwei
+Vertragsfehler verhindern einen inkonsistenten Aufruf: `haendlerIDStimmtNichtUeberein`, wenn beide IDs
+auseinanderlaufen, und `haendlerExistiertBereits` (Opus-Review-Befund B-16, gezielte Nachprüfung), wenn
+`neuerHaendler` entgegen seinem Vertrag keine Neuanlage ist, sondern die ID eines bereits gespeicherten
+Händlers trägt – `SDHaendler.id` trägt aus CloudKit-Gründen bewusst kein `.unique`-Attribut
+(`SchemaV3.swift`), ohne diese Prüfung entstünden sonst stillschweigend zwei Zeilen mit identischer ID.
+`SwiftDataSpeicher` bereitet Händler- und Ausgabe-Zeile im selben `ModelContext` vor, bevor genau ein
+`sichernMitRollback()` sie gemeinsam speichert oder zurückrollt – wie bei `ErsteinrichtungAbschluss`,
+hier über zwei statt einer variablen Anzahl Entitäten. K12 bleibt unberührt: Die Operation selbst
+entscheidet nicht, ob ein neuer Händler entsteht, das legt weiterhin ausschließlich der Aufrufer über
+`neuerHaendler` fest (`nil`, sobald die Person einen bestehenden Vorschlag ausgewählt hat).
+
+Auch hier bleibt das oben zurückgestellte generische `inTransaktion { … }` zurückgestellt: `AusgabeErfassung`
+ist wie `ErsteinrichtungAbschluss` eine eng zugeschnittene Ergänzung für genau zwei feste Entitätstypen,
+keine Vorwegnahme einer variablen Mehr-Entitäten-Transaktionsschnittstelle für P6/P7.
+
 ## Nicht Teil dieses Pakets
 
 - Grabstein-Typ und Merge-/Konfliktvergleich nach ADR-009 §4.5–4.8 (P6/P13). `AusgabeRepository`
