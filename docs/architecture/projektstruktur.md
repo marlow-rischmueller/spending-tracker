@@ -261,15 +261,19 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   `.fileExporter`) sind die notwendige Grundlage dafür (dieselbe `SicherungsDatei`), aber die
   einmalige Ordnerauswahl in der Dateien-App, ein sicherheitsbezogenes Lesezeichen und die
   nicht-blockierende 14-Tage-Erinnerung selbst sind nicht Teil dieses Pakets.
-- **Genuiner UUID-Gleichstand-Konflikt beim Zusammenführen-Import nicht per XCUITest reproduzierbar**
-  (P6): `ImportOrchestrierungTests`/`ImportSchreiberPersistenzTests` (Domain-/Persistenzebene) decken
-  alle Konfliktfälle der ADR-009-§4.5/§4.8-Tabellen vollständig ab. Ein reiner Black-Box-UI-Test kann
-  dagegen keinen echten Konflikt erzeugen, weil sowohl die lokal zur Laufzeit vergebenen UUIDs als
-  auch `geraeteID`/`revision` außerhalb der Kontrolle eines UI-Tests liegen; `SicherungImportUITests`
-  deckt deshalb nur die konfliktfreien Pflichtfälle (Wirkungsübersicht sichtbar, Abbruch ohne
-  Sicherungsstand, referentiell abgelehnte Datei) über eine Testdatei-Injektion
-  (`UI_TESTS_IMPORT_DATEI_PFAD`, analog `UI_TESTS_IN_MEMORY_SPEICHER`) ab, nicht die
-  UI-Sperrung von „Import durchführen" bei einem echten, unentschiedenen Konflikt.
+~~Genuiner UUID-Gleichstand-Konflikt beim Zusammenführen-Import nicht per XCUITest reproduzierbar~~
+  **korrigiert (P6-Fix-Commit, Opus-Review-Befund B-2):** Eine frühere Fassung dieses Punkts behauptete,
+  ein echter Merge-Konflikt sei über einen reinen Black-Box-UI-Test nicht erzeugbar, weil lokale UUIDs
+  und `geraeteID`/`revision` zur Laufzeit vergeben würden. Das war sachlich falsch und wurde durch die
+  unabhängige Opus-Prüfung widerlegt: `zusammenfuehrenSchreiben` schreibt die Änderungskennung einer
+  „neu"/„aktualisiert" klassifizierten Fassung **unverändert** aus der importierten Datei (ADR-009
+  §4.4/§4.5). Ein erster Import einer Testdatei mit fest hartkodierter `id`/`revision`/`geraeteID`
+  hinterlässt lokal exakt diese Kennung; ein zweiter Import derselben `id`/`revision` mit abweichender
+  `geraeteID` trifft danach garantiert auf `Vorrang.konflikt` – vollständig deterministisch, ohne
+  Kenntnis einer zur Laufzeit zufällig vergebenen lokalen ID. `SicherungImportUITests.
+  testFortfahrenIstBeiUnentschiedenemKonfliktGesperrt` nutzt genau diese zwei-Schritt-Konstruktion und
+  belegt sowohl die gesperrte „Fortfahren"-Schaltfläche bei offenem Konflikt als auch, dass ein Abbruch
+  währenddessen keinen neuen Sicherungsstand hinterlässt.
 - **Betrags-Validierungsmeldungen liegen nicht in `Localizable.xcstrings`** (P5-Nachbesserung Runde 3,
   Runde 4 des Opus-Reviews, Restrisiko aus der Review-Antwort): `GeldbetragFehler.localizedDescription`
   liefert fest kodierte deutsche Literale direkt aus `Geldbetrag.swift`. Für den einsprachigen MVP

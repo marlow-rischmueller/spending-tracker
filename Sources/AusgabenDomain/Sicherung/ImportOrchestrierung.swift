@@ -74,10 +74,11 @@ public struct ImportOrchestrierung: Sendable {
     private let bestand: LokalerBestand
     private let datei: SicherungsDatei
 
-    /// Prüft `formatVersion` (Invariante 10). Diese Prüfung ist unabhängig von der (bereits beim
-    /// JSON-Decode von `SicherungsDatei` erfolgten) Ablehnung: Sie gilt als eigenständige,
-    /// domänenseitige Zusicherung dieses Typs, unabhängig davon, wie die übergebene `SicherungsDatei`
-    /// entstanden ist.
+    /// Prüft `formatVersion` (Invariante 10) und die ID-Eindeutigkeit der Datei (`EindeutigkeitsValidierung`,
+    /// Opus-Review-Befund B-1) – beides vor jeder anderen Verarbeitung. Diese Prüfungen sind unabhängig
+    /// von der (bereits beim JSON-Decode von `SicherungsDatei` erfolgten) Ablehnung: Sie gelten als
+    /// eigenständige, domänenseitige Zusicherungen dieses Typs, unabhängig davon, wie die übergebene
+    /// `SicherungsDatei` entstanden ist.
     public init(bestand: LokalerBestand, datei: SicherungsDatei) throws(ImportFehler) {
         guard datei.formatVersion <= SicherungsDatei.aktuelleFormatVersion else {
             throw ImportFehler.formatVersionUnbekannt(
@@ -85,6 +86,14 @@ public struct ImportOrchestrierung: Sendable {
                 unterstuetzt: SicherungsDatei.aktuelleFormatVersion
             )
         }
+        try EindeutigkeitsValidierung.pruefen(
+            kategorien: datei.kategorien,
+            unterkategorien: datei.unterkategorien,
+            haendler: datei.haendler,
+            zahlungsquellen: datei.zahlungsquellen,
+            ausgaben: datei.ausgaben,
+            ausgabenGrabsteine: datei.ausgabenGrabsteine
+        )
         self.bestand = bestand
         self.datei = datei
     }
@@ -261,7 +270,12 @@ public struct ImportOrchestrierung: Sendable {
             ausgaben: finaleAusgaben
         )
 
-        let lokaleAusgabeFassungenNachID = Dictionary(uniqueKeysWithValues: lokaleAusgaben.map { ($0.id, $0) })
+        // `uniquingKeysWith:` statt `uniqueKeysWithValues:` (Opus-Review-Befund B-1) – siehe
+        // `Zusammenfuehrung.zusammenfuehren(...)` für dieselbe Begründung.
+        let lokaleAusgabeFassungenNachID = Dictionary(
+            lokaleAusgaben.map { ($0.id, $0) },
+            uniquingKeysWith: { erste, _ in erste }
+        )
         var ausgabenUpserts: [Ausgabe] = []
         var ausgabenLoeschen: [UUID] = []
         var grabsteinUpserts: [Grabstein] = []
@@ -282,12 +296,25 @@ public struct ImportOrchestrierung: Sendable {
             }
         }
 
+        // „Beide behalten"-Duplikate tragen laut Konstruktion stets eine brandneue UUID (nie zuvor
+        // lokal vorhanden) – kein Lösch-Abgleich gegen `lokaleAusgabeFassungenNachID` nötig. Sie sind
+        // ausschließlich `.ausgabe(...)` (siehe `AusgabeFassung.grabstein`-Fall oben).
+        let ausgabenDuplikate: [Ausgabe] = ausgabenAufgeloest.duplikate.compactMap {
+            if case .ausgabe(let ausgabe) = $0 { return ausgabe }
+            return nil
+        }
+
         return ZusammenfuehrungsSchreibplan(
             kategorien: kategorienAufgeloest.zuSchreiben,
             unterkategorien: unterkategorienAufgeloest.zuSchreiben,
             haendler: haendlerAufgeloest.zuSchreiben,
             zahlungsquellen: zahlungsquellenAufgeloest.zuSchreiben,
             ausgaben: ausgabenUpserts,
+            kategorienDuplikate: kategorienAufgeloest.duplikate,
+            unterkategorienDuplikate: unterkategorienAufgeloest.duplikate,
+            haendlerDuplikate: haendlerAufgeloest.duplikate,
+            zahlungsquellenDuplikate: zahlungsquellenAufgeloest.duplikate,
+            ausgabenDuplikate: ausgabenDuplikate,
             ausgabenLoeschen: ausgabenLoeschen,
             grabsteine: grabsteinUpserts,
             grabsteineLoeschen: grabsteineLoeschen,
@@ -296,11 +323,14 @@ public struct ImportOrchestrierung: Sendable {
     }
 
     /// Ergebnis der Auflösung eines Merge-Vergleichs für einen Typ: `alle` ist der vollständige
-    /// finale Bestand (für `ReferentielleValidierung`), `zuSchreiben` ausschließlich die tatsächlich
-    /// zu schreibenden Fassungen (für den Schreibplan).
+    /// finale Bestand (für `ReferentielleValidierung`), `zuSchreiben` die zu schreibenden Fassungen
+    /// mit **unveränderter** (fremder) Änderungskennung, `duplikate` die aus „beide behalten"
+    /// entstandenen, neu lokal entstehenden Fassungen (Opus-Review-Befund B-4 – siehe
+    /// `ZusammenfuehrungsSchreibplan`-Dokumentation, warum diese getrennt geführt werden müssen).
     private struct AufgeloesteZusammenfuehrung<F: Aenderungsfassung> {
         let alle: [F]
         let zuSchreiben: [F]
+        let duplikate: [F]
     }
 
     /// Generischer Auflösungsschritt, gemeinsam für alle fünf Vergleichsläufe (vier Stammdatentypen +
@@ -317,8 +347,11 @@ public struct ImportOrchestrierung: Sendable {
         entscheidungen: [UUID: KonfliktEntscheidung],
         duplikat: (F) throws -> F?
     ) throws -> AufgeloesteZusammenfuehrung<F> {
-        var nachID = Dictionary(uniqueKeysWithValues: lokal.map { ($0.id, $0) })
+        // `uniquingKeysWith:` statt `uniqueKeysWithValues:` (Opus-Review-Befund B-1) – siehe
+        // `Zusammenfuehrung.zusammenfuehren(...)` für dieselbe Begründung.
+        var nachID = Dictionary(lokal.map { ($0.id, $0) }, uniquingKeysWith: { erste, _ in erste })
         var zuSchreiben: [F] = ergebnis.aktualisiert + ergebnis.neu
+        var duplikate: [F] = []
         for fassung in ergebnis.aktualisiert { nachID[fassung.id] = fassung }
         for fassung in ergebnis.neu { nachID[fassung.id] = fassung }
 
@@ -335,10 +368,10 @@ public struct ImportOrchestrierung: Sendable {
             case .beideBehalten:
                 if let neueFassung = try duplikat(konflikt.eingehend) {
                     nachID[neueFassung.id] = neueFassung
-                    zuSchreiben.append(neueFassung)
+                    duplikate.append(neueFassung)
                 }
             }
         }
-        return AufgeloesteZusammenfuehrung(alle: Array(nachID.values), zuSchreiben: zuSchreiben)
+        return AufgeloesteZusammenfuehrung(alle: Array(nachID.values), zuSchreiben: zuSchreiben, duplikate: duplikate)
     }
 }

@@ -279,6 +279,160 @@ struct ImportSchreiberPersistenzTests {
         #expect(try await frischesRepo.finden(id: neueKategorie.metadaten.id) == nil)
     }
 
+    // MARK: - „Beide behalten"-Duplikate erhalten eine echte, lokal vergebene Änderungskennung (B-4)
+
+    @Test(
+        "Ein Duplikat aus kategorienDuplikate erhält beim Schreiben eine echte, lokal vergebene Änderungskennung, nicht die Platzhalter-Kennung von ImportKonfliktAnwendung"
+    )
+    func testDuplikatErhaeltEchteLokalVergebeneAenderungskennung() async throws {
+        let speicher = try neuerSpeicher()
+        let tag = try heute()
+        let kategorieRepository: any KategorieRepository = speicher
+        let eigeneGeraeteID = try await speicher.lesen().geraeteID
+
+        // Ein bereits vorhandener lokaler Datensatz, damit der Installationszustand-Zähler vor dem
+        // Duplikat bereits > 0 steht (realistischerer Ausgangszustand als ein komplett leerer Speicher).
+        _ = try await kategorieRepository.speichern(
+            Kategorie(metadaten: .neuAngelegt(heute: tag), name: "Bestehend", sortierung: 0), heute: tag
+        )
+        let zustandVorDuplikat = try await speicher.lesen()
+
+        // `ImportKonfliktAnwendung.beideBehalten(...)` liefert bewusst nur eine Platzhalter-Kennung
+        // (revision: 0, zufällige geraeteID) – exakt der Zustand, den `ImportOrchestrierung` in
+        // `plan.kategorienDuplikate` einliefert.
+        let eingehend = try testKategorie(name: "Import", revision: 9, geraeteID: UUID(), tag: tag)
+        let duplikat = try ImportKonfliktAnwendung.beideBehalten(kategorie: eingehend, heute: tag)
+        #expect(duplikat.metadaten.aenderungskennung.revision == 0)
+        #expect(duplikat.metadaten.aenderungskennung.geraeteID != eigeneGeraeteID)
+
+        let plan = ZusammenfuehrungsSchreibplan(
+            kategorien: [], unterkategorien: [], haendler: [], zahlungsquellen: [], ausgaben: [],
+            kategorienDuplikate: [duplikat],
+            ausgabenLoeschen: [], grabsteine: [], grabsteineLoeschen: [], hoechsteGesehenRevision: 0
+        )
+        let importSchreiber: any ImportSchreiber = speicher
+        try await importSchreiber.zusammenfuehrenSchreiben(plan, heute: tag)
+
+        let persistiert = try #require(await kategorieRepository.finden(id: duplikat.metadaten.id))
+        #expect(
+            persistiert.metadaten.aenderungskennung.geraeteID == eigeneGeraeteID,
+            "Das Duplikat muss die geraeteID dieser Installation tragen, nicht die Platzhalter-geraeteID."
+        )
+        #expect(
+            persistiert.metadaten.aenderungskennung.revision > zustandVorDuplikat.lokalerZaehler,
+            "Das Duplikat muss eine echte, lokal vergebene Revision oberhalb des bisherigen Zählers erhalten."
+        )
+
+        let zustandNachher = try await speicher.lesen()
+        #expect(zustandNachher.lokalerZaehler == persistiert.metadaten.aenderungskennung.revision)
+    }
+
+    // MARK: - Zweimaliger Import derselben Datei konvergiert (Opus-Review-Befund B-5)
+
+    private func aktuellerBestand(
+        _ speicher: SwiftDataSpeicher,
+        kategorieRepository: any KategorieRepository,
+        unterkategorieRepository: any UnterkategorieRepository,
+        haendlerRepository: any HaendlerRepository,
+        zahlungsquelleRepository: any ZahlungsquelleRepository,
+        ausgabeRepository: any AusgabeRepository,
+        grabsteinRepository: any GrabsteinRepository
+    ) async throws -> LokalerBestand {
+        async let kategorien = kategorieRepository.alle(einschliesslichArchivierter: true)
+        async let haendler = haendlerRepository.alle(einschliesslichArchivierter: true)
+        async let zahlungsquellen = zahlungsquelleRepository.alle(einschliesslichArchivierter: true)
+        async let aktive = ausgabeRepository.suchen(AusgabenFilter(nurPapierkorb: false))
+        async let papierkorb = ausgabeRepository.suchen(AusgabenFilter(nurPapierkorb: true))
+        async let grabsteine = grabsteinRepository.alle()
+
+        let geladeneKategorien = try await kategorien
+        var unterkategorien: [Unterkategorie] = []
+        for kategorie in geladeneKategorien {
+            unterkategorien +=
+                try await unterkategorieRepository.fuerKategorie(
+                    kategorie.metadaten.id, einschliesslichArchivierter: true
+                )
+        }
+
+        return try await LokalerBestand(
+            kategorien: geladeneKategorien, unterkategorien: unterkategorien, haendler: haendler,
+            zahlungsquellen: zahlungsquellen, ausgaben: aktive + papierkorb, grabsteine: grabsteine
+        )
+    }
+
+    @Test(
+        "Ein zweiter Import derselben Datei ergibt für alle Datensätze unveraendert, keine Duplikate, lokalerZaehler unverändert"
+    )
+    func testZweimaligerImportDerselbenDateiKonvergiert() async throws {
+        let speicher = try neuerSpeicher()
+        let tag = try heute()
+        let kategorieRepository: any KategorieRepository = speicher
+        let unterkategorieRepository: any UnterkategorieRepository = speicher
+        let haendlerRepository: any HaendlerRepository = speicher
+        let zahlungsquelleRepository: any ZahlungsquelleRepository = speicher
+        let ausgabeRepository: any AusgabeRepository = speicher
+        let grabsteinRepository: any GrabsteinRepository = speicher
+        let importSchreiber: any ImportSchreiber = speicher
+
+        let datei = try vollstaendigeDatei(tag: tag)
+        let leererBestand = LokalerBestand(
+            kategorien: [], unterkategorien: [], haendler: [], zahlungsquellen: [], ausgaben: [], grabsteine: []
+        )
+
+        // Erster Import: leerer lokaler Bestand -> alles „neu".
+        let orchestrierung1 = try ImportOrchestrierung(bestand: leererBestand, datei: datei)
+        let plan1 = try orchestrierung1.schreibplanFuerZusammenfuehren(
+            entscheidungen: KonfliktEntscheidungen(), heute: tag)
+        try await importSchreiber.zusammenfuehrenSchreiben(plan1, heute: tag)
+
+        let zustandNachErstemImport = try await speicher.lesen()
+        let bestandNachErstemImport = try await aktuellerBestand(
+            speicher, kategorieRepository: kategorieRepository, unterkategorieRepository: unterkategorieRepository,
+            haendlerRepository: haendlerRepository, zahlungsquelleRepository: zahlungsquelleRepository,
+            ausgabeRepository: ausgabeRepository, grabsteinRepository: grabsteinRepository
+        )
+
+        // Zweiter Import derselben Datei: der lokale Bestand entspricht jetzt exakt der Datei – jeder
+        // Vergleich muss „unveraendert" ergeben, kein einziger Schreibvorgang.
+        let orchestrierung2 = try ImportOrchestrierung(bestand: bestandNachErstemImport, datei: datei)
+        let plan2 = try orchestrierung2.schreibplanFuerZusammenfuehren(
+            entscheidungen: KonfliktEntscheidungen(), heute: tag)
+
+        #expect(plan2.kategorien.isEmpty)
+        #expect(plan2.unterkategorien.isEmpty)
+        #expect(plan2.haendler.isEmpty)
+        #expect(plan2.zahlungsquellen.isEmpty)
+        #expect(plan2.ausgaben.isEmpty)
+        #expect(plan2.kategorienDuplikate.isEmpty)
+        #expect(plan2.unterkategorienDuplikate.isEmpty)
+        #expect(plan2.haendlerDuplikate.isEmpty)
+        #expect(plan2.zahlungsquellenDuplikate.isEmpty)
+        #expect(plan2.ausgabenDuplikate.isEmpty)
+        #expect(plan2.grabsteine.isEmpty)
+        #expect(plan2.ausgabenLoeschen.isEmpty)
+        #expect(plan2.grabsteineLoeschen.isEmpty)
+
+        try await importSchreiber.zusammenfuehrenSchreiben(plan2, heute: tag)
+
+        let zustandNachZweitemImport = try await speicher.lesen()
+        #expect(
+            zustandNachZweitemImport.lokalerZaehler == zustandNachErstemImport.lokalerZaehler,
+            "Ein zweiter, identischer Import darf lokalerZaehler nicht weiter anheben."
+        )
+
+        let bestandNachZweitemImport = try await aktuellerBestand(
+            speicher, kategorieRepository: kategorieRepository, unterkategorieRepository: unterkategorieRepository,
+            haendlerRepository: haendlerRepository, zahlungsquelleRepository: zahlungsquelleRepository,
+            ausgabeRepository: ausgabeRepository, grabsteinRepository: grabsteinRepository
+        )
+        #expect(bestandNachZweitemImport.kategorien == bestandNachErstemImport.kategorien)
+        #expect(bestandNachZweitemImport.unterkategorien == bestandNachErstemImport.unterkategorien)
+        #expect(bestandNachZweitemImport.haendler == bestandNachErstemImport.haendler)
+        #expect(bestandNachZweitemImport.zahlungsquellen == bestandNachErstemImport.zahlungsquellen)
+        #expect(bestandNachZweitemImport.ausgaben == bestandNachErstemImport.ausgaben)
+        #expect(bestandNachZweitemImport.grabsteine == bestandNachErstemImport.grabsteine)
+    }
+
     // MARK: - Referentiell abgelehnter Schreibplan erreicht ImportSchreiber nie
 
     @Test("Ein von ImportOrchestrierung referentiell abgelehnter Schreibplan löst keinen Schreibvorgang aus")

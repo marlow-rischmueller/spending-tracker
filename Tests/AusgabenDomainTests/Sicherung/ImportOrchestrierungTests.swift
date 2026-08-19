@@ -179,8 +179,12 @@ struct ImportOrchestrierungTests {
         let entscheidungen = KonfliktEntscheidungen(kategorien: [id: .beideBehalten])
         let plan = try orchestrierung.schreibplanFuerZusammenfuehren(entscheidungen: entscheidungen, heute: tag)
 
-        #expect(plan.kategorien.count == 1)
-        let duplikat = try #require(plan.kategorien.first)
+        // Das Duplikat landet in `kategorienDuplikate`, nicht in `kategorien` – es ist eine neu
+        // entstehende lokale Entität ohne gültige Änderungskennung, keine fremde Fassung
+        // (Opus-Review-Befund B-4, gezielte Nachprüfung des P6-Reviews).
+        #expect(plan.kategorien.isEmpty)
+        #expect(plan.kategorienDuplikate.count == 1)
+        let duplikat = try #require(plan.kategorienDuplikate.first)
         #expect(duplikat.metadaten.id != id)
         #expect(duplikat.name == "Eingehend (Import-Duplikat)")
     }

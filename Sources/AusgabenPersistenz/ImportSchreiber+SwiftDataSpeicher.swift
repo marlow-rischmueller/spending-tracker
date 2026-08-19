@@ -68,9 +68,13 @@ extension SwiftDataSpeicher: ImportSchreiber {
     }
 
     /// Wendet den bereits vollständig aufgelösten `ZusammenfuehrungsSchreibplan` an – Upserts
-    /// (find-or-create je Zeile, Fachfelder + Metadaten unverändert aus der Fassung), `ausgabenLoeschen`/
-    /// `grabsteineLoeschen` als `context.delete(...)`, Grabstein-Upserts. Hebt `lokalerZaehler` auf
-    /// `max(aktuell, plan.hoechsteGesehenRevision)` an. Genau ein `sichernMitRollback()`.
+    /// (find-or-create je Zeile, Fachfelder + Metadaten unverändert aus der Fassung), „beide
+    /// behalten"-Duplikate mit einer hier neu, lokal vergebenen Änderungskennung (Opus-Review-Befund
+    /// B-4 – siehe `ZusammenfuehrungsSchreibplan`-Dokumentation), `ausgabenLoeschen`/`grabsteineLoeschen`
+    /// als `context.delete(...)`, Grabstein-Upserts. Hebt `lokalerZaehler` auf `max(aktuell,
+    /// plan.hoechsteGesehenRevision)` an – die Duplikate heben ihn bereits selbst über
+    /// `metadatenFuerSchreiben(...)` an, dieser abschließende `max(...)` bleibt zusätzlich für die
+    /// Revisionen aus der Datei nötig. Genau ein `sichernMitRollback()`.
     public func zusammenfuehrenSchreiben(_ plan: ZusammenfuehrungsSchreibplan, heute: Kalendertag) async throws {
         do {
             for kategorie in plan.kategorien {
@@ -108,6 +112,49 @@ extension SwiftDataSpeicher: ImportSchreiber {
                 let zeile = try zeile(grabsteinID: grabstein.id) ?? neueLeereGrabsteinZeile(id: grabstein.id)
                 schreibeFachfelder(zeile, grabstein)
             }
+
+            // „Beide behalten"-Duplikate (Opus-Review-Befund B-4, gezielte Nachprüfung des
+            // P6-Reviews): anders als die Upserts oben sind das **neu entstehende lokale Entitäten**,
+            // keine fremden Fassungen (siehe `ZusammenfuehrungsSchreibplan`-Dokumentation) – sie
+            // erhalten deshalb hier, wie jede andere lokale Neuanlage, eine echte, lokal vergebene
+            // Änderungskennung über `metadatenFuerSchreiben(...)` (`bestehend: nil`, da ihre UUID laut
+            // Konstruktion nie zuvor lokal vorhanden war), statt die vom Domain-Layer nur als
+            // Platzhalter gesetzte Kennung unverändert zu übernehmen.
+            for kategorie in plan.kategorienDuplikate {
+                let neueMetadaten = try metadatenFuerSchreiben(id: kategorie.metadaten.id, bestehend: nil, heute: heute)
+                let zeile = neueLeereZeile(id: kategorie.metadaten.id)
+                schreibeFachfelder(zeile, kategorie)
+                schreibeMetadaten(zeile, neueMetadaten)
+            }
+            for unterkategorie in plan.unterkategorienDuplikate {
+                let neueMetadaten = try metadatenFuerSchreiben(
+                    id: unterkategorie.metadaten.id, bestehend: nil, heute: heute
+                )
+                let zeile = neueLeereUnterkategorieZeile(id: unterkategorie.metadaten.id)
+                schreibeFachfelder(zeile, unterkategorie)
+                schreibeMetadaten(zeile, neueMetadaten)
+            }
+            for haendler in plan.haendlerDuplikate {
+                let neueMetadaten = try metadatenFuerSchreiben(id: haendler.metadaten.id, bestehend: nil, heute: heute)
+                let zeile = neueLeereHaendlerZeile(id: haendler.metadaten.id)
+                schreibeFachfelder(zeile, haendler)
+                schreibeMetadaten(zeile, neueMetadaten)
+            }
+            for zahlungsquelle in plan.zahlungsquellenDuplikate {
+                let neueMetadaten = try metadatenFuerSchreiben(
+                    id: zahlungsquelle.metadaten.id, bestehend: nil, heute: heute
+                )
+                let zeile = neueLeereZahlungsquelleZeile(id: zahlungsquelle.metadaten.id)
+                schreibeFachfelder(zeile, zahlungsquelle)
+                schreibeMetadaten(zeile, neueMetadaten)
+            }
+            for ausgabe in plan.ausgabenDuplikate {
+                let neueMetadaten = try metadatenFuerSchreiben(id: ausgabe.metadaten.id, bestehend: nil, heute: heute)
+                let zeile = neueLeereAusgabeZeile(id: ausgabe.metadaten.id)
+                schreibeFachfelder(zeile, ausgabe)
+                schreibeMetadaten(zeile, neueMetadaten)
+            }
+
             for ausgabeID in plan.ausgabenLoeschen {
                 if let zeile = try zeile(ausgabeID: ausgabeID) {
                     context.delete(zeile)

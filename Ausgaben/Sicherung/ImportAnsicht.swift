@@ -193,8 +193,19 @@ struct ImportAnsicht: View {
                     Text("import.vollstaendig_wiederherstellen.warnung")
                         .foregroundStyle(.red)
                     if case .vollstaendigWiederherstellen(let details) = uebersicht {
-                        LabeledContent("import.uebersicht.ausgaben_in_datei", value: "\(details.anzahlInDateiJeTyp.ausgaben)")
+                        // Opus-Review-Befund B-3: Vor dem einzigen irreversiblen, den gesamten
+                        // Bestand ersetzenden Vorgang des Pakets müssen „aktuell" (was verloren
+                        // geht) und „in Datei" je Typ sichtbar sein, nicht nur die Ausgaben-Zeile.
+                        vollstaendigWiederherstellenZeile("import.typ.kategorien", details, \.kategorien)
+                        vollstaendigWiederherstellenZeile("import.typ.unterkategorien", details, \.unterkategorien)
+                        vollstaendigWiederherstellenZeile("import.typ.haendler", details, \.haendler)
+                        vollstaendigWiederherstellenZeile("import.typ.zahlungsquellen", details, \.zahlungsquellen)
+                        vollstaendigWiederherstellenZeile("import.typ.ausgaben", details, \.ausgaben)
+                        vollstaendigWiederherstellenZeile(
+                            "import.typ.ausgaben_grabsteine", details, \.ausgabenGrabsteine
+                        )
                         LabeledContent("import.uebersicht.erstellt_am", value: details.erstelltAmDerDatei.formatiertFuerAnzeige())
+                        LabeledContent("import.uebersicht.formatversion", value: "\(details.formatVersionDerDatei)")
                     }
                 }
                 .accessibilityIdentifier("import.wirkungsuebersicht")
@@ -226,6 +237,20 @@ struct ImportAnsicht: View {
     private func typZeile<F: Aenderungsfassung>(_ titel: LocalizedStringKey, _ uebersicht: TypUebersicht<F>) -> some View {
         LabeledContent {
             Text("\(uebersicht.neu) / \(uebersicht.aktualisiert) / \(uebersicht.unveraendert) / \(uebersicht.konflikte.count)")
+        } label: {
+            Text(titel)
+        }
+    }
+
+    private func vollstaendigWiederherstellenZeile(
+        _ titel: LocalizedStringKey,
+        _ details: VollstaendigWiederherstellenUebersicht,
+        _ pfad: KeyPath<AnzahlJeTyp, Int>
+    ) -> some View {
+        LabeledContent {
+            Text(
+                "\(details.anzahlAktuellJeTyp[keyPath: pfad]) → \(details.anzahlInDateiJeTyp[keyPath: pfad])"
+            )
         } label: {
             Text(titel)
         }
@@ -297,6 +322,7 @@ struct ImportAnsicht: View {
                                     KonfliktEntscheidung?.some(.eingehendeUebernehmen))
                                 Text("import.konflikt.beide_behalten").tag(KonfliktEntscheidung?.some(.beideBehalten))
                             }
+                            .pickerStyle(.menu)
                             .accessibilityIdentifier("import.konflikt.entscheidung")
                         }
                     }
@@ -304,9 +330,11 @@ struct ImportAnsicht: View {
                         Button("import.konflikt.alle_lokale_behalten") {
                             fuerAlle(konflikte, entscheidungen: entscheidungen, wert: .lokaleBehalten)
                         }
+                        .accessibilityIdentifier("import.konflikt.alle_lokale_behalten.schaltflaeche")
                         Button("import.konflikt.alle_eingehende_uebernehmen") {
                             fuerAlle(konflikte, entscheidungen: entscheidungen, wert: .eingehendeUebernehmen)
                         }
+                        .accessibilityIdentifier("import.konflikt.alle_eingehende_uebernehmen.schaltflaeche")
                     }
                 } header: {
                     Text(titel)
@@ -395,8 +423,16 @@ struct ImportAnsicht: View {
             Text("import.ergebnis.erfolg")
             Button("allgemein.ok") { dismiss() }
                 .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("import.ergebnis.ok.schaltflaeche")
         }
         .padding()
+        // `.accessibilityElement(children: .contain)` verhindert, dass SwiftUI diesen Container wegen
+        // des einzigen enthaltenen `Button` automatisch zu einem einzelnen Accessibility-Element mit
+        // dessen Rolle/Label verschmilzt (bereits dokumentierter Fallstrick, siehe
+        // `docs/architecture/projektstruktur.md`, „Bekannte Einschränkungen"; hier per UI-Test
+        // gefunden, Opus-Review-Befund B-2, gezielte Nachprüfung des P6-Reviews) – sonst wäre
+        // „import.ergebnis.ok.schaltflaeche" für XCUITest nicht mehr einzeln auffindbar.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("import.ergebnis")
     }
 }

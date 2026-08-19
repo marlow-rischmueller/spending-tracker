@@ -49,6 +49,12 @@ public enum ImportFehler: Error, Equatable, Sendable {
     /// (`SicherungsDatei.aktuelleFormatVersion`). Vollständige Ablehnung vor jeder anderen
     /// Verarbeitung (Invariante 10).
     case formatVersionUnbekannt(gefunden: Int, unterstuetzt: Int)
+    /// Mindestens eine der sechs Listen der Datei enthält dieselbe ID mehrfach (`ausgaben` und
+    /// `ausgabenGrabsteine` gemeinsam geprüft, da sie sich denselben ID-Raum teilen). Vollständige
+    /// Ablehnung vor jeder anderen Verarbeitung (`EindeutigkeitsValidierung`, Opus-Review-Befund B-1) –
+    /// ohne diese Prüfung würde eine doppelte ID die Import-Verarbeitung zum Absturz bringen statt sie
+    /// mit einer deutschen Meldung abzulehnen.
+    case doppelteIDs([UUID])
     /// Mindestens eine Ausgabe referenziert eine Kategorie, Unterkategorie, einen Händler oder eine
     /// Zahlungsquelle, die im geprüften Bestand nicht existiert (Invariante 11).
     case haengendeReferenzen([HaengendeReferenz])
@@ -69,6 +75,9 @@ extension ImportFehler: LocalizedError {
         case .formatVersionUnbekannt(let gefunden, let unterstuetzt):
             return
                 "Diese Sicherungsdatei wurde mit einer neueren App-Version erstellt (Formatversion \(gefunden), unterstützt wird bis \(unterstuetzt)). Der Import wurde nicht durchgeführt. Bitte aktualisieren Sie die App."
+        case .doppelteIDs:
+            return
+                "Die Datei enthält mehrfach dieselbe ID für unterschiedliche Datensätze. Der Import wurde nicht durchgeführt. Bitte prüfen Sie, ob die Datei beschädigt ist."
         case .haengendeReferenzen:
             return
                 "Die Datei verweist auf fehlende Kategorien, Händler oder Zahlungsquellen. Der Import wurde nicht durchgeführt. Bitte prüfen Sie, ob die Datei vollständig ist."

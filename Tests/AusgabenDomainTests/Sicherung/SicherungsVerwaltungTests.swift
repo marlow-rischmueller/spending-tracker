@@ -105,6 +105,25 @@ struct SicherungsVerwaltungTests {
         #expect(alle.contains { $0.id == eintrag.id }, "Exakt 30 Tage alt ist noch nicht „älter als 30 Tage“.")
     }
 
+    @Test("Ein nicht angehefteter Stand älter als 30 Tage wird tatsächlich bereinigt (Opus-Review-Befund B-6)")
+    func test30TageGrenzeEntferntTatsaechlichAeltereStaende() async throws {
+        let verwaltung = try neueVerwaltung()
+        let heute = try heute()
+        let einunddreissigTageAlt = heute.plus(tage: -31)
+        let eintrag = try await verwaltung.anlegen(
+            daten: Data("alt".utf8), grund: .manuell, formatVersion: 1, heute: einunddreissigTageAlt
+        )
+
+        // Ein zweiter Anlagevorgang löst die Aufbewahrungsregel für `heute` erneut aus.
+        _ = try await verwaltung.anlegen(daten: Data("neu".utf8), grund: .manuell, formatVersion: 1, heute: heute)
+
+        let alle = try await verwaltung.alle()
+        #expect(
+            !alle.contains { $0.id == eintrag.id },
+            "Ein nicht angehefteter, 31 Tage alter Stand muss durch die Aufbewahrungsregel entfernt werden."
+        )
+    }
+
     @Test("Eine angeheftete Sicherung übersteht die 30-Tage-Grenze")
     func testAngehefteteSicherungUebersteht30TageGrenze() async throws {
         let verwaltung = try neueVerwaltung()

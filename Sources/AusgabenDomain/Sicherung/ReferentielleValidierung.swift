@@ -23,7 +23,16 @@ public enum ReferentielleValidierung {
         ausgaben: [Ausgabe]
     ) throws(ImportFehler) {
         let kategorieIDs = Set(kategorien.map { $0.metadaten.id })
-        let unterkategorienNachID = Dictionary(uniqueKeysWithValues: unterkategorien.map { ($0.metadaten.id, $0) })
+        // `uniquingKeysWith:` statt `uniqueKeysWithValues:` (Opus-Review-Befund B-1): Diese Funktion
+        // wird sowohl gegen den reinen Dateiinhalt als auch gegen einen bereits – aus welchem Grund
+        // auch immer – beschädigten lokalen Bestand aufgerufen. Eine doppelte ID darf hier höchstens zu
+        // einer beliebig gewählten Zuordnung führen, niemals zu einem Absturz (siehe
+        // `EindeutigkeitsValidierung` für die eigentliche, vorgelagerte Ablehnung einer Datei mit
+        // doppelten IDs).
+        let unterkategorienNachID = Dictionary(
+            unterkategorien.map { ($0.metadaten.id, $0) },
+            uniquingKeysWith: { erste, _ in erste }
+        )
         let haendlerIDs = Set(haendler.map { $0.metadaten.id })
         let zahlungsquellenIDs = Set(zahlungsquellen.map { $0.metadaten.id })
 

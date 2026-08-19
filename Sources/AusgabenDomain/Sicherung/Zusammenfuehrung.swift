@@ -46,7 +46,10 @@ public enum Zusammenfuehrung {
     /// Typ die Zählung neu/aktualisiert/unverändert **der Datei gegen den lokalen Bestand** aus).
     public static func zusammenfuehren<F: Aenderungsfassung>(lokal: [F], eingehend: [F]) -> ZusammenfuehrungsErgebnis<F>
     {
-        let lokalNachID = Dictionary(uniqueKeysWithValues: lokal.map { ($0.id, $0) })
+        // `uniquingKeysWith:` statt `uniqueKeysWithValues:` (Opus-Review-Befund B-1): `lokal` stammt
+        // aus dem Aufrufer (typischerweise ein bereits gespeicherter Bestand); eine doppelte ID darf
+        // hier höchstens zu einer beliebig gewählten Zuordnung führen, niemals zu einem Absturz.
+        let lokalNachID = Dictionary(lokal.map { ($0.id, $0) }, uniquingKeysWith: { erste, _ in erste })
 
         var neu: [F] = []
         var aktualisiert: [F] = []
