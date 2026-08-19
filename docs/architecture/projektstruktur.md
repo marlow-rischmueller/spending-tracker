@@ -33,7 +33,9 @@ app_coding_test/
 │   ├── Einrichtung/                # Überspringbarer Einrichtungsablauf, F-01 (ab P4)
 │   ├── Verwaltung/                 # Stammdatenverwaltung: Kategorien, Unterkategorien,
 │   │                               # Zahlungsquellen, F-06/F-07/F-08 (ab P4)
-│   ├── Uebersicht/, AusgabenListe/, Erfassung/, Auswertungen/  # je ein Platzhalter-View
+│   ├── Papierkorb/                 # Papierkorb gelöschter Ausgaben, F-10 (ab P6)
+│   ├── Sicherung/                  # Sicherungsstände, JSON-Export/-Import, F-21/F-22 (ab P6)
+│   ├── Uebersicht/, Auswertungen/  # je ein Platzhalter-View
 │   ├── Assets.xcassets/            # AccentColor, App-Icon-Platzhalter
 │   └── Localizable.xcstrings       # String-Katalog, Deutsch (ADR-002)
 ├── AusgabenTests/                  # App-Unit-Testtarget (vom Projektassistenten angelegt, bewusst ohne Testfälle)
@@ -253,6 +255,21 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   (Mutation statt Insert), kombiniert mit einem neuen Händler, ist ungetestet. Das Rollback-Verhalten
   von `sichernMitRollback()`/`context.rollback()` ist unabhängig von Insert vs. Update (dieselbe
   `ModelContext`-Ebene), das Risiko ist deshalb gering – als bekannte Testlücke akzeptiert.
+- **Externer Zielordner-Export mit 14-Tage-Erinnerung fehlt (ADR-007 §4.5, P6-Akzeptanzmatrix,
+  Entscheidung 3):** bewusst zurückgestellte Folgearbeit. Die lokalen JSON-Sicherungsstände (P6,
+  `Ausgaben/Sicherung/SicherungenAnsicht.swift`, „Jetzt sichern"/Teilen über `ShareLink`/
+  `.fileExporter`) sind die notwendige Grundlage dafür (dieselbe `SicherungsDatei`), aber die
+  einmalige Ordnerauswahl in der Dateien-App, ein sicherheitsbezogenes Lesezeichen und die
+  nicht-blockierende 14-Tage-Erinnerung selbst sind nicht Teil dieses Pakets.
+- **Genuiner UUID-Gleichstand-Konflikt beim Zusammenführen-Import nicht per XCUITest reproduzierbar**
+  (P6): `ImportOrchestrierungTests`/`ImportSchreiberPersistenzTests` (Domain-/Persistenzebene) decken
+  alle Konfliktfälle der ADR-009-§4.5/§4.8-Tabellen vollständig ab. Ein reiner Black-Box-UI-Test kann
+  dagegen keinen echten Konflikt erzeugen, weil sowohl die lokal zur Laufzeit vergebenen UUIDs als
+  auch `geraeteID`/`revision` außerhalb der Kontrolle eines UI-Tests liegen; `SicherungImportUITests`
+  deckt deshalb nur die konfliktfreien Pflichtfälle (Wirkungsübersicht sichtbar, Abbruch ohne
+  Sicherungsstand, referentiell abgelehnte Datei) über eine Testdatei-Injektion
+  (`UI_TESTS_IMPORT_DATEI_PFAD`, analog `UI_TESTS_IN_MEMORY_SPEICHER`) ab, nicht die
+  UI-Sperrung von „Import durchführen" bei einem echten, unentschiedenen Konflikt.
 - **Betrags-Validierungsmeldungen liegen nicht in `Localizable.xcstrings`** (P5-Nachbesserung Runde 3,
   Runde 4 des Opus-Reviews, Restrisiko aus der Review-Antwort): `GeldbetragFehler.localizedDescription`
   liefert fest kodierte deutsche Literale direkt aus `Geldbetrag.swift`. Für den einsprachigen MVP
@@ -326,4 +343,18 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   verhindert (kein tatsächlich erreichbarer Fehlerzustand), erklärt ein dauerhafter Hinweistext
   (`erfassung.detail.datum.hinweis`) die Einschränkung statt einer bedingten Meldung. Details und Tests
   in `docs/reviews/p5-einmalige-ausgaben-und-schnellerfassung.md`, „Runde 4".
+- **P6 (abgeschlossen):** Papierkorb und Grabsteine für Ausgaben mit automatischer 30-Tage-Bereinigung
+  (`PapierkorbBereinigung`, läuft beim App-Start), lokale Sicherungsstände mit Aufbewahrungsregel
+  (`SicherungsVerwaltung`/`DateibasierteSicherungsVerwaltung`, beide in `AusgabenDomain`, SwiftData-frei),
+  automatische Migrationssicherung vor Schema-Migrationen (`AusgabenModelContainer`), vollständiger
+  JSON-Export/-Import aller sechs Entitätstypen mit den Modi „vollständig wiederherstellen" und
+  „zusammenführen" (`ExportErzeugung`, `ImportOrchestrierung`, `Zusammenfuehrung`,
+  `ReferentielleValidierung`, `ImportSchreiber`, sämtlich in `Sources/AusgabenDomain/Sicherung/`).
+  Neue Oberfläche unter `Ausgaben/Papierkorb/` und `Ausgaben/Sicherung/` (`PapierkorbAnsicht`,
+  `SicherungenAnsicht`, `ImportAnsicht`), erreichbar über zwei neue Einträge in „Verwaltung".
+  `SchemaV4` (`SDGrabstein`) und die zugehörige Migration in `AusgabenPersistenz`. Details in
+  [`persistenz-schema.md`](persistenz-schema.md) und `docs/reviews/p6-akzeptanzmatrix.md`. Weiterhin
+  nicht enthalten: externer Zielordner-Export mit 14-Tage-Erinnerung (siehe „Bekannte
+  Einschränkungen" oben), CSV-Export/-Import, passwortgeschützte Exporte, wiederkehrende Ausgaben
+  (P7/P8), CloudKit (P13).
 - **P14:** iPad und macOS mit adaptiver Navigation.

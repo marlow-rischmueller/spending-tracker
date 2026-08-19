@@ -20,6 +20,14 @@ struct AppRepositories: Sendable {
     let ausgabeErfassung: any AusgabeErfassung
     /// Atomarer Abschluss der Ersteinrichtung (F-01) – siehe `ErsteinrichtungAbschluss`.
     let ersteinrichtungAbschluss: any ErsteinrichtungAbschluss
+    /// Seit P6: Grabsteine endgültig gelöschter Ausgaben (F-10) – siehe `GrabsteinRepository`.
+    let grabsteine: any GrabsteinRepository
+    /// Seit P6: `geraeteID` für den Sicherungskopf (ADR-007 §4.1) – siehe `InstallationszustandSpeicher`.
+    let installationszustand: any InstallationszustandSpeicher
+    /// Seit P6: atomarer Import-Schreibvorgang (F-21) – siehe `ImportSchreiber`.
+    let importSchreiber: any ImportSchreiber
+    /// Seit P6: lokale Sicherungsstände (F-22) – siehe `SicherungsVerwaltung`.
+    let sicherungsVerwaltung: any SicherungsVerwaltung
 }
 
 private struct AppRepositoriesKey: EnvironmentKey {

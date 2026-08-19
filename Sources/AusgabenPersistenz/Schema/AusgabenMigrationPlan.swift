@@ -7,11 +7,11 @@ import SwiftData
 /// automatisch möglich wären").
 public enum AusgabenMigrationPlan: SchemaMigrationPlan {
     public static var schemas: [any VersionedSchema.Type] {
-        [SchemaV1.self, SchemaV2.self, SchemaV3.self]
+        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self]
     }
 
     public static var stages: [MigrationStage] {
-        [migrationV1ZuV2, migrationV2ZuV3]
+        [migrationV1ZuV2, migrationV2ZuV3, migrationV3ZuV4]
     }
 
     /// Die Stufe ist bewusst `.custom` statt `.lightweight`, obwohl das neue Attribut
@@ -44,5 +44,13 @@ public enum AusgabenMigrationPlan: SchemaMigrationPlan {
     static let migrationV2ZuV3 = MigrationStage.lightweight(
         fromVersion: SchemaV2.self,
         toVersion: SchemaV3.self
+    )
+
+    /// `SchemaV3` → `SchemaV4` (P6): rein additiv – die neue Tabelle `SDGrabstein` entsteht leer, keine
+    /// bestehende Zeile wird verändert. `.lightweight` genügt, weil kein `didMigrate`-Block etwas zu
+    /// tun hätte (anders als `migrationV1ZuV2`, das echte Datenwert-Transformationen vornimmt).
+    static let migrationV3ZuV4 = MigrationStage.lightweight(
+        fromVersion: SchemaV3.self,
+        toVersion: SchemaV4.self
     )
 }

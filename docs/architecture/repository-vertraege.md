@@ -230,10 +230,25 @@ Auch hier bleibt das oben zurückgestellte generische `inTransaktion { … }` zu
 ist wie `ErsteinrichtungAbschluss` eine eng zugeschnittene Ergänzung für genau zwei feste Entitätstypen,
 keine Vorwegnahme einer variablen Mehr-Entitäten-Transaktionsschnittstelle für P6/P7.
 
+**Dritte konkrete Ergänzung: `ImportSchreiber` (P6).** Der mit P6 tatsächlich anstehende Fall –
+Import/Restore aus einer JSON-Sicherung – bestätigt die oben getroffene Zurückstellung: `ImportSchreiber`
+(`Sources/AusgabenDomain/Sicherung/ZusammenfuehrungsSchreibplan.swift`) ist die für diesen konkreten
+Anwendungsfall tatsächlich benötigte Schnittstelle – zwei Methoden,
+`vollstaendigWiederherstellen(_:heute:)` und `zusammenfuehrenSchreiben(_:heute:)` –, kein generisches
+`inTransaktion { … }`. Beide Modi vergleichen laut ADR-007 §4.6 unterschiedliche Dinge (kein Vergleich
+vs. vollständiger ADR-009-Merge) und haben deshalb bewusst getrennte Methoden statt einer gemeinsamen,
+parametrisierten. Die eigentliche Merge-/Konfliktauflösung (`Zusammenfuehrung`, `ImportOrchestrierung`,
+`ReferentielleValidierung`, `ImportKonfliktAnwendung`) läuft vollständig vorher, rein in `AusgabenDomain`,
+ohne jeden SwiftData-Bezug – `ImportSchreiber` erhält nur das bereits fertig aufgelöste Ergebnis
+(`SicherungsDatei` bzw. `ZusammenfuehrungsSchreibplan`) zum Schreiben. `AusgabeRepository` erhält
+zusätzlich `endgueltigLoeschen(ausgabeID:heute:) -> Grabstein` (ADR-009 §4.3: „endgültiges Löschen" ist
+eine lokale fachliche Änderung, keine bloße Löschung) sowie das neue `GrabsteinRepository` – beide
+ausschließlich für `Ausgabe`, keine Grabsteine für Stammdaten (P6-Akzeptanzmatrix, Entscheidung 1).
+Details in [`persistenz-schema.md`](persistenz-schema.md), Abschnitt „P6: Grabsteine, Import-Schreiber,
+Migrationssicherung".
+
 ## Nicht Teil dieses Pakets
 
-- Grabstein-Typ und Merge-/Konfliktvergleich nach ADR-009 §4.5–4.8 (P6/P13). `AusgabeRepository`
-  enthält deshalb bewusst keine Methode für die endgültige 30-Tage-Bereinigung.
 - Serien, Regelversionen, Vorkommnisse und ihre Repository-Schnittstellen (ADR-005, P7).
 - UI, Fachdaten-Attrappen, konkrete P4–P9-Features.
 
@@ -244,7 +259,8 @@ Vorpakets zurückgestellt (P3) und sind seit P3 umgesetzt – siehe
 ## Test-Doppelgänger
 
 `Tests/AusgabenDomainTests/Repositories/Testhilfen/SpeicherFake.swift` implementiert alle fünf
-Protokolle plus `InstallationszustandSpeicher` als In-Memory-Actor. Er ist **keine
+Repository-Protokolle plus `InstallationszustandSpeicher` sowie (seit P6) `GrabsteinRepository` und
+`AusgabeRepository.endgueltigLoeschen(...)` als In-Memory-Actor. Er ist **keine
 Produktivimplementierung** – seine einzige Aufgabe ist, die Vertragstests dieses Pakets gegen ein
 tatsächlich lauffähiges Objekt auszuführen und so zu belegen, dass die Protokolle wie in ADR-009
 beschrieben implementierbar sind. Die reale SwiftData-Umsetzung ist seit P3 unabhängig davon in

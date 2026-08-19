@@ -3,7 +3,9 @@ import Foundation
 import SwiftData
 
 extension SwiftDataSpeicher: ZahlungsquelleRepository {
-    private func zeile(zahlungsquelleID id: UUID) throws -> SDZahlungsquelle? {
+    /// Nicht `private`: Wird auch von `ImportSchreiber+SwiftDataSpeicher.swift` wiederverwendet
+    /// (find-or-create beim Zusammenführen-Import, P6).
+    func zeile(zahlungsquelleID id: UUID) throws -> SDZahlungsquelle? {
         var deskriptor = FetchDescriptor<SDZahlungsquelle>(predicate: #Predicate { $0.id == id })
         deskriptor.fetchLimit = 1
         return try context.fetch(deskriptor).first

@@ -59,6 +59,43 @@ extension SwiftDataSpeicher: AusgabeRepository {
         return neue
     }
 
+    /// Löscht die `SDAusgabe`-Zeile endgültig und legt im selben Speichervorgang eine `SDGrabstein`-
+    /// Zeile an (P6, ADR-009 §4.3 „endgültiges Löschen" ist eine lokale fachliche Änderung). Prüft
+    /// `geloeschtAm != nil` **vor** jeder Kontextmutation (Muster identisch zu
+    /// `ErsteinrichtungAbschluss`/`AusgabeErfassung`), berechnet die neue Änderungskennung über
+    /// `metadatenFuerSchreiben(...)` (gemeinsamer Installationszustand-Zähler), löscht die
+    /// `SDAusgabe`-Zeile, legt die `SDGrabstein`-Zeile an, genau ein `sichernMitRollback()`.
+    @discardableResult
+    public func endgueltigLoeschen(ausgabeID: UUID, heute: Kalendertag) async throws -> Grabstein {
+        guard let ausgabeZeile = try zeile(ausgabeID: ausgabeID) else {
+            throw PapierkorbFehler.nichtGefunden
+        }
+        guard ausgabeZeile.geloeschtAm != nil else {
+            throw PapierkorbFehler.nichtImPapierkorb
+        }
+        let bestehendeMetadaten = try leseMetadaten(ausgabeZeile)
+        do {
+            let neueMetadaten = try metadatenFuerSchreiben(
+                id: ausgabeID,
+                bestehend: bestehendeMetadaten,
+                heute: heute
+            )
+            context.delete(ausgabeZeile)
+            let grabsteinZeile = neueLeereGrabsteinZeile(id: ausgabeID)
+            let grabstein = Grabstein(
+                id: ausgabeID,
+                entitaetsTyp: .ausgabe,
+                aenderungskennung: neueMetadaten.aenderungskennung
+            )
+            schreibeFachfelder(grabsteinZeile, grabstein)
+            try sichernMitRollback()
+            return grabstein
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
     // MARK: - Suche (F-17, F-20, UC-09)
 
     public func suchen(

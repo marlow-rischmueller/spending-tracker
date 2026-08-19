@@ -93,6 +93,22 @@ private struct VerwaltungInhaltAnsicht: View {
                         kennung: "zahlungsquelle"
                     )
                 }
+
+                Section {
+                    NavigationLink {
+                        PapierkorbAnsicht(repositories: repositories)
+                    } label: {
+                        Label("papierkorb.titel", systemImage: "trash")
+                    }
+                    .accessibilityIdentifier("verwaltung.papierkorb.eintrag")
+
+                    NavigationLink {
+                        SicherungenAnsicht(repositories: repositories)
+                    } label: {
+                        Label("sicherung.titel", systemImage: "externaldrive")
+                    }
+                    .accessibilityIdentifier("verwaltung.sicherung.eintrag")
+                }
             }
             .navigationTitle("navigation.tab.verwaltung")
             .accessibilityIdentifier("verwaltung.liste")

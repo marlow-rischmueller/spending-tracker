@@ -25,6 +25,7 @@ Sechs `@Model`-Klassen unter `Sources/AusgabenPersistenz/Schema/`, je eine pro
 | `SDZahlungsquelle` | `Zahlungsquelle` |
 | `SDAusgabe` | `Ausgabe` |
 | `SDInstallationszustand` | `Installationszustand` |
+| `SDGrabstein` (seit `SchemaV4`, P6) | `Grabstein` |
 
 **Bewusst keine SwiftData-`@Relationship`, sondern flache `UUID`-Fremdschlüssel** (z. B.
 `SDAusgabe.kategorieID: UUID`, nicht `SDAusgabe.kategorie: SDKategorie?`). Referenzielle
@@ -200,9 +201,10 @@ F-09-Fall „bestehende Ausgabe nachträglich mit einem Händler versehen").
 |---|---|
 | `SchemaV1` (1.0.0) | Erste Version: die sechs Modelle wie oben beschrieben. |
 | `SchemaV2` (2.0.0) | `SDAusgabe` erhält `waehrungscode: String = "EUR"`. |
-| `SchemaV3` (3.0.0, aktuell, P5) | `SDKategorie` erhält `istAngeheftet: Bool = false` (F-04, `Kategorie.istAngeheftet`). |
+| `SchemaV3` (3.0.0, P5) | `SDKategorie` erhält `istAngeheftet: Bool = false` (F-04, `Kategorie.istAngeheftet`). |
+| `SchemaV4` (4.0.0, aktuell, P6) | Neu: `SDGrabstein` (`id`, `entitaetsTyp: String`, `revision: Int64`, `geraeteID: UUID`) – der Rest einer endgültig gelöschten `Ausgabe` (F-10, ADR-009 §4.7). Rein additiv, alle sechs übrigen Modelle unverändert. |
 
-`AktuellesSchema.swift` bündelt Typaliase auf die jeweils aktuelle Version (`SchemaV3`), damit
+`AktuellesSchema.swift` bündelt Typaliase auf die jeweils aktuelle Version (`SchemaV4`), damit
 `SwiftDataSpeicher` und die Mapping-Schicht nicht direkt auf eine konkrete Versionsnummer verweisen.
 
 **Warum es in P3 bereits eine zweite Version gibt.** ADR-003 §6 verlangt: „Ein Migrationstest lädt
@@ -230,6 +232,59 @@ bildet das Feld in beiden Richtungen ab; `Kategorie`s `Codable`-Konformität lie
 `istAngeheftet` (z. B. aus einem vor P5 exportierten Datensatz) über `decodeIfPresent(...) ?? false`
 mit derselben Vorwärtskompatibilitäts-Semantik.
 
+## P6: Grabsteine, Import-Schreiber, Migrationssicherung
+
+**`endgueltigLoeschen(ausgabeID:heute:)` (`AusgabeRepository+SwiftDataSpeicher.swift`) wendet
+dasselbe Transaktionsmuster wie jedes einzelne `speichern(...)` an**, nur auf zwei Entitäten (Löschen
++ Anlegen) statt einer Aktualisierung: prüft `geloeschtAm != nil` vor jeder Kontextmutation (wirft
+sonst `PapierkorbFehler.nichtImPapierkorb`/`.nichtGefunden`), berechnet die neue Änderungskennung über
+`metadatenFuerSchreiben(...)`, löscht die `SDAusgabe`-Zeile, legt die `SDGrabstein`-Zeile an, genau
+ein `sichernMitRollback()`. `PapierkorbBereinigung` (`AusgabenDomain`) ruft dies je fälligem
+Papierkorb-Treffer einzeln auf – kein Batch-Transaktions-Anspruch über alle Treffer hinweg, jede
+einzelne Löschung ist für sich atomar und die Sammel-Bereinigung dadurch robust gegen einen
+Teilausfall (Invariante 13).
+
+**`ImportSchreiber+SwiftDataSpeicher.swift`** setzt die beiden Import-Modi aus ADR-007 §4.6 um, jeder
+Modus als **ein** `sichernMitRollback()`:
+
+- `vollstaendigWiederherstellen(_:heute:)` löscht alle Zeilen der sieben Tabellen im Kontext und fügt
+  den kompletten Dateiinhalt unverändert wieder ein – Metadaten direkt aus der Datei
+  (`schreibeMetadaten(_:_:)` mit der gelesenen `EntitaetsMetadaten`, **kein** Aufruf von
+  `Aenderungskennungsvergabe`, da der Modus keine Fassungen vergleicht, ADR-007 §4.6). Hebt
+  `lokalerZaehler` auf `max(aktuell, SicherungsDatei.hoechsteRevision())` an, `geraeteID` bleibt
+  unangetastet.
+- `zusammenfuehrenSchreiben(_:heute:)` wendet einen bereits vollständig aufgelösten
+  `ZusammenfuehrungsSchreibplan` (`AusgabenDomain`) an: Upserts je Typ (find-or-create über die
+  bereits vorhandenen `zeile(...)`-Helfer, dieselben wie für die einzelnen Repository-Protokolle –
+  dafür in `KategorieRepository`/`UnterkategorieRepository`/`ZahlungsquelleRepository`s
+  SwiftData-Erweiterungen ebenfalls nicht mehr `private`), `ausgabenLoeschen`/`grabsteineLoeschen` als
+  `context.delete(...)` (ADR-009 §4.8, beide Vergleichsrichtungen zwischen einer Ausgabe und ihrem
+  Grabstein), Grabstein-Upserts. Hebt `lokalerZaehler` auf `max(aktuell,
+  plan.hoechsteGesehenRevision)` an – über **alle gesehenen**, auch verlierende Revisionen (ADR-009
+  §4.4).
+
+Beide Methoden nutzen ausschließlich bereits vorhandene Bausteine, keine neue generische
+Transaktionsabstraktion. Die eigentliche Merge-/Konfliktlogik (`Zusammenfuehrung`,
+`ImportOrchestrierung`, `ReferentielleValidierung`) ist reine `AusgabenDomain`-Fachlogik ohne
+SwiftData-Bezug – `ImportSchreiber` bekommt nur das bereits fertige Ergebnis zum Schreiben.
+
+**Migrationssicherung vor dem Öffnen des produktiven Containers (ADR-003 §4).**
+`AusgabenModelContainer.erzeugeProduktiv(...)` kopiert vor jedem Öffnen die vorhandene Store-Datei
+1:1 (inkl. `-wal`/`-shm`) in eine einzelne, sich selbst überschreibende Datei
+`Application Support/Migrationssicherung/vor-oeffnen.store` – ein roher Byte-Kopiervorgang statt
+eines JSON-Exports (unabhängig vom Gelingen jeder späteren Lese-Operation über typisierte
+Repositories), unbedingt bei jedem Start (kein Versuch, „steht eine Migration an" zuverlässig ohne
+Kenntnis des SwiftData-internen Formats zu erkennen), rein Best-Effort (ein Kopierfehler blockiert
+das Öffnen nicht – ein voller Datenträger darf die App nicht vollständig unbenutzbar machen). Nimmt
+**nicht** an der 10-Stände/30-Tage-Regel der JSON-Sicherungsstände (`SicherungsVerwaltung`, unten)
+teil – ausführliche Begründung in der P6-Akzeptanzmatrix, Abschnitt 2.2.
+
+**`SicherungsVerwaltung`/`DateibasierteSicherungsVerwaltung`** (lokale JSON-Sicherungsstände, F-22,
+ADR-007 §4.3/§4.4) liegen bewusst vollständig in `AusgabenDomain`, nicht in `AusgabenPersistenz`: rein
+`Foundation`/`FileManager`-basiert, ohne SwiftData-Abhängigkeit, damit sie unabhängig von SwiftData
+testbar bleiben (ADR-007 §6). Das Manifest liegt als eigene JSON-Datei neben den Sicherungsdateien,
+außerhalb der SwiftData-Datenbank.
+
 ## Fixture-Store
 
 `Tests/AusgabenPersistenzTests/Fixtures/SchemaV1/ausgaben-schema-v1.store` ist ein kleiner,
@@ -247,23 +302,32 @@ wird – nicht nur der älteste. Struktur analog zum `SchemaV1`-Fixture (zwei Ka
 „Sonstiges", eine Unterkategorie, ein Händler, eine Zahlungsquelle, drei Ausgaben – regulär,
 wiederkehrend, im Papierkorb), mit eigenen IDs.
 
+`Tests/AusgabenPersistenzTests/Fixtures/SchemaV3/ausgaben-schema-v3.store` (P6) ergänzt einen
+dritten, dauerhaften Ausgangsstand direkt in `SchemaV3` – der Migrationsplan umfasst mit `SchemaV4`
+(`SDGrabstein`) erstmals drei Stufen. Struktur analog zu den beiden vorherigen Fixtures, bewusst
+**ohne** Grabstein-Zeile (Grabsteine existieren als Konzept erst ab `SchemaV4`) – die Migration prüft
+hier die reine additive Struktur-Erweiterung.
+
 Nur die SwiftData-Hauptdatei wird eingecheckt, keine `-shm`/`-wal`-Begleitdateien: Ein frisch
 geschriebener, sauber geschlossener Store lässt sich beim erneuten Öffnen allein aus der
 Hauptdatei rekonstruieren (empirisch verifiziert, bevor die Datei übernommen wurde).
 
-`Tests/AusgabenPersistenzTests/Testhilfen/SchemaV1FixtureDaten.swift` und `SchemaV2FixtureDaten.swift`
-enthalten je die festen, dokumentierten IDs/Werte für Testassertions sowie
-`erzeugeSchemaV1FixtureStore(an:)`/`erzeugeSchemaV2FixtureStore(an:)`, die die jeweiligen Stores
-erzeugt haben. Diese Funktionen sind **kein** laufender Test – sie werden nur manuell aufgerufen,
-falls ein künftiges `SchemaV4` einen weiteren Fixture-Stand braucht.
+`Tests/AusgabenPersistenzTests/Testhilfen/SchemaV1FixtureDaten.swift`, `SchemaV2FixtureDaten.swift`
+und `SchemaV3FixtureDaten.swift` enthalten je die festen, dokumentierten IDs/Werte für Testassertions
+sowie `erzeugeSchemaV1FixtureStore(an:)`/`erzeugeSchemaV2FixtureStore(an:)`/
+`erzeugeSchemaV3FixtureStore(an:)`, die die jeweiligen Stores erzeugt haben. Diese Funktionen sind
+**kein** laufender Test – sie werden nur manuell aufgerufen, falls ein künftiges `SchemaV5` einen
+weiteren Fixture-Stand braucht.
 
-Migrationstests (`MigrationTests.swift`, zwei `@Suite`s – „Migration SchemaV1 -> SchemaV3" und
-„Migration SchemaV2 -> SchemaV3") kopieren den jeweils eingecheckten, schreibgeschützten Fixture in
-ein temporäres Verzeichnis, öffnen ihn dort mit `AusgabenModelContainer.erzeugeAnURL(_:)`
-(`SchemaV3` + `AusgabenMigrationPlan`) und prüfen anschließend konkrete Datenwerte aller migrierten
-Entitäten – nicht nur, dass der Store sich öffnen lässt. Beide Suiten prüfen zusätzlich, dass
-migrierte Kategorien `istAngeheftet == false` tragen (Attribut-Vorgabewert der `.lightweight`-Stufe
-`migrationV2ZuV3`).
+Migrationstests (`MigrationTests.swift`, drei `@Suite`s – „Migration SchemaV1 -> SchemaV3", „Migration
+SchemaV2 -> SchemaV3" und „Migration SchemaV3 -> SchemaV4") kopieren den jeweils eingecheckten,
+schreibgeschützten Fixture in ein temporäres Verzeichnis, öffnen ihn dort mit
+`AusgabenModelContainer.erzeugeAnURL(_:)` (`SchemaV4` + `AusgabenMigrationPlan`) und prüfen
+anschließend konkrete Datenwerte aller migrierten Entitäten – nicht nur, dass der Store sich öffnen
+lässt. Die ersten beiden Suiten prüfen zusätzlich, dass migrierte Kategorien `istAngeheftet == false`
+tragen (Attribut-Vorgabewert der `.lightweight`-Stufe `migrationV2ZuV3`); die dritte Suite prüft, dass
+die neue `SDGrabstein`-Tabelle nach der Migration leer, aber lesbar ist und `endgueltigLoeschen(...)`
+auf dem migrierten Bestand unmittelbar funktioniert.
 
 ## Testabdeckung: Haltbarkeit und Nebenläufigkeit
 
@@ -314,11 +378,16 @@ innerhalb von `SwiftDataSpeicher`.
 ## Nicht Teil dieses Pakets
 
 - CloudKit-Anbindung, echte CloudKit-Schemavalidierung (P13).
-- Grabstein-Typ, Merge-/Konfliktvergleich nach ADR-009 §4.5–4.8, Papierkorb-Bereinigung (P6).
 - Serien, Regelversionen, Vorkommnisse (ADR-005, P7).
-- Automatische Sicherung vor einer Migration (ADR-003 §4: „Vor einer Migration erzeugt die App eine
-  Sicherung"). Diese Sicherung setzt die Sicherungsverwaltung aus ADR-007 voraus, die erst mit P6
-  entsteht; `AusgabenMigrationPlan` migriert deshalb bislang ohne vorgelagerte Sicherung.
+- Externer Zielordner-Export mit 14-Tage-Erinnerung (ADR-007 §4.5) – bewusst zurückgestellte
+  Folgearbeit, siehe P6-Akzeptanzmatrix, Abschnitt „Nicht-Scope". Die lokalen JSON-Sicherungsstände
+  (`SicherungsVerwaltung`) sind die notwendige Grundlage dafür, aber Ordnerauswahl,
+  sicherheitsbezogenes Lesezeichen und die Erinnerung selbst fehlen noch.
+- Grabsteine für Stammdaten: Kategorien/Unterkategorien/Händler/Zahlungsquellen bleiben beim
+  `loeschen(...)`-Pfad ohne neue Änderungskennung und ohne Grabstein (P6-Akzeptanzmatrix,
+  Entscheidung 1 – F-10 gilt wortgetreu nur für Ausgaben).
+- Manuelles endgültiges Löschen einzelner Papierkorb-Einträge vor Ablauf der 30 Tage – F-10 sieht
+  ausschließlich die automatische Bereinigung vor.
 - Leistungstests gegen den K14-Referenzbestand (25.000 Ausgaben) – `AusgabeRepository.suchen(...)`
   filtert bislang nur den Papierkorb-Status auf SQL-Ebene vor, alle übrigen Filterfelder werden nach
   dem Laden in Swift angewendet (ein einziges `#Predicate` mit allen optionalen Filterfeldern sprengt

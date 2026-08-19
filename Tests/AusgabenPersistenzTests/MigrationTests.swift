@@ -248,3 +248,85 @@ struct MigrationVonSchemaV2Tests {
         #expect(papierkorb.first?.metadaten.id == SchemaV2FixtureDaten.ausgabeImPapierkorbID)
     }
 }
+
+/// Migrationstests gegen den eingecheckten `SchemaV3`-Fixture-Store – durchläuft ausschließlich die
+/// `.lightweight`-Stufe `SchemaV3` → `SchemaV4` (P6, `SDGrabstein`). Die erwarteten Werte sind
+/// `SchemaV3FixtureDaten` entnommen. Grabstein-freier Ausgangszustand (Grabsteine existieren als
+/// Konzept erst ab `SchemaV4`) – die Migration prüft die reine Struktur-Erweiterung.
+@Suite("Migration SchemaV3 -> SchemaV4")
+struct MigrationVonSchemaV3Tests {
+    private func migrierterSpeicher() throws -> SwiftDataSpeicher {
+        try migrierterSpeicherFuerFixture(ressource: "ausgaben-schema-v3", unterverzeichnis: "Fixtures/SchemaV3")
+    }
+
+    @Test("Installationszustand bleibt über die Migration hinweg unverändert erhalten")
+    func testInstallationszustandUnveraendert() async throws {
+        let speicher = try migrierterSpeicher()
+        let zustand = try await speicher.lesen()
+        #expect(zustand.geraeteID == SchemaV3FixtureDaten.installationsGeraeteID)
+        #expect(zustand.lokalerZaehler == SchemaV3FixtureDaten.installationsZaehler)
+    }
+
+    @Test("Kategorien, Unterkategorie, Händler und Zahlungsquelle behalten ihre Werte")
+    func testStammdatenWerteBleibenErhalten() async throws {
+        let speicher = try migrierterSpeicher()
+        let kategorieRepository: any KategorieRepository = speicher
+        let unterkategorieRepository: any UnterkategorieRepository = speicher
+        let haendlerRepository: any HaendlerRepository = speicher
+        let zahlungsquelleRepository: any ZahlungsquelleRepository = speicher
+
+        let sonstiges = try #require(await kategorieRepository.finden(id: SchemaV3FixtureDaten.sonstigesID))
+        #expect(sonstiges.name == "Sonstiges")
+        #expect(sonstiges.istSystemkategorie)
+
+        let wohnen = try #require(await kategorieRepository.finden(id: SchemaV3FixtureDaten.wohnenID))
+        #expect(wohnen.name == "Wohnen")
+        #expect(wohnen.symbol == "🏠")
+        #expect(wohnen.istAngeheftet)
+
+        let miete = try #require(await unterkategorieRepository.finden(id: SchemaV3FixtureDaten.mieteID))
+        #expect(miete.name == "Miete")
+        #expect(miete.elternKategorieID == SchemaV3FixtureDaten.wohnenID)
+
+        let vermieter = try #require(await haendlerRepository.finden(id: SchemaV3FixtureDaten.vermieterID))
+        #expect(vermieter.anzeigename == "Hausverwaltung")
+
+        let girokonto = try #require(await zahlungsquelleRepository.finden(id: SchemaV3FixtureDaten.girokontoID))
+        #expect(girokonto.name == "Girokonto")
+    }
+
+    @Test("Ausgaben bleiben über die Migration hinweg unverändert, inklusive Papierkorb-Markierung")
+    func testAusgabenBleibenUnveraendert() async throws {
+        let speicher = try migrierterSpeicher()
+        let ausgabeRepository: any AusgabeRepository = speicher
+
+        let regulaer = try #require(await ausgabeRepository.finden(id: SchemaV3FixtureDaten.ausgabeRegulaerID))
+        #expect(regulaer.betrag.cent == 89000)
+        #expect(regulaer.notiz == "August")
+        #expect(regulaer.geloeschtAm == nil)
+
+        let papierkorb = try #require(await ausgabeRepository.finden(id: SchemaV3FixtureDaten.ausgabeImPapierkorbID))
+        #expect(papierkorb.geloeschtAm != nil)
+    }
+
+    @Test("Die neue Grabstein-Tabelle ist nach der Migration leer, aber lesbar")
+    func testGrabsteinTabelleIstLeerAberLesbar() async throws {
+        let speicher = try migrierterSpeicher()
+        let grabsteinRepository: any GrabsteinRepository = speicher
+        let grabsteine = try await grabsteinRepository.alle()
+        #expect(grabsteine.isEmpty)
+    }
+
+    @Test("endgueltigLoeschen funktioniert nach der Migration unmittelbar auf dem migrierten Bestand")
+    func testEndgueltigLoeschenFunktioniertNachMigration() async throws {
+        let speicher = try migrierterSpeicher()
+        let ausgabeRepository: any AusgabeRepository = speicher
+        let heute = try Kalendertag(jahr: 2026, monat: 9, tag: 1)
+        let grabstein = try await ausgabeRepository.endgueltigLoeschen(
+            ausgabeID: SchemaV3FixtureDaten.ausgabeImPapierkorbID,
+            heute: heute
+        )
+        #expect(grabstein.id == SchemaV3FixtureDaten.ausgabeImPapierkorbID)
+        #expect(try await ausgabeRepository.finden(id: SchemaV3FixtureDaten.ausgabeImPapierkorbID) == nil)
+    }
+}

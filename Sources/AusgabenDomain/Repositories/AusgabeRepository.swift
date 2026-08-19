@@ -9,8 +9,8 @@ import Foundation
 /// „wiederherstellen": Beides sind reguläre inhaltliche Änderungen (`Ausgabe.geloescht(am:)` /
 /// `Ausgabe.wiederhergestellt()`), die wie jede andere Bearbeitung über `speichern(_:heute:)` laufen
 /// und dabei ganz normal eine neue Änderungskennung erhalten (ADR-009 §4.3). Die endgültige
-/// 30-Tage-Bereinigung mit Grabstein (K5, ADR-009 §4.7) ist ausdrücklich nicht Teil dieser
-/// Schnittstelle – sie entsteht erst mit P6, wenn der Grabstein-Typ selbst modelliert wird.
+/// 30-Tage-Bereinigung mit Grabstein (K5, ADR-009 §4.7, P6) ist dagegen `endgueltigLoeschen(...)`
+/// unten.
 public protocol AusgabeRepository: Sendable {
     /// Liefert die Ausgabe mit der gegebenen ID, unabhängig von Herkunft oder Papierkorb-Status, oder
     /// `nil`.
@@ -21,6 +21,17 @@ public protocol AusgabeRepository: Sendable {
     /// `KategorieRepository.speichern(_:heute:)`.
     @discardableResult
     func speichern(_ ausgabe: Ausgabe, heute: Kalendertag) async throws -> Ausgabe
+
+    /// Löscht die Ausgabe-Zeile mit der gegebenen ID endgültig und legt im selben Speichervorgang
+    /// einen `Grabstein` mit neu vergebener Änderungskennung an (P6, F-10, ADR-009 §4.3 „endgültiges
+    /// Löschen" ist eine lokale fachliche Änderung).
+    ///
+    /// - Throws: `PapierkorbFehler.nichtImPapierkorb`, wenn die Ausgabe nicht zuvor per
+    ///   `geloescht(am:)` in den Papierkorb verschoben wurde, `PapierkorbFehler.nichtGefunden`, wenn
+    ///   die ID unbekannt ist.
+    /// - Returns: Der neu angelegte Grabstein.
+    @discardableResult
+    func endgueltigLoeschen(ausgabeID: UUID, heute: Kalendertag) async throws -> Grabstein
 
     /// Liefert die Ausgaben, die auf `filter` passen, in der gegebenen `sortierung`. Bei Gleichstand
     /// im Sortierschlüssel gilt die in `AusgabenSortierung` dokumentierte stabile Sekundärordnung.

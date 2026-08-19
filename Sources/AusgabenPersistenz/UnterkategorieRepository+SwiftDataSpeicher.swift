@@ -3,7 +3,9 @@ import Foundation
 import SwiftData
 
 extension SwiftDataSpeicher: UnterkategorieRepository {
-    private func zeile(unterkategorieID id: UUID) throws -> SDUnterkategorie? {
+    /// Nicht `private`: Wird auch von `ImportSchreiber+SwiftDataSpeicher.swift` wiederverwendet
+    /// (find-or-create beim Zusammenführen-Import, P6).
+    func zeile(unterkategorieID id: UUID) throws -> SDUnterkategorie? {
         var deskriptor = FetchDescriptor<SDUnterkategorie>(predicate: #Predicate { $0.id == id })
         deskriptor.fetchLimit = 1
         return try context.fetch(deskriptor).first
@@ -49,7 +51,8 @@ extension SwiftDataSpeicher: UnterkategorieRepository {
         }
     }
 
-    private func neueLeereUnterkategorieZeile(id: UUID) -> SDUnterkategorie {
+    /// Nicht `private`: Wird auch von `ImportSchreiber+SwiftDataSpeicher.swift` wiederverwendet.
+    func neueLeereUnterkategorieZeile(id: UUID) -> SDUnterkategorie {
         let neue = SDUnterkategorie(
             id: id,
             erstelltAm: .distantPast,

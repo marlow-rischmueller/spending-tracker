@@ -375,6 +375,54 @@ Produktivpfad „bestehende Ausgabe + neuer Händler"). Details zur ersetzten Zw
 | `VerwaltungUITests.swift` (erweitert, Opus-Nachbesserung B-7) | `testAnheftenBringtKategorieInDieSchnellkategorienDerErfassung` – heftet „Sonstiges" (per `sortierung` außerhalb der ungenutzten Top-8-Auswahl) in der Verwaltung an und prüft, dass sie ohne App-Neustart unter den Schnellkategorien der Erfassung erscheint; belegt nebenbei, dass `ErfassungAnsicht`s `.task` beim Tab-Wechsel erneut ausgeführt wird. |
 | `ErfassungDetailUITests.swift` (neu, P5-Nachbesserung Runde 2, deckt Opus-Review-Befund B-8) | `testBearbeitenAktualisiertDatumUnterkategorieZahlungsquelleUndNotiz` – ändert Datum (Kalender-Popover: „Vorheriger Monat" + Tag 15, unabhängig vom Ausführungstag immer gültig und ohne Monatswechsel-Sonderfall), Unterkategorie, Zahlungsquelle und Notiz in einem Bearbeiten-Vorgang und öffnet den Eintrag danach erneut, um zu prüfen, dass alle vier Werte aus der Persistenz zurückgelesen wurden – die Liste selbst zeigt nur Kategorie, Händler, Betrag und Datum, nicht Unterkategorie/Zahlungsquelle/Notiz. `testHaendlerVorschlagWirdBewusstUebernommen` – legt einen Händler per Freitext an und übernimmt ihn bei einer zweiten Ausgabe bewusst über den Vorschlag; prüft dabei unmittelbar nach der Übernahme das vorbelegte Händlerfeld und das Verschwinden des Vorschlags sowie nach dem Speichern, dass die zweite Zeile in der Liste tatsächlich den übernommenen Händlernamen trägt (Opus-Review-Befund B-12: die ursprüngliche Fassung prüfte nach dem Speichern nur die Beträge, nicht den Händlerbezug selbst). `testUngueltigerBetragHaeltSchnellerfassungGesperrt`/`testUngueltigerBetragImDetailformularSperrtSpeichern` – „0", „0,00" und „abc" halten Schnellkategorien, „Weitere Details" bzw. „Speichern" gesperrt (F-03) und zeigen dabei (P5-Nachbesserung Runde 3, entspricht Runde 4 des Opus-Reviews) die konkrete, deutschsprachige Betragsmeldung sichtbar im Formular – „Der Betrag muss zwischen 0,01 € und 99.999.999,99 € liegen." bzw. „Der Betrag konnte nicht gelesen werden. Bitte im Format „12,50 €“ eingeben." je nach Art des Fehlers, nicht erst nach einem fehlgeschlagenen Speicherversuch; die Anzeige ist bewusst um 500 ms verzögert (`betragFehlerVerzoegertAnzeigen(...)`, `Ausgaben/Erfassung/BetragValidierung.swift`), damit eine flüchtig ungültige Zwischeneingabe wie „12," vor „12,50" nicht als Fehlalarm aufblitzt (Opus-Review-Befund B-19) – die Sperre selbst bleibt unverzögert wirksam. Ersterer prüft zusätzlich (Befund B-13), dass der ungültige Text tatsächlich im Feld angekommen ist, bevor Sperre und Meldung geprüft werden, sowie über `waitForNonExistence` (Befund N-9), dass die Meldung nach dem Leeren des Feldes wieder verschwindet; Letzterer prüft zusätzlich (Befund N-10) das Verschwinden nach Korrektur auf einen gültigen Betrag sowie den Formatfehler-Pfad („abc") auch im Detailformular. `testDatePickerErlaubtKeineZukuenftigenMonate` – „Nächster Monat" ist im aktuellen Kalendermonat deaktiviert (F-02); zusätzlich (Runde 3) ist ein dauerhafter deutscher Hinweistext „Nur heute oder ein vergangenes Datum ist wählbar." sichtbar, da eine zukünftige Auswahl über den Kalender strukturell gar nicht erst erreichbar ist. |
 
+## Testgruppen in P6 (Papierkorb, Backup und JSON)
+
+Mit Paket P6 entstehen Domain-, Persistenz- und UI-Tests für Papierkorb-Grabsteine, lokale
+Sicherungsstände und den vollständigen JSON-Export/-Import (F-10, F-21, F-22, ADR-007, ADR-009).
+Fester Prüfkontext: `docs/reviews/p6-akzeptanzmatrix.md`.
+
+**Ebene 1** – neue Suiten unter `Tests/AusgabenDomainTests/`:
+
+| Datei | Schwerpunkt |
+|---|---|
+| `Sicherung/ZusammenfuehrungTests.swift` | Vollständige ADR-009-§4.5-Vergleichstabelle (`vorrang(lokal:eingehend:)`, `Zusammenfuehrung.zusammenfuehren(...)`), generisch am Beispiel `Kategorie`: neu/aktualisiert/unveraendert/Konflikt, Datenfehler bei gleicher Revision+geraeteID aber abweichendem Inhalt, lokal unberührte Datensätze tauchen im Ergebnis nicht auf, Konvergenz bei wechselseitigem Import. |
+| `Sicherung/AusgabeFassungGrabsteinTests.swift` | Alle drei ADR-009-§4.8-Pflichtfälle (Grabstein gegen ältere Änderung, gegen neuere Wiederherstellung, gegen gleichrangige Wiederherstellung), jeweils in beiden Vergleichsrichtungen, plus Löschung-gegen-Änderung-bei-gleicher-Revision als Standardfall. |
+| `Papierkorb/PapierkorbBereinigungTests.swift` | Grenztag (30 vs. 29 Tage), mehrere/keine fällige Einträge, Idempotenz über zwei Läufe, Robustheit gegen einen fehlschlagenden Einzeltreffer (übrige Treffer werden trotzdem bereinigt, Invariante 13). |
+| `Sicherung/SicherungsDateiTests.swift` | Codable-Roundtrip über alle sechs Listen, Ablehnung einer unbekannten (neueren) `formatVersion` beim Decodieren, `hoechsteRevision()`. |
+| `Sicherung/SicherungsVerwaltungTests.swift` | Aufbewahrungsgrenzen an beiden Rändern (11. Stand verdrängt den ältesten nicht angehefteten; 30-Tage-Grenze), angeheftete Sicherung übersteht beide, automatisches Anheften bei `grund: .vorImport`, Anheften/Lösen, stabile Reihenfolge über `sequenz` bei Gleichstand-Tag, `daten(fuer:)`-Rundlauf. |
+| `Sicherung/ReferentielleValidierungTests.swift` | Vollständiger Bestand akzeptiert; je fehlender Kategorie-/Unterkategorie-/Händler-/Zahlungsquellen-Referenz `ImportFehler.haengendeReferenzen` mit korrekten IDs; mehrere gleichzeitige Hänger vollständig aufgelistet; `unterkategorieGehoertNichtZurKategorie`; `unterkategorieOhneKategorie` auch ohne referenzierende Ausgabe; korrekt zugeordnete/unreferenzierte Fälle werden nicht fälschlich abgelehnt. |
+| `Sicherung/ImportOrchestrierungTests.swift` | `formatVersion`-Ablehnung vor jeder anderen Verarbeitung; Wirkungsübersicht-Zählung je Typ (beide Modi, `vollstaendigWiederherstellen` ohne Konfliktangabe); Schreibplan erst nach vollständigen Konfliktentscheidungen erreichbar (`entscheidungenUnvollstaendig`); `beideBehalten` erzeugt neue UUID mit Namenssuffix; `eingehendeUebernehmen` behält die Änderungskennung; `lokaleBehalten` erzeugt keinen Schreibvorgang; ein konfliktbedingt referentiell unzulässiger finaler Bestand wird abgelehnt; `ausgabenLoeschen`/`grabsteineLoeschen` bei gewinnendem Grabstein bzw. gewinnender Wiederherstellung; `hoechsteGesehenRevision` über alle gesehenen, auch verlierenden Revisionen. |
+
+**Ebene 2** – neue Suiten unter `Tests/AusgabenPersistenzTests/`:
+
+| Datei | Schwerpunkt |
+|---|---|
+| `GrabsteinRepositoryPersistenzTests.swift` | `endgueltigLoeschen(...)`-Atomarität (Grabstein-Anlage + Ausgabe-Löschung + Zähler-Anhebung in einem `sichernMitRollback()`), Fehler bei einer Ausgabe außerhalb des Papierkorbs bzw. unbekannter ID, Fehlerinjektion (geprüft über denselben **und** einen frischen `SwiftDataSpeicher`). |
+| `ImportSchreiberPersistenzTests.swift` | `vollstaendigWiederherstellen`: Roundtrip aller sechs Typen, `geraeteID` unverändert, `lokalerZaehler` korrekt angehoben, vorhandener Bestand (inkl. Papierkorb/Grabsteinen) vollständig ersetzt. `zusammenfuehrenSchreiben`: Upserts, `ausgabenLoeschen`/`grabsteineLoeschen`, Grabstein-Upserts, Zähler-Anhebung über gesehene statt nur gewonnene Revisionen. Je ein Fehlerinjektionstest pro Modus. Ergänzt: Ein von `ImportOrchestrierung` referentiell abgelehnter Schreibplan erreicht `ImportSchreiber` nie (`SwiftDataSpeicher.anzahlSpeichernAufrufe` unverändert). |
+| `MigrationTests.swift` (erweitert um eine dritte `@Suite`, „Migration SchemaV3 -> SchemaV4") | Neuer, dauerhaft eingecheckter `SchemaV3`-Fixture-Store, Grabstein-freier Ausgangszustand; migrierte `SDGrabstein`-Tabelle ist leer, aber lesbar; `endgueltigLoeschen(...)` funktioniert unmittelbar nach der Migration. |
+| `AusgabenModelContainerMigrationssicherungTests.swift` | Kopie entsteht vor dem Öffnen bei vorhandener Store-Datei, kein Fehler beim allerersten Start ohne Store-Datei, wiederholte Starts überschreiben dieselbe(n) Zieldatei(en) statt zu akkumulieren, Kopie enthält den Stand vor dem letzten Öffnen, ein Kopierfehler blockiert den Container-Start nicht. Nutzt den testbaren Kern `erzeugeProduktiv(anwendungsUnterstuetzungsVerzeichnis:dateiname:)` mit einem temporären statt dem echten `Application Support`-Verzeichnis. |
+
+**Ebene 3** – zwei neue Testdateien unter `AusgabenUITests/`:
+
+| Datei | Schwerpunkt |
+|---|---|
+| `PapierkorbUITests.swift` | Eine über eine Schnellkategorie erfasste und unmittelbar per „Rückgängig" gelöschte Ausgabe erscheint im Papierkorb; „Wiederherstellen" bringt sie zurück in die reguläre Ausgabenliste. |
+| `SicherungImportUITests.swift` | „Jetzt sichern" erzeugt sichtbar einen neuen Stand in der Sicherungen-Liste. Für den Import-Ablauf: Die Wirkungsübersicht ist vor jeder Bestätigung sichtbar; ein Abbruch danach hinterlässt keinen neuen Sicherungsstand; eine referentiell unvollständige Testdatei zeigt vor jeder Bestätigung eine deutsche Fehlermeldung und erzeugt ebenfalls keinen neuen Sicherungsstand. Der System-Dateidialog (`UIDocumentPickerViewController`) lässt sich nicht zuverlässig über XCUITest bedienen – `ImportAnsicht` liest deshalb testweise über `UI_TESTS_IMPORT_DATEI_PFAD` eine vorbereitete Testdatei ein, statt den Dialog zu öffnen (analog `UI_TESTS_IN_MEMORY_SPEICHER`). Ein echter UUID-Gleichstand-Konflikt mit dem lokalen Bestand (Fortfahren bei offenem Konflikt gesperrt) ist über einen reinen Black-Box-UI-Test nicht deterministisch erzeugbar, da sowohl lokale UUIDs als auch `geraeteID`/`revision` zur Laufzeit vergeben werden – dieser Fall ist stattdessen an der Domain-/Persistenzgrenze vollständig abgedeckt (siehe Ebene 1/2 oben, `ImportOrchestrierungTests`/`ImportSchreiberPersistenzTests`); siehe auch `docs/architecture/projektstruktur.md`, „Bekannte Einschränkungen". |
+
+### Ein Herkunft-Codable-Fallstrick, per Decodierfehler diagnostiziert
+
+`Herkunft` (`enum Herkunft: Codable`, keine Rohwerte) wird von Swifts automatischer
+Codable-Synthese **nicht** als bloßer String kodiert, sondern nach dem Muster für Enums mit
+assoziierten Werten (SE-0295) als einelementiges Objekt, z. B. `{"manuell":{}}`. Beim Handbau eines
+JSON-Testfixtures für `SicherungImportUITests.swift` führte die (falsche) Annahme einer reinen
+String-Kodierung (`"herkunft": "manuell"`) zu `DecodingError.typeMismatch` beim Decodieren von
+`Ausgabe`. Produktionscode ist davon nicht betroffen: `AusgabeMapping.swift` bildet `herkunft` für
+die SwiftData-Persistenz bewusst **nicht** über `Herkunft`s `Codable`-Konformität ab, sondern über
+eine feste, manuell gepflegte String-Zuordnung; `ExportErzeugung`/`SicherungsDatei` verwenden
+`Herkunft`s Codable-Konformität dagegen tatsächlich (Im- und Export sind symmetrisch, daher
+funktioniert der reguläre Rundlauf korrekt) – nur handgeschriebenes JSON in Tests muss diese Form
+kennen.
+
 ### Zwei SwiftUI-Fallstricke, per `app.debugDescription` diagnostiziert
 
 Beide betreffen ausschließlich die Oberfläche, nicht die Fachlogik, sind aber beim nächsten

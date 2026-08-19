@@ -153,7 +153,9 @@ extension SwiftDataSpeicher: InstallationszustandSpeicher {
 // MARK: - KategorieRepository
 
 extension SwiftDataSpeicher: KategorieRepository {
-    private func zeile(kategorieID id: UUID) throws -> SDKategorie? {
+    /// Nicht `private`: Wird auch von `ImportSchreiber+SwiftDataSpeicher.swift` wiederverwendet
+    /// (find-or-create beim Zusammenführen-Import, P6).
+    func zeile(kategorieID id: UUID) throws -> SDKategorie? {
         var deskriptor = FetchDescriptor<SDKategorie>(predicate: #Predicate { $0.id == id })
         deskriptor.fetchLimit = 1
         return try context.fetch(deskriptor).first

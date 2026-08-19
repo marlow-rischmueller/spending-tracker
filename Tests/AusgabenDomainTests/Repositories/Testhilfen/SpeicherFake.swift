@@ -19,6 +19,16 @@ actor SpeicherFake {
     private var unterkategorien: [UUID: Unterkategorie] = [:]
     private var haendlerBestand: [UUID: Haendler] = [:]
     private var zahlungsquellen: [UUID: Zahlungsquelle] = [:]
+    private var grabsteine: [UUID: Grabstein] = [:]
+
+    /// Für Tests, die einen fehlschlagenden Einzeltreffer innerhalb einer Sammel-Bereinigung
+    /// simulieren wollen (`PapierkorbBereinigungTests`): Wenn gesetzt, schlägt
+    /// `endgueltigLoeschen(ausgabeID:heute:)` für genau diese ID einmalig fehl.
+    private var naechsterFehlerBeiEndgueltigLoeschen: UUID?
+
+    func setzeNaechstenFehlerBeiEndgueltigLoeschen(_ id: UUID?) {
+        naechsterFehlerBeiEndgueltigLoeschen = id
+    }
 
     init(geraeteID: UUID = UUID()) {
         self.installationszustand = Installationszustand(geraeteID: geraeteID)
@@ -311,5 +321,43 @@ extension SpeicherFake: AusgabeRepository {
             treffer = Array(treffer.prefix(limit))
         }
         return treffer
+    }
+
+    @discardableResult
+    func endgueltigLoeschen(ausgabeID: UUID, heute: Kalendertag) async throws -> Grabstein {
+        guard let ausgabe = ausgaben[ausgabeID] else {
+            throw PapierkorbFehler.nichtGefunden
+        }
+        guard ausgabe.geloeschtAm != nil else {
+            throw PapierkorbFehler.nichtImPapierkorb
+        }
+        if naechsterFehlerBeiEndgueltigLoeschen == ausgabeID {
+            naechsterFehlerBeiEndgueltigLoeschen = nil
+            struct AbsichtlicherTestfehler: Error {}
+            throw AbsichtlicherTestfehler()
+        }
+        let neueMetadaten = try Aenderungskennungsvergabe.metadatenFuerSchreiben(
+            id: ausgabeID,
+            bestehend: ausgabe.metadaten,
+            heute: heute,
+            installationszustand: &installationszustand
+        )
+        ausgaben.removeValue(forKey: ausgabeID)
+        let grabstein = Grabstein(
+            id: ausgabeID, entitaetsTyp: .ausgabe, aenderungskennung: neueMetadaten.aenderungskennung)
+        grabsteine[ausgabeID] = grabstein
+        return grabstein
+    }
+}
+
+// MARK: - GrabsteinRepository
+
+extension SpeicherFake: GrabsteinRepository {
+    func alle() async throws -> [Grabstein] {
+        Array(grabsteine.values)
+    }
+
+    func finden(id: UUID) async throws -> Grabstein? {
+        grabsteine[id]
     }
 }
