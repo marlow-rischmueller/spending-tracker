@@ -166,8 +166,98 @@ B-2-UI-Testmethode.
 
 ## Runde 2 — Nachprüfung
 
-_Ausstehend – wird nach der gezielten Nachprüfung durch Opus ergänzt._
+**Auftrag:** Gezielte Nachprüfung ausschließlich der Befunde B-1 bis B-6 sowie etwaiger durch
+deren Fix verursachter Regressionen – ausdrücklich kein zweiter, unabhängig von vorn beginnender
+Gesamt-Review. N-1 bis N-8 waren nicht Gegenstand dieser Prüfung. Da die ursprüngliche
+Review-Sitzung nicht fortsetzbar war, wurde ein neu gestarteter `opus-reviewer` beauftragt und
+erhielt als Kontext den vollständigen Runde-1-Bericht (`docs/reviews/p6-review.md`) sowie den
+Fix-Commit.
+
+**Geprüfter Stand:** `git diff 402e9ea..f390f84` (Fix-Commit „P6-Nachbesserung Runde 1: B-1 bis
+B-6 gebündelt behoben").
+
+**Ergebnis: `APPROVED`**
+
+> Der Reviewer hat den Diff vollständig gelesen, die zentralen geänderten Dateien im Volltext
+> geprüft, eine repo-weite Suche nach weiteren Aufrufstellen der geänderten Typen durchgeführt,
+> `swift build`/`swift test` (396 Tests grün), die vollständige Prüfkette
+> `bash scripts/pruefen.sh` sowie `xcodebuild test` für `SicherungImportUITests` selbst
+> ausgeführt (TEST SUCCEEDED, inklusive der neuen B-2-Methode) und zusätzlich ein eigenes,
+> nicht ins Repository aufgenommenes Prüfprogramm gegen `AusgabenDomain` gebaut, um B-1 und B-4
+> empirisch zu verifizieren statt die Behauptungen im Bericht nur zu glauben.
+>
+> **B-1 – behoben:** `EindeutigkeitsValidierung.pruefen(...)` läuft in `ImportOrchestrierung.init`
+> vor jeder weiteren Verarbeitung; empirisch mit doppelten IDs je Einzeltyp und im gemeinsamen
+> `ausgaben`/`ausgabenGrabsteine`-Raum belegt. Die zweite Ausprägung (dauerhafte Kontamination
+> über „vollständig wiederherstellen") ist geschlossen, da der einzige Produktivaufrufer
+> zwingend hinter der Orchestrierungs-Konstruktion liegt. Alle vier
+> `Dictionary(uniqueKeysWithValues:)`-Stellen sind auf `uniquingKeysWith:` umgestellt; kein
+> produktiver `uniqueKeysWithValues`-Aufruf verbleibt im Baum. Als benannte, nicht blockierende
+> Lücke: Die Zusicherung hängt allein an `ImportOrchestrierung.init` und ist nicht strukturell
+> oder testseitig gegen einen künftigen Aufrufer abgesichert, der daran vorbeigeht.
+>
+> **B-2 – behoben:** Die Konfliktkonstruktion (gleiche `id`/`revision`, abweichende
+> `geraeteID`) wurde gegen `vorrang(lokal:eingehend:)` als tatsächlich `.konflikt`-erzeugend
+> geprüft; der Test belegt im selben Lauf gesperrtes „Fortfahren", Abbruch ohne neuen Stand und
+> freigeschaltetes „Fortfahren" nach Sammelentscheidung. Selbst ausgeführt: TEST SUCCEEDED für die
+> gesamte Klasse. Der mitbehobene Accessibility-Collapse in `ergebnisAnsicht` ist dadurch
+> ebenfalls empirisch nachgewiesen – ohne ihn wäre der Test bereits an Schritt 1 gescheitert. Alle
+> falschen Aussagen in Test und Dokumentation sind korrigiert.
+>
+> **B-3 – behoben:** Die Wirkungsübersicht zeigt „aktuell → in Datei" für alle sechs Typen plus
+> Formatversion; deckt den Matrixwortlaut vollständig ab.
+>
+> **B-4 – behoben, architektonisch sauber:** Die Trennung in eigene Duplikate-Listen ist die
+> richtige Schnittstelle; der Domain-Layer bleibt frei vom `Installationszustand`. Empirisch
+> belegt: Duplikate aller fünf Typen landen korrekt in den neuen Listen, bleiben Teil der
+> referentiellen Validierung (ein Duplikat mit hängender Referenz wird weiterhin abgelehnt – keine
+> Regression an Invariante 11), und die Kennungsvergabe im Schreiber vergibt für jeden Eintrag
+> eine echte, aufsteigende, lokal vergebene Revision mit der echten `geraeteID`, ohne
+> Zählerrücknahme oder -kollision.
+>
+> **B-5 – behoben:** Der neue Integrationstest deckt Konvergenz über alle sechs Typen inklusive
+> aller fünf Duplikate-Listen, unveränderten `lokalerZaehler` und Feldgleichheit vor/nach dem
+> zweiten Import ab – erfüllt den Pflicht-Fehlerfall der Matrix vollständig.
+>
+> **B-6 – behoben:** Der neue Test belegt die tatsächliche Verdrängung eines 31 Tage alten, nicht
+> angehefteten Stands; die Zählregel kann das Ergebnis nicht verursachen, die Assertion misst
+> tatsächlich die 30-Tage-Regel. Beide Ränder der Grenze sind jetzt abgedeckt.
+>
+> **Regressionen: keine gefunden.** Gezielt geprüfte Nachbarbereiche (einziger Implementierer/
+> Konsument von `ImportSchreiber`, rückwärtskompatibler `ZusammenfuehrungsSchreibplan`-Initialisierer,
+> weiterhin gültige `ReferentielleValidierung`-Suite, unveränderte Ergebnisse bei
+> `uniquingKeysWith:` auf konfliktfreien Eingaben, gesamte `SicherungImportUITests`-Klasse inklusive
+> der drei vorbestehenden Methoden) zeigten keine Verschlechterung.
+>
+> **Außerhalb des Auftrags, nicht blockierend:** ein verlorener Markdown-Listenmarker in
+> `projektstruktur.md` (Formfehler), ein durch B-3 unbenutzt gewordener String-Key im
+> Lokalisierungskatalog, sowie `.pickerStyle(.menu)` als kleine, von keinem B-Befund verlangte,
+> aber harmlose UX-Änderung. Keine Feststellung, die Datenintegrität, Sicherheit, eine
+> Architekturgrenze oder eine explizite P6-Anforderung verletzt.
+>
+> **Benannte Testlücken für Folgearbeit** (kein aktueller Fehler, aber Regressionsrisiko): keine
+> Absicherung der zweiten `uniquingKeysWith:`-Verteidigungslinie selbst; keine strukturelle Sperre,
+> dass „vollständig wiederherstellen" nur nach erfolgreicher Eindeutigkeitsprüfung erreichbar ist;
+> von den fünf Duplikate-Schreibschleifen ist nur `kategorienDuplikate` auf Persistenzebene
+> getestet; der Inhalt der neuen B-3-Wirkungsübersicht ist von keinem Test berührt; B-6 prüft nur
+> den Manifest-Eintrag, nicht das tatsächliche Löschen der Sicherungsdatei.
+
+Vollständiger Wortlaut im Session-Transkript des Hauptagenten; obiges ist die vom Hauptagenten
+erstellte Zusammenfassung der wesentlichen Befunde.
 
 ## Finales Urteil
 
-_Ausstehend._
+`APPROVED`. Alle sechs blockierenden Befunde aus Runde 1 (B-1 bis B-6) sind durch den gebündelten
+Fix-Commit `f390f84` nachweislich behoben; die gezielte Nachprüfung fand keine dadurch verursachte
+Regression und keine Feststellung außerhalb des Auftrags, die Datenintegrität, Sicherheit, eine
+Architekturgrenze oder eine explizite P6-Anforderung verletzt. Paket P6 gilt damit als
+abgeschlossen.
+
+Als Folgearbeit dokumentiert, kein Blocker für dieses Paket:
+- N-1 bis N-8 aus Runde 1 (siehe „Runde 1 — Erstprüfung").
+- Die in Runde 2 benannten Testlücken (zweite Verteidigungslinie gegen doppelte IDs, strukturelle
+  Absicherung der Aufrufreihenfolge vor „vollständig wiederherstellen", Persistenztests für die
+  vier noch ungetesteten Duplikate-Schreibschleifen, Testabdeckung des Inhalts der neuen
+  B-3-Wirkungsübersicht, tatsächliches Löschen der Sicherungsdatei bei B-6).
+- Verlorener Markdown-Listenmarker in `docs/architecture/projektstruktur.md` (Zeile ~264).
+- Unbenutzter String-Key `import.uebersicht.ausgaben_in_datei` in `Localizable.xcstrings`.
