@@ -275,4 +275,92 @@ struct WiederholungsErzeugungsLaufTests {
         let gesamtAufrufe = await zaehler.aufrufeGesamt
         #expect(gesamtAufrufe == 1)
     }
+
+    // MARK: - P8-Akzeptanzmatrix Abschnitt 3.4, Punkt 1 (Snapshot-Fall) und Punkt 4 (Cancellation)
+
+    @Test(
+        """
+        Ein Aufrufer, der eine höhere Generation anfordert als das aktuell laufende Segment trägt, \
+        erzwingt einen Nachlauf auch bei identischem heute – Voraussetzung dafür, dass \
+        WiederholungsRegelverwaltung ihren eigenen Schreibvorgang garantiert sieht, selbst wenn ein \
+        Lauf mit demselben heute bereits läuft (P8-Akzeptanzmatrix Abschnitt 3.4 Punkt 1)
+        """
+    )
+    func testHoehereGenerationErzwingtNachlaufBeiGleichemHeute() async throws {
+        let protokoll = AufrufProtokoll()
+        let tor = Freigabetor()
+        let heute = try tag(2026, 3, 1)
+        let fake = GesteuerteWiederholungsErzeugungFake(protokoll: protokoll, tor: tor, markierungsSerieID: UUID())
+        let lauf = WiederholungsErzeugungsLauf(erzeugung: fake)
+
+        async let erstesErgebnis = lauf.durchfuehren(heute: heute)
+        await protokoll.warteBisErsterAufrufBegonnenHat()
+
+        // Liest die Kennung NACH dem simulierten Schreibvorgang – muss über der Kennung des bereits
+        // laufenden Segments liegen (WiederholungsRegelverwaltungs tatsächliche Aufrufreihenfolge).
+        let generationNachSchreiben = await lauf.generationVorSchreibenErmitteln()
+
+        async let zweitesErgebnis = lauf.durchfuehren(heute: heute, mindestensGeneration: generationNachSchreiben)
+        for _ in 0..<5 { await Task.yield() }
+        await tor.freigeben()
+
+        let (erstes, zweites) = try await (erstesErgebnis, zweitesErgebnis)
+
+        let aufrufe = await protokoll.aufrufeHeute
+        #expect(
+            aufrufe.count == 2,
+            "Trotz identischem heute muss ein zweites, echtes Segment laufen – die angeforderte Generation liegt über der des bereits laufenden Segments."
+        )
+        #expect(aufrufe.allSatisfy { $0 == heute })
+        #expect(
+            erstes != zweites,
+            "Der zweite Aufrufer erhält das Ergebnis seines eigenen Nachlaufs, nicht das ältere Ergebnis.")
+    }
+
+    @Test(
+        """
+        Ein Abbruch des wartenden Aufrufers unterbricht weder den Laufkörper noch räumt er die Sperre \
+        vorzeitig – ein danach eintreffender dritter Aufrufer hängt sich weiterhin am selben, noch \
+        laufenden Segment an, statt ein zweites zu starten (P8-Akzeptanzmatrix Abschnitt 3.4 Punkt 4)
+        """
+    )
+    func testAbbruchDesWartersUnterbrichtLaufkoerperNichtUndRaeumtSperreNichtVorzeitig() async throws {
+        let protokoll = AufrufProtokoll()
+        let tor = Freigabetor()
+        let heute = try tag(2026, 3, 1)
+        let fake = GesteuerteWiederholungsErzeugungFake(protokoll: protokoll, tor: tor, markierungsSerieID: UUID())
+        let lauf = WiederholungsErzeugungsLauf(erzeugung: fake)
+
+        // Der registrierende Aufrufer läuft in einer eigenen, unstrukturierten Task, die der Test
+        // gezielt abbricht, während der Fake-Laufkörper noch im Tor blockiert.
+        let registrierenderTask = Task {
+            try await lauf.durchfuehren(heute: heute)
+        }
+        await protokoll.warteBisErsterAufrufBegonnenHat()
+        registrierenderTask.cancel()
+        for _ in 0..<5 { await Task.yield() }
+
+        // Ein dritter, unabhängiger Aufrufer mit demselben heute hängt sich – trotz des Abbruchs des
+        // registrierenden Aufrufers – weiterhin an dasselbe, noch laufende Segment an. Würde die
+        // Sperre durch den Abbruch vorzeitig geräumt, würde dieser Aufruf fälschlich ein zweites,
+        // eigenständiges Segment starten.
+        async let dritterAufrufer = lauf.durchfuehren(heute: heute)
+        for _ in 0..<5 { await Task.yield() }
+        await tor.freigeben()
+
+        _ = try? await registrierenderTask.value
+        _ = try await dritterAufrufer
+
+        let aufrufe = await protokoll.aufrufeHeute
+        #expect(
+            aufrufe.count == 1,
+            "Der Fake-Laufkörper darf trotz des Abbruchs des wartenden Aufrufers nur einmal tatsächlich ausgeführt worden sein."
+        )
+
+        // Nach echtem Abschluss ist die Sperre wieder frei – ein weiterer Aufruf startet ein neues,
+        // unabhängiges Segment, kein dauerhaft „hängengebliebener" Zustand.
+        _ = try await lauf.durchfuehren(heute: heute)
+        let aufrufeNachAbschluss = await protokoll.aufrufeHeute
+        #expect(aufrufeNachAbschluss.count == 2)
+    }
 }

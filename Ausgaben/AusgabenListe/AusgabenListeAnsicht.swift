@@ -55,6 +55,14 @@ private struct AusgabenListeInhaltAnsicht: View {
     @State private var bearbeitenAuswahl: BearbeitenAuswahl?
     @State private var fehlermeldung: String?
     @State private var rueckgaengig = RueckgaengigZustand()
+    /// Hochzählende Ladegeneration (P8-Akzeptanzmatrix Abschnitt 3.4 Punkt 3, schließt den vormals
+    /// als Opus-Review-Befund R-2 dokumentierten Befund): `laden()` kann sowohl aus dem `.task` beim
+    /// Erscheinen als auch aus `.onReceive(wiederholungsErzeugungAbgeschlossen)` eng benachbart
+    /// ausgelöst werden. Jeder Aufruf erhöht den Zähler und merkt sich seine eigene Nummer; ein
+    /// älterer, noch laufender Durchlauf erkennt daran vor dem Schreiben in `@State`, dass er bereits
+    /// durch einen neueren überholt wurde, und verwirft sein eigenes (veraltetes) Ergebnis, statt die
+    /// bereits sichtbaren, aktuelleren Werte zu überschreiben.
+    @State private var ladeGeneration = 0
 
     /// Für die Kategorie-Auswahl im Bearbeiten-Formular – nur aktive Kategorien, analog zur
     /// Neuanlage in `ErfassungAnsicht`. Eine bereits archivierte, aktuell zugeordnete Kategorie zeigt
@@ -96,15 +104,10 @@ private struct AusgabenListeInhaltAnsicht: View {
             // P7, gezielte Nachbesserung zu Opus-Review-Befund B-4: `beiStart()`/`beiVordergrund()`/
             // `beiDatumswechsel()` laufen entkoppelt im Hintergrund (Matrix §3.3 verbietet einen
             // blockierenden App-Start) – ohne diesen schmalen Aktualisierungspfad bliebe eine dabei
-            // erzeugte Ausgabe unsichtbar, bis die Liste aus einem anderen Grund neu lädt.
-            //
-            // Bekannte, nicht blockierende Einschränkung (Opus-Review-Befund R-2, Runde 3, siehe
-            // P7-Akzeptanzmatrix §8): `laden()` hält keinen Task-Handle und keine Ladegeneration –
-            // trifft dieses Signal zeitlich eng neben dem `.task` oben ein, können sich zwei
-            // Durchläufe verschränken (im ungünstigsten Fall gewinnt der ältere zuletzt und verdrängt
-            // die gerade sichtbar gewordene neue Ausgabe wieder). Kein Datenverlust im Speicher,
-            // selbstheilend beim nächsten Laden. Folgearbeit für P8: gehaltener, bei Neustart
-            // abgebrochener Lade-Task oder eine hochzählende Ladegeneration.
+            // erzeugte Ausgabe unsichtbar, bis die Liste aus einem anderen Grund neu lädt. Dieses
+            // Signal kann zeitlich eng neben dem `.task` oben eintreffen; `laden()`s Ladegeneration
+            // (P8-Akzeptanzmatrix Abschnitt 3.4 Punkt 3, schließt den vormaligen Opus-Review-Befund
+            // R-2) stellt sicher, dass dabei stets der zuletzt gestartete Durchlauf gewinnt.
             .onReceive(NotificationCenter.default.publisher(for: .wiederholungsErzeugungAbgeschlossen)) { _ in
                 Task { await laden() }
             }
@@ -142,15 +145,24 @@ private struct AusgabenListeInhaltAnsicht: View {
     }
 
     private func laden() async {
+        ladeGeneration += 1
+        let eigeneGeneration = ladeGeneration
         do {
             async let geladeneAusgaben = repositories.ausgaben.suchen(AusgabenFilter(), sortierung: .datumAbsteigend)
             async let geladeneKategorien = repositories.kategorien.alle(einschliesslichArchivierter: true)
             async let geladeneHaendler = repositories.haendler.alle(einschliesslichArchivierter: true)
 
-            ausgaben = try await geladeneAusgaben
-            alleKategorien = try await geladeneKategorien
+            let ausgabenErgebnis = try await geladeneAusgaben
+            let kategorienErgebnis = try await geladeneKategorien
             let haendlerListe = try await geladeneHaendler
 
+            // Ein währenddessen gestarteter, neuerer Durchlauf hat bereits gewonnen (oder wird es
+            // gleich tun) – dieser hier verwirft sein eigenes, jetzt veraltetes Ergebnis, statt die
+            // bereits aktuelleren `@State`-Werte zu überschreiben.
+            guard eigeneGeneration == ladeGeneration else { return }
+
+            ausgaben = ausgabenErgebnis
+            alleKategorien = kategorienErgebnis
             kategorienNachID = Dictionary(
                 alleKategorien.map { ($0.metadaten.id, $0) },
                 uniquingKeysWith: { erste, _ in erste }
@@ -160,6 +172,7 @@ private struct AusgabenListeInhaltAnsicht: View {
                 uniquingKeysWith: { erster, _ in erster }
             )
         } catch {
+            guard eigeneGeneration == ladeGeneration else { return }
             fehlermeldung = error.localizedDescription
         }
     }

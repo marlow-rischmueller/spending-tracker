@@ -9,24 +9,19 @@ import Foundation
 /// `ergebnis.neueAusgabenJeSerie[serie.metadaten.id] ?? []` aus dem vollständigen Laufergebnis, statt
 /// eine eigene, engere Erzeugung nur für die betroffene Serie anzustoßen.
 ///
-/// **Überlappung mit einem bereits laufenden automatischen Auslöser – zwei fachlich verschiedene
-/// Fälle (Opus-Review-Befund B-4, gezielte Nachbesserung Runde 3; Details in
-/// `docs/reviews/p7-akzeptanzmatrix.md` §8):**
+/// **Überlappung mit einem bereits laufenden automatischen Auslöser (Opus-Review-Befund B-4;
+/// vollständig behoben in P8, siehe `docs/reviews/p8-akzeptanzmatrix.md` Abschnitt 3.4 Punkt 1 –
+/// frühere Fassungen dieses Kommentars beschrieben hier noch eine offene Snapshot-Lücke):**
 ///
-/// - Läuft der andere Auslöser mit einem **älteren** `heute` als dieser Aufruf (z. B. ein
-///   Vordergrund-Auslöser kurz vor Mitternacht, während dieser Aufruf bereits den neuen Tag trägt),
-///   erzwingt `lauf.durchfuehren(heute:)` zuverlässig einen Nachlauf bis mindestens zu diesem
-///   `heute` (siehe `WiederholungsErzeugungsLauf.durchfuehren(heute:)`), bevor er zurückkehrt –
-///   `neueAusgaben` spiegelt dann tatsächlich die durch diese Änderung fällig gewordenen Termine
-///   wider, nicht nur die eines älteren Laufs.
-/// - Läuft der andere Auslöser dagegen mit **demselben** `heute` (der Regelfall, da beide `heute`
-///   taggenau aus derselben `Uhr` beziehen) und hat sein Laufkörper zu diesem Zeitpunkt bereits
-///   vollständig gelesen, bevor die soeben von `anlage`/`aenderung` committete Serie/Version
-///   sichtbar wurde, bleibt dieser Aufruf am unveränderten Anhäng-Pfad hängen und `neueAusgaben`
-///   kann leer bleiben, obwohl durch die Änderung Termine fällig wurden – **bewusst noch offen,
-///   kein Datenverlust:** Die Erzeugung selbst unterbleibt nicht, sie wird lediglich beim nächsten
-///   Auslöser idempotent nachgeholt; nur der unmittelbare Rückgabewert dieses einen Aufrufs kann die
-///   neue Serie fälschlich nicht ausweisen.
+/// Beide Methoden lesen nach dem eigenen Schreibvorgang über
+/// `lauf.generationVorSchreibenErmitteln()` eine Generationskennung und übergeben sie als
+/// `mindestensGeneration` an `lauf.durchfuehren(heute:mindestensGeneration:)`. Das erzwingt in jedem
+/// Fall – unabhängig von `heute` – einen Lauf, dessen Segment erst **nach** diesem eigenen
+/// Schreibvorgang registriert wurde: Ein bereits laufendes oder bereits registriertes Segment, dessen
+/// Lesevorgang vor diesem Schreibvorgang begonnen haben könnte, wird dafür nie wiederverwendet, selbst
+/// wenn es `heute` bereits abdeckt. `neueAusgaben` spiegelt deshalb zuverlässig die durch diese
+/// Änderung fällig gewordenen Termine wider, auch wenn zum Zeitpunkt des Commits bereits ein Lauf mit
+/// identischem `heute` lief.
 public struct WiederholungsRegelverwaltung: Sendable {
     public let anlage: any WiederholungsRegelAnlage
     public let aenderung: any WiederholungsRegelAenderung
@@ -60,7 +55,10 @@ public struct WiederholungsRegelverwaltung: Sendable {
             nacherzeugungsWahl: nacherzeugungsWahl,
             heute: heute
         )
-        let ergebnis = try await lauf.durchfuehren(heute: heute)
+        // Erst NACH dem Schreibvorgang lesen (siehe Typdokumentation): garantiert, dass ein dafür
+        // erzwungenes Segment die soeben angelegte Serie/Version sieht.
+        let generation = await lauf.generationVorSchreibenErmitteln()
+        let ergebnis = try await lauf.durchfuehren(heute: heute, mindestensGeneration: generation)
         let neueAusgaben = ergebnis.neueAusgabenJeSerie[serie.metadaten.id] ?? []
         return (serie, version, neueAusgaben)
     }
@@ -81,7 +79,10 @@ public struct WiederholungsRegelverwaltung: Sendable {
             neuerZeitplan: neuerZeitplan,
             heute: heute
         )
-        let ergebnis = try await lauf.durchfuehren(heute: heute)
+        // Erst NACH dem Schreibvorgang lesen (siehe Typdokumentation): garantiert, dass ein dafür
+        // erzwungenes Segment die soeben geänderte Version sieht.
+        let generation = await lauf.generationVorSchreibenErmitteln()
+        let ergebnis = try await lauf.durchfuehren(heute: heute, mindestensGeneration: generation)
         let neueAusgaben = ergebnis.neueAusgabenJeSerie[serieID] ?? []
         return (geschlossen, neu, neueAusgaben)
     }
