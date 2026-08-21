@@ -100,6 +100,10 @@ extension WiederholungsSpeicherFake: WiederholungsVorkommnisRepository {
     func vorkommnisse(serieID: UUID) async throws -> [WiederholungsVorkommnis] {
         vorkommnisse.values.filter { $0.serieID == serieID }.sorted { $0.faelligkeitsdatum < $1.faelligkeitsdatum }
     }
+
+    func vorkommnis(ausgabeID: UUID) async throws -> WiederholungsVorkommnis? {
+        vorkommnisse.values.first { $0.ausgabeID == ausgabeID }
+    }
 }
 
 extension WiederholungsSpeicherFake: WiederholungspauseRepository {

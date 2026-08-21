@@ -127,6 +127,44 @@ struct WiederholungRepositoriesPersistenzTests {
         #expect(try await repository.vorkommnisse(serieID: serieID).count == 1)
     }
 
+    @Test(
+        "WiederholungsVorkommnisRepository: vorkommnis(ausgabeID:) findet das korrekte Vorkommnis über einen echten SwiftData-Rundlauf (P8-Akzeptanzmatrix Entscheidung 3)"
+    )
+    func testVorkommnisAusgabeIDRueckwaertssuche() async throws {
+        let speicher = try neuerSpeicher()
+        let repository: any WiederholungsVorkommnisRepository = speicher
+        let tag = try heute()
+        let ersteAusgabeID = UUID()
+        let zweiteAusgabeID = UUID()
+
+        let erstes = try WiederholungsVorkommnis(
+            metadaten: .neuAngelegt(heute: tag),
+            serieID: UUID(),
+            faelligkeitsdatum: tag,
+            status: .erzeugt,
+            erzeugendeVersionID: UUID(),
+            ausgabeID: ersteAusgabeID
+        )
+        let gespeichertesErstes = try await repository.speichern(erstes, heute: tag)
+
+        let zweiteFaelligkeit = try Kalendertag(jahr: 2026, monat: 4, tag: 1)
+        let zweites = try WiederholungsVorkommnis(
+            metadaten: .neuAngelegt(heute: zweiteFaelligkeit),
+            serieID: UUID(),
+            faelligkeitsdatum: zweiteFaelligkeit,
+            status: .erzeugt,
+            erzeugendeVersionID: UUID(),
+            ausgabeID: zweiteAusgabeID
+        )
+        _ = try await repository.speichern(zweites, heute: zweiteFaelligkeit)
+
+        let gefunden = try await repository.vorkommnis(ausgabeID: ersteAusgabeID)
+        #expect(gefunden?.metadaten.id == gespeichertesErstes.metadaten.id)
+
+        let unbekannt = try await repository.vorkommnis(ausgabeID: UUID())
+        #expect(unbekannt == nil, "Eine unbekannte oder manuell erfasste ausgabeID liefert nil, keinen Fehler.")
+    }
+
     @Test("Wiederholungspause: Rundtrip inklusive fortgesetzt(ab:)")
     func testPauseRundtrip() async throws {
         let speicher = try neuerSpeicher()

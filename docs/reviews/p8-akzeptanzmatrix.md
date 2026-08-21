@@ -172,7 +172,7 @@ in `p7-akzeptanzmatrix.md` §8 dokumentierte, bislang zurückgestellte Punkte ve
 - `WiederholungsVorkommnisRepository` (Entscheidung 3): neue Protokollmethode `vorkommnis(ausgabeID:
   UUID) async throws -> WiederholungsVorkommnis?`.
 - `WiederholungsNichtNacherzeugt.swift` (Entscheidung 14): `enum WiederholungsNichtNacherzeugt { static
-  func ermitteln(serie:, versionen:, pausen:, heute:) -> [Kalendertag] }` – dünner Aufrufer wie
+  func ermitteln(serie:, versionen:, pausen:) -> [Kalendertag] }` – dünner Aufrufer wie
   `WiederholungsVorschau`, keine eigene Terminlogik. Liefert die Termine in `[fruehesteVersion.wirksamAb,
   serie.erzeugungAb)`, die ohne die F-16-Entscheidung „nur ab heute" fällig gewesen wären. Leere Liste,
   wenn `serie.erzeugungAb == fruehesteVersion.wirksamAb` (F-16 nicht gewählt bzw. `startdatum >= heute`

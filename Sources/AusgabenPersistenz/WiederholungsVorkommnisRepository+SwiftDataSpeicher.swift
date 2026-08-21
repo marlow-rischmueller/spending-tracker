@@ -80,4 +80,10 @@ extension SwiftDataSpeicher: WiederholungsVorkommnisRepository {
         .sorted { $0.faelligkeitsdatum < $1.faelligkeitsdatum }
         .map(domaene)
     }
+
+    public func vorkommnis(ausgabeID: UUID) async throws -> WiederholungsVorkommnis? {
+        var deskriptor = FetchDescriptor<SDWiederholungsVorkommnis>(predicate: #Predicate { $0.ausgabeID == ausgabeID })
+        deskriptor.fetchLimit = 1
+        return try context.fetch(deskriptor).first.map(domaene)
+    }
 }
