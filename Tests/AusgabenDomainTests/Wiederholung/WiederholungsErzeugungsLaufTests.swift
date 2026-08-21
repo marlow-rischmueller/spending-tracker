@@ -2,6 +2,8 @@ import AusgabenDomain
 import Foundation
 import Testing
 
+@testable import AusgabenDomain
+
 /// Isolierter Zähler, der beim Betreten prüft/festhält, ob bereits ein anderer Aufruf aktiv ist,
 /// bevor eine künstliche Verzögerung beginnt (P7-Akzeptanzmatrix, Pflicht-Tests Ebene 1).
 actor AufrufZaehler {
@@ -88,6 +90,29 @@ actor Freigabetor {
         freigegeben = true
         for wartender in wartende { wartender.resume() }
         wartende.removeAll()
+    }
+}
+
+/// Deterministisches Signal für den exakten Moment, in dem eine bestimmte Segmentkennung registriert
+/// wurde (`WiederholungsErzeugungsLauf.testHakenNachRegistrierung`, nur über `@testable import`
+/// sichtbar) – kein `Task.yield()`/Timing. Der Haken feuert synchron als Teil der Registrierung, direkt
+/// bevor der registrierende Aufruf auf den Abschluss seines Segments wartet; `warteBisRegistriert(_:)`
+/// kehrt deshalb garantiert erst zurück, nachdem die Registrierung (einschließlich `spitzenKennung`)
+/// tatsächlich abgeschlossen ist.
+actor RegistrierungsSignal {
+    private var registrierteKennungen: Set<Int> = []
+    private var wartendeJeKennung: [Int: [CheckedContinuation<Void, Never>]] = [:]
+
+    func registriert(kennung: Int) {
+        registrierteKennungen.insert(kennung)
+        if let wartende = wartendeJeKennung.removeValue(forKey: kennung) {
+            for wartender in wartende { wartender.resume() }
+        }
+    }
+
+    func warteBisRegistriert(_ kennung: Int) async {
+        if registrierteKennungen.contains(kennung) { return }
+        await withCheckedContinuation { wartendeJeKennung[kennung, default: []].append($0) }
     }
 }
 
@@ -324,15 +349,18 @@ struct WiederholungsErzeugungsLaufTests {
         mit Generation 3 ein, verkettet Letzterer ein eigenes Segment 3 an Segment 2, statt an Segment \
         2 anzuhängen: beide Aufrufer kehren erst zurück, sobald ein Segment mit mindestens ihrer \
         eigenen Generation abgeschlossen ist (Nachbesserung: die vorherige Fassung mit geteiltem \
-        `ausstehendesHeute` ließ den dritten Aufrufer an Segment 2 anhängen, das nur Kennung 2 trug)
+        `ausstehendesHeute` ließ den dritten Aufrufer an Segment 2 anhängen, das nur Kennung 2 trug) – \
+        vollständig deterministisch über den `testHakenNachRegistrierung`, kein Task.yield()/Timing
         """
     )
     func testMehrereAufeinanderfolgendeGenerationenVerkettenJeEigenesSegment() async throws {
         let protokoll = AufrufProtokoll()
         let tor = Freigabetor()
+        let registrierung = RegistrierungsSignal()
         let heute = try tag(2026, 3, 1)
         let fake = GesteuerteWiederholungsErzeugungFake(protokoll: protokoll, tor: tor, markierungsSerieID: UUID())
         let lauf = WiederholungsErzeugungsLauf(erzeugung: fake)
+        await lauf.testHakenSetzen { kennung in await registrierung.registriert(kennung: kennung) }
 
         // Segment 1: läuft, blockiert im Fake.
         async let erstesErgebnis = lauf.durchfuehren(heute: heute)
@@ -342,10 +370,11 @@ struct WiederholungsErzeugungsLaufTests {
         // Segment 2 an Segment 1 – Segment 2 kann noch nicht starten, Segment 1 blockiert weiterhin.
         let generationA = await lauf.generationVorSchreibenErmitteln()
         async let ergebnisA = lauf.durchfuehren(heute: heute, mindestensGeneration: generationA)
-        // Lässt Aufrufer As synchrone Verkettungsentscheidung sicher abschließen, bevor Aufrufer B
-        // eintrifft – ohne diesen Yield könnte B fälschlich vor A entscheiden und den hier gezielt
-        // geprüften Fall (B trifft auf eine bereits, aber noch nicht gestartete Kettenspitze) verfehlen.
-        for _ in 0..<5 { await Task.yield() }
+        // Deterministisch statt Task.yield(): kehrt garantiert erst zurück, nachdem Segment 2
+        // tatsächlich registriert wurde (der Testhaken feuert synchron als Teil der Registrierung,
+        // bevor Aufrufer As Aufruf auf den Abschluss seines Segments wartet) – erst danach steht fest,
+        // dass ein jetzt lesender Aufrufer B eine Generation über der von Segment 2 erhält.
+        await registrierung.warteBisRegistriert(generationA)
 
         // Aufrufer B (ein zweiter, unabhängiger Schreibvorgang, dicht nach A, noch während Segment 1
         // weiterhin blockiert und Segment 2 deshalb garantiert noch nicht gestartet ist): muss ein
@@ -354,7 +383,8 @@ struct WiederholungsErzeugungsLaufTests {
         let generationB = await lauf.generationVorSchreibenErmitteln()
         #expect(generationB > generationA, "B liest seine Generation erst nach A – ihr Wert muss strikt höher sein.")
         async let ergebnisB = lauf.durchfuehren(heute: heute, mindestensGeneration: generationB)
-        for _ in 0..<5 { await Task.yield() }
+        // Deterministisch: kehrt erst zurück, nachdem Segment 3 tatsächlich registriert wurde.
+        await registrierung.warteBisRegistriert(generationB)
 
         await tor.freigeben()
 

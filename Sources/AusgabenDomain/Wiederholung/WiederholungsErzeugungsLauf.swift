@@ -72,8 +72,24 @@ public actor WiederholungsErzeugungsLauf {
     private var spitzenKennung: Int?
     private var naechsteSegmentKennung = 1
 
+    /// Testhaken: wird synchron als Teil der Registrierung eines neuen Segments aufgerufen – direkt
+    /// nachdem `kettenspitze`/`spitzenHeute`/`spitzenKennung` gesetzt wurden, aber bevor auf dessen
+    /// Abschluss gewartet wird. Nur über `@testable import` sichtbar, analog
+    /// `SwiftDataSpeicher.naechsterTestFehlerBeimSpeichern` (`docs/testing/README.md`). Erlaubt einem
+    /// Test, deterministisch auf den exakten Moment einer Registrierung zu warten – etwa um zu
+    /// belegen, dass ein Aufrufer A sein Segment tatsächlich registriert hat, bevor ein Aufrufer B
+    /// seine Generation liest –, ohne sich auf `Task.yield()`/Timing zu verlassen. Vorgabewert `nil`,
+    /// keinerlei Wirkung außerhalb von Tests.
+    var testHakenNachRegistrierung: (@Sendable (Int) async -> Void)?
+
     public init(erzeugung: any WiederholungsErzeugung) {
         self.erzeugung = erzeugung
+    }
+
+    /// Setzt `testHakenNachRegistrierung` von außerhalb des Actors – eine reine Eigenschaftszuweisung
+    /// ist von außen nicht aktor-isoliert möglich, siehe Dokumentation der Eigenschaft.
+    func testHakenSetzen(_ haken: @escaping @Sendable (Int) async -> Void) {
+        testHakenNachRegistrierung = haken
     }
 
     /// Reine Lesefunktion ohne Seiteneffekt: die Kennung, die ein **danach** verkettetes Segment
@@ -126,6 +142,7 @@ public actor WiederholungsErzeugungsLauf {
         kettenspitze = neuerTask
         spitzenHeute = zielHeute
         spitzenKennung = kennung
+        await testHakenNachRegistrierung?(kennung)
         return try await neuerTask.value
     }
 
