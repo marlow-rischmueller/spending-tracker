@@ -444,6 +444,62 @@ UI-Test-lastigen Paket relevant und deshalb hier zusätzlich zur Kurzfassung in
   Behoben durch `.sheet(item:)` mit einer lokalen `Identifiable`-Auswahl, die Anzeige und Inhalt an
   denselben Wert bindet.
 
+## Testgruppen in P7 (Wiederkehrende Fachlogik)
+
+Mit Paket P7 entstehen Domain-, Persistenz- und ein UI-Test für Serien, versionierte Regeln,
+materialisierte Vorkommnisse, Pausen, Kündigung und die automatischen Erzeugungsauslöser (F-11 bis
+F-16, ADR-005). Fester Prüfkontext: `docs/reviews/p7-akzeptanzmatrix.md`.
+
+**Ebene 1** – neue Suiten unter `Tests/AusgabenDomainTests/Wiederholung/`, gegen einen eigenen
+Test-Doppelgänger `WiederholungsSpeicherFake` (`Testhilfen/WiederholungsSpeicherFake.swift`, ein
+`actor`, **keine Produktivimplementierung**, analog `SpeicherFake`):
+
+| Datei | Schwerpunkt |
+|---|---|
+| `WiederholungsFaelligkeitsberechnungTests.swift` | Monatsanker 31 über 24 Folgemonate inklusive Schaltjahr; reine Inhaltsänderung liefert identische Fälligkeitsdaten (Regressionstest gegen K3); Intervall-/Ankerwechsel ab Stichtag; Stichtag auf bereits materialisiertes Vorkommnis; `erzeugungAb` bleibt Untergrenze auch bei rückwirkendem Stichtag; Termin in offener Pause nie geliefert, auch nicht nach Fortsetzen; `beendetAm`-Grenzfall (Tag selbst ausgeschlossen, Vortag eingeschlossen); zwei aufeinanderfolgende Zeitplanwechsel ohne Überlappung/Lücke; leere Versionenliste. |
+| `WiederholungsVorschauTests.swift` | Nur Termine `> heute`; ein explizit übersprungener künftiger Termin fehlt; Vorschau einer gekündigten/pausierten Serie liefert verkürzte/leere Liste. |
+| `TerminankerAbleitungTests.swift` | `Terminanker.abgeleitet(aus:einheit:)` für alle vier Einheiten. |
+| `WiederholungsSerieTests.swift`/`WiederholungsRegelVersionTests.swift`/`WiederholungsVorkommnisTests.swift`/`WiederholungspauseTests.swift` | Validierung (Zeitraum, Anker-Einheit-Konsistenz, Status-/Ausgabebezug-Konsistenz), Wither-Methoden, `mitMetadaten`, Codable-Roundtrip und Ablehnung manipulierter Datensätze. |
+| `WiederholungsRegelAnlageTests.swift` | Reine `WiederholungsRegelAnlagePlanung` (F-16: `startdatum`/`heute`-Fälle, Ankerableitung je Einheit, expliziter Anker bleibt erhalten) sowie gegen den Fake: erfolgreiche Anlage, fehlende Wahl hinterlässt keinen Schreibvorgang. |
+| `WiederholungsRegelAenderungTests.swift` | Reine `WiederholungsRegelAenderungPlanung` (Inhalts- vs. Zeitplanänderung, auch der Fall eines legitimen `nil`-Ankers bei `.tage`; ungültiger Stichtag) sowie gegen den Fake: erfolgreiche Änderung, Ablehnung bei unbekannter Serie. |
+| `WiederholungsErzeugungTests.swift` | Ein Lauf über mehrere gleichzeitig fällige Fake-Serien erzeugt alle fehlenden Termine, unbeteiligte (pausierte/leere) Serien tragen nichts bei; doppelter/überlappender Lauf ohne weitere Datensätze; „Nacherzeugung nach vorheriger Ablehnung" (F-16/Entscheidung 5: `.nurAbHeute` erzeugt nie die zuvor abgelehnten Vergangenheitstermine); eine bearbeitete Einzelausnahme und eine spätere Regeländerung zum selben Stichtag bleiben unabhängig. |
+| `WiederholungsErzeugungsLaufTests.swift` | **Entscheidung 8, Reentranz-Nachweis mit echter Unterbrechung:** ein Fake mit `Task.sleep` im Methodenrumpf und einem isolierten `AufrufZaehler` belegt, dass zwei mit `async let` gleichzeitig ausgelöste Aufrufe – der zweite eintreffend während der künstlichen Verzögerung des ersten – sich dieselbe, exakt einmal ausgeführte Task teilen (unterschiedliche Ergebnis-Markierung je tatsächlicher Ausführung deckt eine fehlerhafte Implementierung ohne `laufenderTask`-Sperre auf); ein dritter, erst nach Abschluss ausgelöster Aufruf startet einen neuen, unabhängigen Lauf; ein Fehlschlag der geteilten Task erreicht alle wartenden Aufrufer, danach ist die Sperre wieder frei. |
+| `WiederholungsRegelverwaltungTests.swift` | `serieAnlegen`/`regelAendern` liefern exakt die im selben Lauf neu erzeugten Ausgaben der jeweils eigenen Serie, auch wenn zeitgleich andere Serien existieren. |
+| `WiederholungsAusnahmeBearbeitungTests.swift` | Markiert Vorkommnis korrekt, aktualisiert verknüpfte Ausgabe; inkonsistente Zuordnung sowie unbekannte `vorkommnisID` werden abgelehnt. |
+
+**Ebene 2** – neue Suiten unter `Tests/AusgabenPersistenzTests/`, gegen die echte SwiftData-Umsetzung:
+
+| Datei | Schwerpunkt |
+|---|---|
+| `WiederholungRepositoriesPersistenzTests.swift` | Revisionsvergabe; `versionen(serieID:)` sortiert nach `wirksamAb`; K1-Eindeutigkeit `(serieID, faelligkeitsdatum)` über einen echten SwiftData-Rundlauf (`WiederholungsVorkommnisFehler.terminBereitsVorhanden`, kein Konflikt mit einer anderen Serie); `Wiederholungspause`-Rundtrip inklusive `fortgesetzt(ab:)`. |
+| `WiederholungsRegelAnlagePersistenzTests.swift` | Atomarität (Serie + Version in genau einem `save()`), Fehlerinjektion (kein Teilzustand, geprüft über denselben und einen frischen `SwiftDataSpeicher`), `nacherzeugungswahlErforderlich` ohne Schreibvorgang. |
+| `WiederholungsRegelAenderungPersistenzTests.swift` | Atomarität (Schließen + Neuanlage in genau einem `save()`), Fehlerinjektion, ungültiger Stichtag ohne Schreibvorgang. |
+| `WiederholungsErzeugungPersistenzTests.swift` | Ein Lauf über drei gleichzeitig fällige Serien (mehrere Termine, pausiert, bereits vollständig erzeugt) schreibt alle neuen Zeilen in genau einem `save()`; Fehlerinjektion mitten in einem solchen Mehr-Serien-Lauf hinterlässt für keine beteiligte Serie einen Teilbestand; Absturz-während-Erzeugung mit mehreren fälligen Terminen derselben Serie; ein Lauf ohne fällige Serie liefert ein leeres Ergebnis, keinen Fehler. |
+| `WiederholungsErzeugungsLaufPersistenzTests.swift` | Gegen einen echten `SwiftDataSpeicher` (keine künstliche Verzögerung nötig, echte SwiftData-I/O suspendiert bereits real): zwei mit `async let` gleichzeitig ausgelöste `durchfuehren(heute:)`-Aufrufe erzeugen zusammen exakt dieselbe Menge wie ein einzelner, `anzahlSpeichernAufrufe == 1`. |
+| `WiederholungsAusnahmeBearbeitungPersistenzTests.swift` | Atomarität, Fehlerinjektion, inkonsistente Zuordnung ohne Schreibvorgang. |
+| `MigrationTests.swift` (vierte `@Suite`, „Migration SchemaV4 -> SchemaV5") | Neuer, dauerhaft eingecheckter `SchemaV4`-Fixture-Store; vier neue Tabellen leer, aber lesbar; ein vollständiger Erzeugungslauf funktioniert unmittelbar nach der Migration. |
+
+**Ebene 3** – eine neue Testdatei unter `AusgabenUITests/`:
+
+| Datei | Schwerpunkt |
+|---|---|
+| `WiederholungErzeugungAppStartUITests.swift` (Entscheidung 12) | Mit `UI_TESTS_IN_MEMORY_SPEICHER=1` **und** `UI_TESTS_WIEDERHOLUNG_FAELLIGE_SERIE=1` gestartet – die geseedete, rückdatierte Beispielserie erzeugt beim App-Start ohne jede manuelle Interaktion sichtbar wiederkehrend erzeugte Ausgaben in der Ausgabenliste. |
+
+Vordergrund-Wechsel und Datumswechsel während der Laufzeit bleiben bewusst ohne eigenen XCUITest
+(Hintergrund-/Vordergrund-Simulation und simulierter Tageswechsel sind in XCUITest/Simulator bekannt
+unzuverlässig): Die fachliche Korrektheit ist durch die Ebene-1/2-Tests von
+`WiederholungsErzeugungsLauf`/`WiederholungsErzeugung` vollständig abgedeckt, die drei- bis
+vierzeiligen Weiterleitungsmethoden `beiVordergrund()`/`beiDatumswechsel()`
+(`WiederholungsErzeugungsAusloeser`) selbst bleiben bewusst ungetestete, minimale Glue-Code – analog
+`AusgabenModelContainer.erzeugeProduktiv()`.
+
+**Umgebungsbedingte Einschränkung dieser Runde:** `xcodebuild test` scheiterte im ausführenden
+Sandbox/CLI-Kontext an `FBSOpenApplicationServiceErrorDomain`/`RequestDenied` beim Öffnen der App auf
+dem Simulator (kein GUI-Session-Zugriff) – ein reines Umgebungsproblem, kein Testfehler:
+`xcodebuild build-for-testing` für Schema `Ausgaben` (App-Target **und** `AusgabenUITests`) ist
+fehlerfrei durchgelaufen. Der neue UI-Test muss deshalb bei der nächsten interaktiven Ausführung auf
+einem echten Xcode/Simulator-Arbeitsplatz nachvollzogen werden.
+
 ## Prüfkette stellt sicher
 
 Die lokale Prüfkette `scripts/pruefen.sh` erzwingt:

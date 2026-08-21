@@ -15,6 +15,10 @@ struct AusgabenApp: App {
     @State private var repositories: AppRepositories?
     @State private var erfordertEinrichtung = false
     @State private var initialisierungsFehler: String?
+    /// Seit P7: hält die app-weit geteilte `WiederholungsErzeugungsLauf`-Instanz (Entscheidung 8/10
+    /// der P7-Akzeptanzmatrix) und leitet die automatischen Auslöser aus ADR-005 §4.5 weiter.
+    @State private var wiederholungsAusloeser: WiederholungsErzeugungsAusloeser?
+    @Environment(\.scenePhase) private var scenePhase
 
     private let uhr: any Uhr = SystemUhr()
 
@@ -46,6 +50,13 @@ struct AusgabenApp: App {
             .task {
                 await initialisieren()
             }
+            .onChange(of: scenePhase) { _, neuePhase in
+                guard neuePhase == .active else { return }
+                Task { await wiederholungsAusloeser?.beiVordergrund() }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+                Task { await wiederholungsAusloeser?.beiDatumswechsel() }
+            }
         }
     }
 
@@ -68,6 +79,28 @@ struct AusgabenApp: App {
                 (verwendetTestSpeicher
                 ? AusgabenModelContainer.erzeugeInMemory() : AusgabenModelContainer.erzeugeProduktiv())
             let speicher = SwiftDataSpeicher(container: container)
+
+            // Eine einzige, app-weite `WiederholungsErzeugungsLauf`-Instanz (Entscheidung 8/10 der
+            // P7-Akzeptanzmatrix), injiziert sowohl in den Auslöser unten als auch in
+            // `WiederholungsRegelverwaltung` – zwei unabhängig konstruierte Instanzen hätten je ihr
+            // eigenes `laufenderTask` und würden zwei gleichzeitige vollständige Läufe nicht verhindern.
+            let wiederholungsErzeugungsLauf = WiederholungsErzeugungsLauf(erzeugung: speicher)
+            let wiederholungsRegelverwaltung = WiederholungsRegelverwaltung(
+                anlage: speicher,
+                aenderung: speicher,
+                lauf: wiederholungsErzeugungsLauf
+            )
+            let ausloeser = WiederholungsErzeugungsAusloeser(lauf: wiederholungsErzeugungsLauf, uhr: uhr)
+            wiederholungsAusloeser = ausloeser
+
+            if verwendetTestSpeicher {
+                try await seedeWiederholungsTestserieFallsAngefordert(speicher: speicher, heute: uhr.heute())
+            }
+            // App-Start-Auslöser (ADR-005 §4.5) – läuft, bevor `erfordertEinrichtung` unten aus dem
+            // Kategorienbestand ermittelt wird, damit eine über Entscheidung 12 geseedete Testserie
+            // ohne jede manuelle Interaktion sichtbar erzeugte Ausgaben hinterlässt.
+            await ausloeser.beiStart()
+
             let sicherungsVerzeichnis =
                 verwendetTestSpeicher
                 ? FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -84,7 +117,13 @@ struct AusgabenApp: App {
                 grabsteine: speicher,
                 installationszustand: speicher,
                 importSchreiber: speicher,
-                sicherungsVerwaltung: sicherungsVerwaltung
+                sicherungsVerwaltung: sicherungsVerwaltung,
+                wiederholungsSerien: speicher,
+                wiederholungsRegelVersionen: speicher,
+                wiederholungsVorkommnisse: speicher,
+                wiederholungspausen: speicher,
+                wiederholungsRegelverwaltung: wiederholungsRegelverwaltung,
+                wiederholungsAusnahmeBearbeitung: speicher
             )
             let bestand = try await neueRepositories.kategorien.alle(einschliesslichArchivierter: true)
             repositories = neueRepositories
@@ -99,6 +138,35 @@ struct AusgabenApp: App {
         } catch {
             initialisierungsFehler = error.localizedDescription
         }
+    }
+
+    /// Testbares Auslösen ohne Regelverwaltungs-UI (Entscheidung 12 der P7-Akzeptanzmatrix, analog
+    /// `UI_TESTS_IMPORT_DATEI_PFAD`): Nur wirksam gemeinsam mit `UI_TESTS_IN_MEMORY_SPEICHER=1`. Legt
+    /// zunächst die Standardkategorien an (wie ein regulärer Ersteinrichtungs-Abschluss), damit die
+    /// anschließend geseedete, rückdatierte Beispielserie tatsächlich ohne den überspringbaren
+    /// Einrichtungsablauf (F-01) sichtbar wird, und danach eine feste monatliche Serie mit
+    /// Startdatum vor zwei Monaten – ihr erster Lauf (`beiStart()`, direkt im Anschluss) erzeugt
+    /// bereits mehrere fällige Ausgaben.
+    private func seedeWiederholungsTestserieFallsAngefordert(speicher: SwiftDataSpeicher, heute: Kalendertag)
+        async throws
+    {
+        guard ProcessInfo.processInfo.environment["UI_TESTS_WIEDERHOLUNG_FAELLIGE_SERIE"] == "1" else { return }
+        _ = try await StammdatenEinrichtung(abschluss: speicher).abschliessen(zahlungsquellen: [], heute: heute)
+        let kategorieRepository: any KategorieRepository = speicher
+        guard let kategorie = try await kategorieRepository.alle(einschliesslichArchivierter: true).first else {
+            return
+        }
+
+        let anlage: any WiederholungsRegelAnlage = speicher
+        _ = try await anlage.anlegen(
+            name: "UI-Test-Serie",
+            startdatum: heute.plus(monate: -2),
+            intervall: try Wiederholungsintervall(einheit: .monate, vielfaches: 1),
+            anker: nil,
+            vorlage: WiederholungsVorlage(betrag: try Geldbetrag(cent: 999), kategorieID: kategorie.metadaten.id),
+            nacherzeugungsWahl: .vergangeneTermineNacherzeugen,
+            heute: heute
+        )
     }
 
     /// `Application Support/Sicherungen/` (ADR-007 §4.3), außerhalb der Datenbankdatei.

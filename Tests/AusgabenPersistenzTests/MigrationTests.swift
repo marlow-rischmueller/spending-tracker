@@ -330,3 +330,79 @@ struct MigrationVonSchemaV3Tests {
         #expect(try await ausgabeRepository.finden(id: SchemaV3FixtureDaten.ausgabeImPapierkorbID) == nil)
     }
 }
+
+/// Migrationstests gegen den eingecheckten `SchemaV4`-Fixture-Store – durchläuft ausschließlich die
+/// `.lightweight`-Stufe `SchemaV4` → `SchemaV5` (P7, vier neue Wiederholungs-Tabellen). Die erwarteten
+/// Werte sind `SchemaV4FixtureDaten` entnommen. Wiederholungs-frei im Ausgangszustand (das Konzept
+/// existiert erst ab `SchemaV5`) – die Migration prüft die reine Struktur-Erweiterung.
+@Suite("Migration SchemaV4 -> SchemaV5")
+struct MigrationVonSchemaV4Tests {
+    private func migrierterSpeicher() throws -> SwiftDataSpeicher {
+        try migrierterSpeicherFuerFixture(ressource: "ausgaben-schema-v4", unterverzeichnis: "Fixtures/SchemaV4")
+    }
+
+    @Test("Installationszustand bleibt über die Migration hinweg unverändert erhalten")
+    func testInstallationszustandUnveraendert() async throws {
+        let speicher = try migrierterSpeicher()
+        let zustand = try await speicher.lesen()
+        #expect(zustand.geraeteID == SchemaV4FixtureDaten.installationsGeraeteID)
+        #expect(zustand.lokalerZaehler == SchemaV4FixtureDaten.installationsZaehler)
+    }
+
+    @Test("Stammdaten und Ausgaben behalten ihre Werte")
+    func testStammdatenUndAusgabenBleibenErhalten() async throws {
+        let speicher = try migrierterSpeicher()
+        let kategorieRepository: any KategorieRepository = speicher
+        let ausgabeRepository: any AusgabeRepository = speicher
+        let grabsteinRepository: any GrabsteinRepository = speicher
+
+        let wohnen = try #require(await kategorieRepository.finden(id: SchemaV4FixtureDaten.wohnenID))
+        #expect(wohnen.name == "Wohnen")
+
+        let regulaer = try #require(await ausgabeRepository.finden(id: SchemaV4FixtureDaten.ausgabeRegulaerID))
+        #expect(regulaer.betrag.cent == 89000)
+        #expect(regulaer.geloeschtAm == nil)
+
+        let papierkorb = try #require(
+            await ausgabeRepository.finden(id: SchemaV4FixtureDaten.ausgabeImPapierkorbID)
+        )
+        #expect(papierkorb.geloeschtAm != nil)
+
+        let grabsteine = try await grabsteinRepository.alle()
+        #expect(grabsteine.count == 1)
+        #expect(grabsteine.first?.id == SchemaV4FixtureDaten.grabsteinID)
+    }
+
+    @Test("Die vier neuen Wiederholungs-Tabellen sind nach der Migration leer, aber lesbar")
+    func testWiederholungsTabellenSindLeerAberLesbar() async throws {
+        let speicher = try migrierterSpeicher()
+        let serieRepository: any WiederholungsSerieRepository = speicher
+        #expect(try await serieRepository.alle().isEmpty)
+    }
+
+    @Test("Ein vollständiger Erzeugungslauf funktioniert unmittelbar nach der Migration")
+    func testErzeugungsLaufFunktioniertNachMigration() async throws {
+        let speicher = try migrierterSpeicher()
+        let heute = try Kalendertag(jahr: 2026, monat: 9, tag: 1)
+        let erzeugung: any WiederholungsErzeugung = speicher
+        let ergebnis = try await erzeugung.vollstaendigenLaufDurchfuehren(heute: heute)
+        #expect(ergebnis.neueAusgabenJeSerie.isEmpty)
+
+        let anlage: any WiederholungsRegelAnlage = speicher
+        let vorlage = WiederholungsVorlage(
+            betrag: try Geldbetrag(cent: 500),
+            kategorieID: SchemaV4FixtureDaten.wohnenID
+        )
+        let (serie, _) = try await anlage.anlegen(
+            name: "Test",
+            startdatum: heute,
+            intervall: try Wiederholungsintervall(einheit: .monate, vielfaches: 1),
+            anker: nil,
+            vorlage: vorlage,
+            nacherzeugungsWahl: nil,
+            heute: heute
+        )
+        let zweiterLauf = try await erzeugung.vollstaendigenLaufDurchfuehren(heute: heute)
+        #expect(zweiterLauf.neueAusgabenJeSerie[serie.metadaten.id]?.count == 1)
+    }
+}

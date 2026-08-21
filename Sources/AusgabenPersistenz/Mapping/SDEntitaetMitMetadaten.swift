@@ -20,6 +20,10 @@ extension SDUnterkategorie: SDEntitaetMitMetadaten {}
 extension SDHaendler: SDEntitaetMitMetadaten {}
 extension SDZahlungsquelle: SDEntitaetMitMetadaten {}
 extension SDAusgabe: SDEntitaetMitMetadaten {}
+extension SDWiederholungsSerie: SDEntitaetMitMetadaten {}
+extension SDWiederholungsRegelVersion: SDEntitaetMitMetadaten {}
+extension SDWiederholungsVorkommnis: SDEntitaetMitMetadaten {}
+extension SDWiederholungspause: SDEntitaetMitMetadaten {}
 
 /// Liest die gemeinsamen Metadaten eines SwiftData-Modells als `EntitaetsMetadaten`.
 ///

@@ -7,11 +7,11 @@ import SwiftData
 /// automatisch möglich wären").
 public enum AusgabenMigrationPlan: SchemaMigrationPlan {
     public static var schemas: [any VersionedSchema.Type] {
-        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self]
+        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self]
     }
 
     public static var stages: [MigrationStage] {
-        [migrationV1ZuV2, migrationV2ZuV3, migrationV3ZuV4]
+        [migrationV1ZuV2, migrationV2ZuV3, migrationV3ZuV4, migrationV4ZuV5]
     }
 
     /// Die Stufe ist bewusst `.custom` statt `.lightweight`, obwohl das neue Attribut
@@ -52,5 +52,13 @@ public enum AusgabenMigrationPlan: SchemaMigrationPlan {
     static let migrationV3ZuV4 = MigrationStage.lightweight(
         fromVersion: SchemaV3.self,
         toVersion: SchemaV4.self
+    )
+
+    /// `SchemaV4` → `SchemaV5` (P7): rein additiv – die vier neuen Wiederholungs-Tabellen entstehen
+    /// leer, keine bestehende Zeile wird verändert. `.lightweight` genügt aus demselben Grund wie
+    /// `migrationV3ZuV4`.
+    static let migrationV4ZuV5 = MigrationStage.lightweight(
+        fromVersion: SchemaV4.self,
+        toVersion: SchemaV5.self
     )
 }

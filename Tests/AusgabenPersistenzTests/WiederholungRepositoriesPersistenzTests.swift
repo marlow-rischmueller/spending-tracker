@@ -1,0 +1,128 @@
+import AusgabenDomain
+import Foundation
+import Testing
+
+@testable import AusgabenPersistenz
+
+/// Persistenztests für die vier neuen Repository-Protokolle gegen einen echten
+/// In-Memory-SwiftData-Rundlauf (analog `HaendlerRepositoryPersistenzTests` etc.).
+@Suite("Wiederholungs-Repositories – Persistenz")
+struct WiederholungRepositoriesPersistenzTests {
+    private func heute() throws -> Kalendertag { try Kalendertag(jahr: 2026, monat: 3, tag: 1) }
+
+    private func serie(erzeugungAb: Kalendertag) -> WiederholungsSerie {
+        WiederholungsSerie(metadaten: .neuAngelegt(heute: erzeugungAb), name: "Miete", erzeugungAb: erzeugungAb)
+    }
+
+    private func version(serieID: UUID, wirksamAb: Kalendertag, betragCent: Int64 = 999) throws
+        -> WiederholungsRegelVersion
+    {
+        try WiederholungsRegelVersion(
+            metadaten: .neuAngelegt(heute: wirksamAb),
+            serieID: serieID,
+            wirksamAb: wirksamAb,
+            wirksamBis: nil,
+            intervall: try Wiederholungsintervall(einheit: .monate, vielfaches: 1),
+            anker: try Terminanker(tagImMonat: wirksamAb.tag),
+            vorlage: WiederholungsVorlage(betrag: try Geldbetrag(cent: betragCent), kategorieID: UUID())
+        )
+    }
+
+    @Test("WiederholungsSerieRepository: Revisionsvergabe bei Neuanlage und Aktualisierung")
+    func testSerieRevisionsvergabe() async throws {
+        let speicher = try neuerSpeicher()
+        let repository: any WiederholungsSerieRepository = speicher
+        let tag = try heute()
+        let neu = try await repository.speichern(serie(erzeugungAb: tag), heute: tag)
+        #expect(neu.metadaten.aenderungskennung.revision == 1)
+
+        let aktualisiert = try await repository.speichern(
+            WiederholungsSerie(metadaten: neu.metadaten, name: "Miete (geändert)", erzeugungAb: tag),
+            heute: tag
+        )
+        #expect(aktualisiert.metadaten.aenderungskennung.revision == 2)
+        #expect(try await repository.finden(id: neu.metadaten.id)?.name == "Miete (geändert)")
+        #expect(try await repository.alle().count == 1)
+    }
+
+    @Test("WiederholungsRegelVersionRepository: versionen(serieID:) liefert aufsteigend nach wirksamAb sortiert")
+    func testVersionenSortiertNachWirksamAb() async throws {
+        let speicher = try neuerSpeicher()
+        let serieRepo: any WiederholungsSerieRepository = speicher
+        let versionRepo: any WiederholungsRegelVersionRepository = speicher
+        let tag = try heute()
+        let angelegteSerie = try await serieRepo.speichern(serie(erzeugungAb: tag), heute: tag)
+
+        let spaetereVersion = try await versionRepo.speichern(
+            try version(serieID: angelegteSerie.metadaten.id, wirksamAb: try Kalendertag(jahr: 2026, monat: 6, tag: 1)),
+            heute: tag
+        )
+        let frueherVersion = try await versionRepo.speichern(
+            try version(serieID: angelegteSerie.metadaten.id, wirksamAb: tag),
+            heute: tag
+        )
+        let alle = try await versionRepo.versionen(serieID: angelegteSerie.metadaten.id)
+        #expect(alle.map(\.metadaten.id) == [frueherVersion.metadaten.id, spaetereVersion.metadaten.id])
+    }
+
+    @Test(
+        "WiederholungsVorkommnisRepository: K1-Eindeutigkeit (serieID, faelligkeitsdatum) über echten SwiftData-Rundlauf"
+    )
+    func testVorkommnisK1Eindeutigkeit() async throws {
+        let speicher = try neuerSpeicher()
+        let repository: any WiederholungsVorkommnisRepository = speicher
+        let tag = try heute()
+        let serieID = UUID()
+        let erstes = try WiederholungsVorkommnis(
+            metadaten: .neuAngelegt(heute: tag),
+            serieID: serieID,
+            faelligkeitsdatum: tag,
+            status: .uebersprungen,
+            erzeugendeVersionID: UUID(),
+            ausgabeID: nil
+        )
+        _ = try await repository.speichern(erstes, heute: tag)
+
+        let konfliktierendes = try WiederholungsVorkommnis(
+            metadaten: .neuAngelegt(heute: tag),
+            serieID: serieID,
+            faelligkeitsdatum: tag,
+            status: .uebersprungen,
+            erzeugendeVersionID: UUID(),
+            ausgabeID: nil
+        )
+        await #expect(throws: WiederholungsVorkommnisFehler.terminBereitsVorhanden) {
+            _ = try await repository.speichern(konfliktierendes, heute: tag)
+        }
+
+        // Dasselbe Datum unter einer anderen Serie ist kein Konflikt.
+        let andereSerie = try WiederholungsVorkommnis(
+            metadaten: .neuAngelegt(heute: tag),
+            serieID: UUID(),
+            faelligkeitsdatum: tag,
+            status: .uebersprungen,
+            erzeugendeVersionID: UUID(),
+            ausgabeID: nil
+        )
+        _ = try await repository.speichern(andereSerie, heute: tag)
+        #expect(try await repository.vorkommnisse(serieID: serieID).count == 1)
+    }
+
+    @Test("Wiederholungspause: Rundtrip inklusive fortgesetzt(ab:)")
+    func testPauseRundtrip() async throws {
+        let speicher = try neuerSpeicher()
+        let repository: any WiederholungspauseRepository = speicher
+        let tag = try heute()
+        let serieID = UUID()
+        let offenePause = try Wiederholungspause(
+            metadaten: .neuAngelegt(heute: tag), serieID: serieID, von: tag, bis: nil)
+        let gespeichert = try await repository.speichern(offenePause, heute: tag)
+        #expect(gespeichert.bis == nil)
+
+        let fortsetzungsdatum = try Kalendertag(jahr: 2026, monat: 6, tag: 1)
+        let fortgesetzt = try await repository.speichern(
+            gespeichert.fortgesetzt(ab: fortsetzungsdatum), heute: fortsetzungsdatum)
+        #expect(fortgesetzt.bis == (try Kalendertag(jahr: 2026, monat: 5, tag: 31)))
+        #expect(try await repository.pausen(serieID: serieID).count == 1)
+    }
+}

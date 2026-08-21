@@ -247,9 +247,31 @@ ausschließlich für `Ausgabe`, keine Grabsteine für Stammdaten (P6-Akzeptanzma
 Details in [`persistenz-schema.md`](persistenz-schema.md), Abschnitt „P6: Grabsteine, Import-Schreiber,
 Migrationssicherung".
 
+**Vierte konkrete Ergänzung: `WiederholungsRegelAnlage`/`WiederholungsRegelAenderung`/
+`WiederholungsAusnahmeBearbeitung` (P7).** Der mit P7 anstehende Fall – wiederkehrende Ausgaben,
+ADR-005 – bestätigt die Zurückstellung erneut: Alle drei bleiben eng auf ihren jeweiligen
+Anwendungsfall zugeschnitten (Serie+Version, Version schließen+anlegen, Ausgabe-Update+Ausnahme-
+Markierung), kein generisches `inTransaktion { … }`. Die eigentliche Planungsentscheidung
+(`erzeugungAb`-Wahl bei `WiederholungsRegelAnlage`, Zeitplan-Übernahme bei einer reinen
+Inhaltsänderung bei `WiederholungsRegelAenderung`) liegt in reinen, persistenzfreien
+`AusgabenDomain`-Funktionen (`WiederholungsRegelAnlagePlanung`/`WiederholungsRegelAenderungPlanung`),
+die sowohl `SwiftDataSpeicher` als auch der Domain-Test-Doppelgänger aufrufen – dasselbe Prinzip wie
+`Aenderungskennungsvergabe`.
+
+**`WiederholungsErzeugung.vollstaendigenLaufDurchfuehren(heute:)` ist die einzige tatsächlich
+variable Mehr-Entitäten-Transaktion des Projekts** – sie schreibt nicht eine feste Anzahl Entitäten,
+sondern beliebig viele `Ausgabe`-/`WiederholungsVorkommnis`-Paare über beliebig viele Serien hinweg,
+alle in einem `sichernMitRollback()` (P7-Akzeptanzmatrix, Entscheidung 7 – ADR-005 §4.5 „in genau
+einem Speichervorgang" wörtlich gelesen, nicht als „ein Speichervorgang je Serie"). Bleibt trotzdem
+kein Vorgriff auf ein generisches `inTransaktion { … }`: Sie ist weiterhin eine einzige, konkrete
+Methode für genau diesen einen Anwendungsfall, keine wiederverwendbare Transaktionsschnittstelle für
+andere Aufrufer. Die zugehörige Laufsperre (`WiederholungsErzeugungsLauf`) und ihre Begründung, warum
+bloße Aktor-Isolation dafür nicht ausreicht, sind ausführlich in
+`Sources/AusgabenDomain/Wiederholung/WiederholungsErzeugungsLauf.swift` dokumentiert. Details in
+[`persistenz-schema.md`](persistenz-schema.md), Abschnitt „P7: Wiederkehrende Ausgaben".
+
 ## Nicht Teil dieses Pakets
 
-- Serien, Regelversionen, Vorkommnisse und ihre Repository-Schnittstellen (ADR-005, P7).
 - UI, Fachdaten-Attrappen, konkrete P4–P9-Features.
 
 SwiftData, das `AusgabenPersistenz`-Target und die Datenbankmodelle waren zum Zeitpunkt dieses

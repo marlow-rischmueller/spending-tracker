@@ -202,9 +202,10 @@ F-09-Fall „bestehende Ausgabe nachträglich mit einem Händler versehen").
 | `SchemaV1` (1.0.0) | Erste Version: die sechs Modelle wie oben beschrieben. |
 | `SchemaV2` (2.0.0) | `SDAusgabe` erhält `waehrungscode: String = "EUR"`. |
 | `SchemaV3` (3.0.0, P5) | `SDKategorie` erhält `istAngeheftet: Bool = false` (F-04, `Kategorie.istAngeheftet`). |
-| `SchemaV4` (4.0.0, aktuell, P6) | Neu: `SDGrabstein` (`id`, `entitaetsTyp: String`, `revision: Int64`, `geraeteID: UUID`) – der Rest einer endgültig gelöschten `Ausgabe` (F-10, ADR-009 §4.7). Rein additiv, alle sechs übrigen Modelle unverändert. |
+| `SchemaV4` (4.0.0, P6) | Neu: `SDGrabstein` (`id`, `entitaetsTyp: String`, `revision: Int64`, `geraeteID: UUID`) – der Rest einer endgültig gelöschten `Ausgabe` (F-10, ADR-009 §4.7). Rein additiv, alle sechs übrigen Modelle unverändert. |
+| `SchemaV5` (5.0.0, aktuell, P7) | Neu: vier Wiederholungs-Tabellen `SDWiederholungsSerie`, `SDWiederholungsRegelVersion`, `SDWiederholungsVorkommnis`, `SDWiederholungspause` (F-11 bis F-16, ADR-005). Rein additiv, alle sieben übrigen Modelle unverändert. |
 
-`AktuellesSchema.swift` bündelt Typaliase auf die jeweils aktuelle Version (`SchemaV4`), damit
+`AktuellesSchema.swift` bündelt Typaliase auf die jeweils aktuelle Version (`SchemaV5`), damit
 `SwiftDataSpeicher` und die Mapping-Schicht nicht direkt auf eine konkrete Versionsnummer verweisen.
 
 **Warum es in P3 bereits eine zweite Version gibt.** ADR-003 §6 verlangt: „Ein Migrationstest lädt
@@ -285,6 +286,36 @@ ADR-007 §4.3/§4.4) liegen bewusst vollständig in `AusgabenDomain`, nicht in `
 testbar bleiben (ADR-007 §6). Das Manifest liegt als eigene JSON-Datei neben den Sicherungsdateien,
 außerhalb der SwiftData-Datenbank.
 
+## P7: Wiederkehrende Ausgaben
+
+**`SDWiederholungsRegelVersion` bildet `Wiederholungsintervall`/`Terminanker`/`WiederholungsVorlage`
+als flache Attribute ab statt als kodierten Blob** – konsistent mit der bestehenden „flache Attribute
+statt eingebetteter Wertetypen"-Linie (siehe `Aenderungskennung` oben): `intervallEinheit: String`,
+`intervallVielfaches: Int`, vier optionale Anker-Felder (`ankerTyp`, `ankerWochentag`,
+`ankerTagImMonat`, `ankerMonat` – `ankerTagImMonat` wird sowohl für `.tagImMonat` als auch für den
+Tag-Anteil von `.monatUndTag` wiederverwendet) sowie sechs `vorlage*`-Felder. `WiederholungsRegelVersionMapping.swift`
+kapselt die Hin-/Rückrichtung dieser Kodierung.
+
+**`WiederholungsErzeugung.vollstaendigenLaufDurchfuehren(heute:)` (`WiederholungsErzeugung+SwiftDataSpeicher.swift`)
+ist die größte Mehr-Entitäten-Transaktion des Projekts:** liest alle Serien sowie je Serie ihre
+Versionen/Pausen/Vorkommnisse, berechnet über die reine `WiederholungsFaelligkeitsberechnung`
+(`AusgabenDomain`) die fehlenden Termine, bereitet **alle** daraus entstehenden `SDAusgabe`-/
+`SDWiederholungsVorkommnis`-Zeilen **aller** Serien im selben `ModelContext` vor und ruft danach
+**ein einziges** `sichernMitRollback()` für den gesamten Lauf auf – bewusst eine Transaktion über
+alle betroffenen Serien statt pro Serie atomar (P7-Akzeptanzmatrix, Entscheidung 7), damit ADR-005
+§4.5 („in genau einem Speichervorgang") wörtlich statt als Verengung gelesen wird. Die zugehörige
+Laufsperre (`WiederholungsErzeugungsLauf`, ein `actor` mit explizit verwalteter `laufenderTask`) liegt
+vollständig in `AusgabenDomain`, da sie keinen SwiftData-Bezug hat – siehe deren ausführliche
+Dokumentation zur Reentranz-Problematik reiner Aktor-Isolation.
+
+`WiederholungsRegelAnlage`/`WiederholungsRegelAenderung`/`WiederholungsAusnahmeBearbeitung` folgen dem
+etablierten Muster enger, mehrere Entitäten umfassender Transaktionen (`ErsteinrichtungAbschluss`,
+`AusgabeErfassung`): jeweils **ein** `sichernMitRollback()` über die betroffenen Zeilen. Die
+eigentliche Planungslogik (`erzeugungAb`-Wahl, Zeitplan-Übernahme bei einer Inhaltsänderung) liegt in
+reinen, persistenzfreien `AusgabenDomain`-Funktionen (`WiederholungsRegelAnlagePlanung`,
+`WiederholungsRegelAenderungPlanung`), die sowohl `SwiftDataSpeicher` als auch der
+Domain-Test-Doppelgänger aufrufen – analog `Aenderungskennungsvergabe`.
+
 ## Fixture-Store
 
 `Tests/AusgabenPersistenzTests/Fixtures/SchemaV1/ausgaben-schema-v1.store` ist ein kleiner,
@@ -308,26 +339,34 @@ dritten, dauerhaften Ausgangsstand direkt in `SchemaV3` – der Migrationsplan u
 **ohne** Grabstein-Zeile (Grabsteine existieren als Konzept erst ab `SchemaV4`) – die Migration prüft
 hier die reine additive Struktur-Erweiterung.
 
+`Tests/AusgabenPersistenzTests/Fixtures/SchemaV4/ausgaben-schema-v4.store` (P7) ergänzt einen
+vierten, dauerhaften Ausgangsstand direkt in `SchemaV4` – der Migrationsplan umfasst mit `SchemaV5`
+(vier Wiederholungs-Tabellen) erstmals vier Stufen. Struktur analog zu den vorherigen Fixtures,
+zusätzlich mit einem Grabstein (existiert als Konzept seit `SchemaV4`), bewusst **ohne**
+Wiederholungs-Zeile – die Migration prüft hier die reine additive Struktur-Erweiterung.
+
 Nur die SwiftData-Hauptdatei wird eingecheckt, keine `-shm`/`-wal`-Begleitdateien: Ein frisch
 geschriebener, sauber geschlossener Store lässt sich beim erneuten Öffnen allein aus der
 Hauptdatei rekonstruieren (empirisch verifiziert, bevor die Datei übernommen wurde).
 
-`Tests/AusgabenPersistenzTests/Testhilfen/SchemaV1FixtureDaten.swift`, `SchemaV2FixtureDaten.swift`
-und `SchemaV3FixtureDaten.swift` enthalten je die festen, dokumentierten IDs/Werte für Testassertions
-sowie `erzeugeSchemaV1FixtureStore(an:)`/`erzeugeSchemaV2FixtureStore(an:)`/
-`erzeugeSchemaV3FixtureStore(an:)`, die die jeweiligen Stores erzeugt haben. Diese Funktionen sind
-**kein** laufender Test – sie werden nur manuell aufgerufen, falls ein künftiges `SchemaV5` einen
-weiteren Fixture-Stand braucht.
+`Tests/AusgabenPersistenzTests/Testhilfen/SchemaV1FixtureDaten.swift`, `SchemaV2FixtureDaten.swift`,
+`SchemaV3FixtureDaten.swift` und `SchemaV4FixtureDaten.swift` enthalten je die festen, dokumentierten
+IDs/Werte für Testassertions sowie `erzeugeSchemaV1FixtureStore(an:)`/`erzeugeSchemaV2FixtureStore(an:)`/
+`erzeugeSchemaV3FixtureStore(an:)`/`erzeugeSchemaV4FixtureStore(an:)`, die die jeweiligen Stores
+erzeugt haben. Diese Funktionen sind **kein** laufender Test – sie werden nur manuell aufgerufen,
+falls ein künftiges `SchemaV6` einen weiteren Fixture-Stand braucht.
 
-Migrationstests (`MigrationTests.swift`, drei `@Suite`s – „Migration SchemaV1 -> SchemaV3", „Migration
-SchemaV2 -> SchemaV3" und „Migration SchemaV3 -> SchemaV4") kopieren den jeweils eingecheckten,
-schreibgeschützten Fixture in ein temporäres Verzeichnis, öffnen ihn dort mit
-`AusgabenModelContainer.erzeugeAnURL(_:)` (`SchemaV4` + `AusgabenMigrationPlan`) und prüfen
-anschließend konkrete Datenwerte aller migrierten Entitäten – nicht nur, dass der Store sich öffnen
-lässt. Die ersten beiden Suiten prüfen zusätzlich, dass migrierte Kategorien `istAngeheftet == false`
-tragen (Attribut-Vorgabewert der `.lightweight`-Stufe `migrationV2ZuV3`); die dritte Suite prüft, dass
-die neue `SDGrabstein`-Tabelle nach der Migration leer, aber lesbar ist und `endgueltigLoeschen(...)`
-auf dem migrierten Bestand unmittelbar funktioniert.
+Migrationstests (`MigrationTests.swift`, vier `@Suite`s – „Migration SchemaV1 -> SchemaV3", „Migration
+SchemaV2 -> SchemaV3", „Migration SchemaV3 -> SchemaV4" und „Migration SchemaV4 -> SchemaV5")
+kopieren den jeweils eingecheckten, schreibgeschützten Fixture in ein temporäres Verzeichnis, öffnen
+ihn dort mit `AusgabenModelContainer.erzeugeAnURL(_:)` (`SchemaV5` + `AusgabenMigrationPlan`) und
+prüfen anschließend konkrete Datenwerte aller migrierten Entitäten – nicht nur, dass der Store sich
+öffnen lässt. Die ersten beiden Suiten prüfen zusätzlich, dass migrierte Kategorien
+`istAngeheftet == false` tragen (Attribut-Vorgabewert der `.lightweight`-Stufe `migrationV2ZuV3`); die
+dritte Suite prüft, dass die `SDGrabstein`-Tabelle nach der Migration leer, aber lesbar ist und
+`endgueltigLoeschen(...)` auf dem migrierten Bestand unmittelbar funktioniert; die vierte Suite prüft
+entsprechend für die vier neuen Wiederholungs-Tabellen sowie, dass ein vollständiger Erzeugungslauf
+unmittelbar nach der Migration funktioniert.
 
 ## Testabdeckung: Haltbarkeit und Nebenläufigkeit
 
@@ -378,7 +417,10 @@ innerhalb von `SwiftDataSpeicher`.
 ## Nicht Teil dieses Pakets
 
 - CloudKit-Anbindung, echte CloudKit-Schemavalidierung (P13).
-- Serien, Regelversionen, Vorkommnisse (ADR-005, P7).
+- Wiederkehrende Ausgaben in Export/Import (`ExportErzeugung`/`SicherungsDatei`/`ImportSchreiber`):
+  P7 liefert Domäne und Persistenz vollständig, aber noch keine Aufnahme der vier neuen Tabellen in
+  den JSON-Sicherungs-/Wiederherstellungsumfang – bleibt Folgearbeit, sobald P8 eine tatsächliche
+  Regelverwaltungs-UI liefert, deren Bestand auch gesichert werden muss.
 - Externer Zielordner-Export mit 14-Tage-Erinnerung (ADR-007 §4.5) – bewusst zurückgestellte
   Folgearbeit, siehe P6-Akzeptanzmatrix, Abschnitt „Nicht-Scope". Die lokalen JSON-Sicherungsstände
   (`SicherungsVerwaltung`) sind die notwendige Grundlage dafür, aber Ordnerauswahl,
