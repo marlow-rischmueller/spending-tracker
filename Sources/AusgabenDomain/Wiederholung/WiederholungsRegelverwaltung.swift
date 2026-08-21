@@ -9,12 +9,24 @@ import Foundation
 /// `ergebnis.neueAusgabenJeSerie[serie.metadaten.id] ?? []` aus dem vollständigen Laufergebnis, statt
 /// eine eigene, engere Erzeugung nur für die betroffene Serie anzustoßen.
 ///
-/// Überlappt dieser Aufruf mit einem bereits laufenden automatischen Auslöser mit älterem `heute`,
-/// erzwingt `lauf.durchfuehren(heute:)` seit der gezielten Nachbesserung zu Opus-Review-Befund B-4
-/// zuverlässig einen Nachlauf bis mindestens zu diesem `heute` (siehe
-/// `WiederholungsErzeugungsLauf.durchfuehren(heute:)`), bevor er zurückkehrt – `neueAusgaben`
-/// spiegelt also auch unter Überlappung tatsächlich die durch diese Änderung fällig gewordenen
-/// Termine wider, nicht nur die eines zufällig bereits laufenden älteren Laufs.
+/// **Überlappung mit einem bereits laufenden automatischen Auslöser – zwei fachlich verschiedene
+/// Fälle (Opus-Review-Befund B-4, gezielte Nachbesserung Runde 3; Details in
+/// `docs/reviews/p7-akzeptanzmatrix.md` §8):**
+///
+/// - Läuft der andere Auslöser mit einem **älteren** `heute` als dieser Aufruf (z. B. ein
+///   Vordergrund-Auslöser kurz vor Mitternacht, während dieser Aufruf bereits den neuen Tag trägt),
+///   erzwingt `lauf.durchfuehren(heute:)` zuverlässig einen Nachlauf bis mindestens zu diesem
+///   `heute` (siehe `WiederholungsErzeugungsLauf.durchfuehren(heute:)`), bevor er zurückkehrt –
+///   `neueAusgaben` spiegelt dann tatsächlich die durch diese Änderung fällig gewordenen Termine
+///   wider, nicht nur die eines älteren Laufs.
+/// - Läuft der andere Auslöser dagegen mit **demselben** `heute` (der Regelfall, da beide `heute`
+///   taggenau aus derselben `Uhr` beziehen) und hat sein Laufkörper zu diesem Zeitpunkt bereits
+///   vollständig gelesen, bevor die soeben von `anlage`/`aenderung` committete Serie/Version
+///   sichtbar wurde, bleibt dieser Aufruf am unveränderten Anhäng-Pfad hängen und `neueAusgaben`
+///   kann leer bleiben, obwohl durch die Änderung Termine fällig wurden – **bewusst noch offen,
+///   kein Datenverlust:** Die Erzeugung selbst unterbleibt nicht, sie wird lediglich beim nächsten
+///   Auslöser idempotent nachgeholt; nur der unmittelbare Rückgabewert dieses einen Aufrufs kann die
+///   neue Serie fälschlich nicht ausweisen.
 public struct WiederholungsRegelverwaltung: Sendable {
     public let anlage: any WiederholungsRegelAnlage
     public let aenderung: any WiederholungsRegelAenderung

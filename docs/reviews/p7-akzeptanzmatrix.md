@@ -700,16 +700,60 @@ getesteten Erzeugung:
   Erzeugungslauf über alle Serien (Entscheidung 7) spürbar wird, ist eine ursachenbezogene
   Teillauf-Optimierung (Entscheidung 11 revidieren) denkbar – für die K14-Referenzgrößenordnung
   einer Ein-Personen-App ist das keine P7-Anforderung.
-- **(Behoben, nicht mehr offen) Verzögerung durch Anhängen an eine laufende Task mit älterem
-  `heute` (Opus-Review-Befund B-4).** Ursprünglich in Runde 1 als P8-Restpunkt dokumentiert, auf
-  ausdrücklichen Wunsch aber noch innerhalb von P7 behoben (gezielte Nachbesserung, Runde 3):
-  `WiederholungsErzeugungsLauf.durchfuehren(heute:)` erzwingt jetzt bei einem während eines
-  laufenden Aufrufs eintreffenden späteren `heute` zuverlässig einen Nachlauf bis mindestens zu
-  diesem Datum, bevor der Aufrufer zurückkehrt – siehe die Typdokumentation dort für die vollständige
-  Sperrsemantik. Damit liefert auch `WiederholungsRegelverwaltung.serieAnlegen(...)`/`regelAendern(...)`
-  unter Überlappung korrekt die tatsächlich fällig gewordenen Termine zurück. Als Nebeneffekt dieser
-  Runde ebenfalls behoben: der zuvor als Opus-Review-Befund R-1 dokumentierte fehlende
-  Aktualisierungspfad – `AusgabenListeAnsicht` reagiert jetzt auf
+- **(Teilweise behoben) B-4 – Anhängen an eine laufende Task, zwei fachlich verschiedene
+  Ausprägungen (Opus-Review-Befund B-4, gezielte Nachbesserung Runde 3).** Ursprünglich in Runde 1
+  als P8-Restpunkt dokumentiert, auf ausdrücklichen Wunsch teilweise noch innerhalb von P7 behoben
+  – die Nachprüfung der Runde 3 hat dabei präzisiert, dass B-4 zwei unabhängige Ausprägungen
+  zusammenfasste, von denen nur die erste durch die Nachbesserung tatsächlich geschlossen wird:
+
+  - **Datumsbezogene Ausprägung – behoben.** Trifft während eines laufenden Aufrufs mit `heute = A`
+    ein weiterer Aufrufer mit `heute = B > A` ein (z. B. ein Datumswechsel während eines laufenden
+    Vordergrund-Auslösers), erzwingt `WiederholungsErzeugungsLauf.durchfuehren(heute:)` jetzt
+    zuverlässig einen Nachlauf bis mindestens `B`, bevor dieser Aufrufer zurückkehrt – siehe die
+    Typdokumentation dort für die vollständige Sperrsemantik. Kein 24-Stunden-Verzögerungsfenster
+    mehr für diesen Fall.
+  - **Datenstands-/Snapshot-Ausprägung – weiterhin bewusst offen, kein P7-Blocker.** Rufen
+    `WiederholungsRegelverwaltung.serieAnlegen(...)`/`regelAendern(...)` `lauf.durchfuehren(heute:)`
+    mit **demselben** `heute` auf wie ein zu diesem Zeitpunkt bereits laufender automatischer Lauf
+    (der Regelfall, da beide `heute` taggenau aus derselben `Uhr` beziehen), greift weiterhin nur der
+    unveränderte Anhäng-Pfad (`heute <= laufendesHeute`). Hat der Laufkörper zu diesem Zeitpunkt
+    bereits vollständig gelesen, bevor die soeben committete Serie/Version sichtbar wurde, liefert
+    der angehängte Aufruf ein Ergebnis, das diese Serie noch nicht kennt – `neueAusgaben` kann dann
+    leer bleiben, obwohl durch die Änderung Termine fällig wurden. **Kein Datenverlust:** Die
+    Erzeugung selbst unterbleibt nicht, sie wird lediglich beim nächsten Auslöser (nächster
+    automatischer Lauf oder ein erneuter manueller Aufruf) idempotent nachgeholt – nur der
+    unmittelbare Rückgabewert dieses einen Aufrufs kann die neue Serie fälschlich nicht ausweisen.
+    Folgearbeit für P8: `durchfuehren(heute:)` bzw. `WiederholungsRegelverwaltung` müssten dafür
+    einen Datenstand (z. B. einen Schreib-Generationszähler) statt nur `heute` vergleichen, um zu
+    erkennen, dass ein zwischenzeitlich committeter Schreibvorgang einen bereits laufenden Lauf mit
+    gleichem `heute` überholt hat.
+
+  Als Nebeneffekt dieser Runde ebenfalls vollständig behoben: der zuvor als Opus-Review-Befund R-1
+  dokumentierte fehlende Aktualisierungspfad – `AusgabenListeAnsicht` reagiert jetzt auf
   `Notification.Name.wiederholungsErzeugungAbgeschlossen` und lädt nach jedem erfolgreichen
-  automatischen Lauf neu, unabhängig davon, ob dieser Lauf blockierend oder entkoppelt lief. Details
-  und die gezielte Nachprüfung in `docs/reviews/p7-review.md`, Runde 3.
+  automatischen Lauf neu, unabhängig davon, ob dieser Lauf blockierend oder entkoppelt lief.
+- **R-2 (Opus-Review, Runde 3, kein P7-Blocker): `AusgabenListeAnsicht` serialisiert ihre beiden
+  `laden()`-Auslöser nicht.** Seit dem Aktualisierungspfad zu B-4/R-1 kann `laden()` sowohl aus dem
+  ursprünglichen `.task` beim Erscheinen als auch aus dem neuen `.onReceive(...)` für
+  `wiederholungsErzeugungAbgeschlossen` ausgelöst werden; `laden()` selbst hält keinen Task-Handle
+  und keine Ladegeneration. Zwei zeitlich eng benachbarte Durchläufe können ihre Zuweisungen
+  (`ausgaben`, `kategorienNachID`, `haendlerNachID`) verschränken – im ungünstigsten Fall gewinnt der
+  ältere Durchlauf zuletzt und verdrängt die gerade sichtbar gewordene neue Ausgabe wieder aus der
+  Liste. Kein Datenverlust im Speicher, selbstheilend beim nächsten Laden (Tab-Wechsel, Bearbeiten,
+  Vordergrundwechsel). Folgearbeit für P8: einen gehaltenen, bei Neustart abgebrochenen Lade-Task
+  oder eine hochzählende Ladegeneration in `AusgabenListeAnsicht` einführen.
+- **Bekannte, nicht blockierende Einschränkung der Nachlauf-Sperre (Opus-Review, Runde 3):**
+  `WiederholungsErzeugungsLauf.durchfuehren(heute:)` verhindert den in der ersten Fassung dieser
+  Nachbesserung gefundenen Livelock durch ein gezieltes `await Task.yield()` nach dem Abwarten eines
+  nicht ausreichenden laufenden Laufs (siehe Doc-Kommentar dort). Das behebt die Ursache, stützt sich
+  aber auf übliches, sprachlich nicht zugesichertes Verhalten des Standard-Actor-Executors
+  (eingereihte Fortsetzungen werden faktisch, aber nicht garantiert fair bedient) statt auf eine
+  strukturelle Garantie. Folgearbeit für P8: statt „warten und erneut prüfen" eine Task-Verkettung
+  verwenden (der Vorgänger-`await` wandert in den Rumpf der neu erzeugten Task selbst, die
+  Registrierung des Nachlaufs bleibt dabei synchron und ohne Schleife) oder ein
+  Continuation-Handoff, wie er testseitig bereits in `AufrufProtokoll`/`Freigabetor`
+  (`WiederholungsErzeugungsLaufTests.swift`) vorgemacht wird. In der aktuellen Ein-Personen-App mit
+  ausschließlich `@MainActor`-Auslösern ohne relevanten Prioritätsabstand ist das praktisch
+  unkritisch.
+
+  Details und die vollständige Nachprüfung in `docs/reviews/p7-review.md`, Runde 3.

@@ -67,6 +67,15 @@ public actor WiederholungsErzeugungsLauf {
                 // verharren, bevor der ursprüngliche Aufrufer je Gelegenheit bekommt, seinerseits fertig
                 // zu werden und `laufenderTask`/`laufendesHeute` zurückzusetzen (empirisch als
                 // Lebendigkeitsproblem beobachtet, siehe zugehöriger Test).
+                //
+                // Bekannte, nicht blockierende Einschränkung (Opus-Review, Runde 3, P7-Akzeptanzmatrix
+                // §8): Der Fortschritt dieser Schleife stützt sich damit auf übliches, aber sprachlich
+                // nicht zugesichertes Executor-Verhalten (eingereihte Fortsetzungen werden faktisch,
+                // nicht garantiert fair bedient), statt auf eine strukturelle Garantie. Robustere
+                // P8-Folgearbeit: eine Task-Verkettung, bei der der Vorgänger-`await` in den Rumpf der
+                // neu erzeugten Task selbst wandert (Registrierung bliebe synchron, keine Schleife
+                // nötig), oder ein Continuation-Handoff wie in `AufrufProtokoll`/`Freigabetor`
+                // (`WiederholungsErzeugungsLaufTests.swift`) vorgemacht.
                 await Task.yield()
                 continue
             }

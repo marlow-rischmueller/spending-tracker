@@ -97,6 +97,14 @@ private struct AusgabenListeInhaltAnsicht: View {
             // `beiDatumswechsel()` laufen entkoppelt im Hintergrund (Matrix §3.3 verbietet einen
             // blockierenden App-Start) – ohne diesen schmalen Aktualisierungspfad bliebe eine dabei
             // erzeugte Ausgabe unsichtbar, bis die Liste aus einem anderen Grund neu lädt.
+            //
+            // Bekannte, nicht blockierende Einschränkung (Opus-Review-Befund R-2, Runde 3, siehe
+            // P7-Akzeptanzmatrix §8): `laden()` hält keinen Task-Handle und keine Ladegeneration –
+            // trifft dieses Signal zeitlich eng neben dem `.task` oben ein, können sich zwei
+            // Durchläufe verschränken (im ungünstigsten Fall gewinnt der ältere zuletzt und verdrängt
+            // die gerade sichtbar gewordene neue Ausgabe wieder). Kein Datenverlust im Speicher,
+            // selbstheilend beim nächsten Laden. Folgearbeit für P8: gehaltener, bei Neustart
+            // abgebrochener Lade-Task oder eine hochzählende Ladegeneration.
             .onReceive(NotificationCenter.default.publisher(for: .wiederholungsErzeugungAbgeschlossen)) { _ in
                 Task { await laden() }
             }
