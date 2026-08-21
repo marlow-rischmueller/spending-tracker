@@ -700,11 +700,15 @@ getesteten Erzeugung:
   Erzeugungslauf über alle Serien (Entscheidung 7) spürbar wird, ist eine ursachenbezogene
   Teillauf-Optimierung (Entscheidung 11 revidieren) denkbar – für die K14-Referenzgrößenordnung
   einer Ein-Personen-App ist das keine P7-Anforderung.
-- **(Teilweise behoben) B-4 – Anhängen an eine laufende Task, zwei fachlich verschiedene
+- **(Vollständig behoben in P8) B-4 – Anhängen an eine laufende Task, zwei fachlich verschiedene
   Ausprägungen (Opus-Review-Befund B-4, gezielte Nachbesserung Runde 3).** Ursprünglich in Runde 1
   als P8-Restpunkt dokumentiert, auf ausdrücklichen Wunsch teilweise noch innerhalb von P7 behoben
   – die Nachprüfung der Runde 3 hat dabei präzisiert, dass B-4 zwei unabhängige Ausprägungen
-  zusammenfasste, von denen nur die erste durch die Nachbesserung tatsächlich geschlossen wird:
+  zusammenfasste, von denen zunächst nur die erste durch die Nachbesserung tatsächlich geschlossen
+  wurde. Die zweite (Snapshot-)Ausprägung ist seit P8 (Commits `cda75d9`, `79210f0`,
+  `5aec211` – `WiederholungsErzeugungsLauf`s Generationskennung/Kettenspitzen-Modell,
+  `docs/reviews/p8-akzeptanzmatrix.md` Abschnitt 3.4 Punkt 1) ebenfalls vollständig behoben; siehe
+  „Status seit P8" unten für beide Ausprägungen zusammen.
 
   - **Datumsbezogene Ausprägung – behoben.** Trifft während eines laufenden Aufrufs mit `heute = A`
     ein weiterer Aufrufer mit `heute = B > A` ein (z. B. ein Datumswechsel während eines laufenden
@@ -732,28 +736,62 @@ getesteten Erzeugung:
   dokumentierte fehlende Aktualisierungspfad – `AusgabenListeAnsicht` reagiert jetzt auf
   `Notification.Name.wiederholungsErzeugungAbgeschlossen` und lädt nach jedem erfolgreichen
   automatischen Lauf neu, unabhängig davon, ob dieser Lauf blockierend oder entkoppelt lief.
-- **R-2 (Opus-Review, Runde 3, kein P7-Blocker): `AusgabenListeAnsicht` serialisiert ihre beiden
-  `laden()`-Auslöser nicht.** Seit dem Aktualisierungspfad zu B-4/R-1 kann `laden()` sowohl aus dem
+- **(Behoben in P8) R-2 (Opus-Review, Runde 3): `AusgabenListeAnsicht` serialisiert ihre beiden
+  `laden()`-Auslöser nicht.** Seit dem Aktualisierungspfad zu B-4/R-1 konnte `laden()` sowohl aus dem
   ursprünglichen `.task` beim Erscheinen als auch aus dem neuen `.onReceive(...)` für
-  `wiederholungsErzeugungAbgeschlossen` ausgelöst werden; `laden()` selbst hält keinen Task-Handle
-  und keine Ladegeneration. Zwei zeitlich eng benachbarte Durchläufe können ihre Zuweisungen
-  (`ausgaben`, `kategorienNachID`, `haendlerNachID`) verschränken – im ungünstigsten Fall gewinnt der
-  ältere Durchlauf zuletzt und verdrängt die gerade sichtbar gewordene neue Ausgabe wieder aus der
-  Liste. Kein Datenverlust im Speicher, selbstheilend beim nächsten Laden (Tab-Wechsel, Bearbeiten,
-  Vordergrundwechsel). Folgearbeit für P8: einen gehaltenen, bei Neustart abgebrochenen Lade-Task
-  oder eine hochzählende Ladegeneration in `AusgabenListeAnsicht` einführen.
-- **Bekannte, nicht blockierende Einschränkung der Nachlauf-Sperre (Opus-Review, Runde 3):**
-  `WiederholungsErzeugungsLauf.durchfuehren(heute:)` verhindert den in der ersten Fassung dieser
-  Nachbesserung gefundenen Livelock durch ein gezieltes `await Task.yield()` nach dem Abwarten eines
-  nicht ausreichenden laufenden Laufs (siehe Doc-Kommentar dort). Das behebt die Ursache, stützt sich
-  aber auf übliches, sprachlich nicht zugesichertes Verhalten des Standard-Actor-Executors
-  (eingereihte Fortsetzungen werden faktisch, aber nicht garantiert fair bedient) statt auf eine
-  strukturelle Garantie. Folgearbeit für P8: statt „warten und erneut prüfen" eine Task-Verkettung
-  verwenden (der Vorgänger-`await` wandert in den Rumpf der neu erzeugten Task selbst, die
-  Registrierung des Nachlaufs bleibt dabei synchron und ohne Schleife) oder ein
-  Continuation-Handoff, wie er testseitig bereits in `AufrufProtokoll`/`Freigabetor`
-  (`WiederholungsErzeugungsLaufTests.swift`) vorgemacht wird. In der aktuellen Ein-Personen-App mit
-  ausschließlich `@MainActor`-Auslösern ohne relevanten Prioritätsabstand ist das praktisch
-  unkritisch.
+  `wiederholungsErzeugungAbgeschlossen` ausgelöst werden; `laden()` selbst hielt keinen Task-Handle
+  und keine Ladegeneration. Zwei zeitlich eng benachbarte Durchläufe konnten ihre Zuweisungen
+  (`ausgaben`, `kategorienNachID`, `haendlerNachID`) verschränken – im ungünstigsten Fall gewann der
+  ältere Durchlauf zuletzt und verdrängte die gerade sichtbar gewordene neue Ausgabe wieder aus der
+  Liste. Kein Datenverlust im Speicher, selbstheilend beim nächsten Laden – trotzdem seit P8
+  strukturell geschlossen: siehe „Status seit P8" unten.
+- **(Behoben in P8) Ehemals bekannte, nicht blockierende Einschränkung der Nachlauf-Sperre
+  (Opus-Review, Runde 3):** `WiederholungsErzeugungsLauf.durchfuehren(heute:)` verhinderte den in
+  der ersten Fassung dieser Nachbesserung gefundenen Livelock ursprünglich durch ein gezieltes
+  `await Task.yield()` nach dem Abwarten eines nicht ausreichenden laufenden Laufs – das behob die
+  Ursache, stützte sich aber auf übliches, sprachlich nicht zugesichertes Verhalten des
+  Standard-Actor-Executors statt auf eine strukturelle Garantie. Siehe „Status seit P8" unten.
 
   Details und die vollständige Nachprüfung in `docs/reviews/p7-review.md`, Runde 3.
+
+### Status seit P8: alle vier P7-Restpunkte geschlossen
+
+Auf ausdrücklichen Benutzerauftrag hat P8 (statt sie wie ursprünglich hier vermerkt zurückzustellen)
+alle vier oben dokumentierten Restpunkte bereits vor der eigentlichen P8-UI-Implementierung
+verbindlich behoben – Details, Entscheidungen und Pflichttests dazu stehen in
+`docs/reviews/p8-akzeptanzmatrix.md` Abschnitt 3.4. Der Opus-Review des gesamten P8-Pakets
+(einschließlich dieser vier Punkte) steht noch aus und wird nach Abschluss der P8-UI-Bildschirme in
+`docs/reviews/p8-review.md` dokumentiert:
+
+1. **Snapshot-Ausprägung von B-4 (Datenstand statt nur `heute`).** `WiederholungsErzeugungsLauf`
+   trägt jetzt eine monoton steigende Segment-/Generationskennung; `generationVorSchreibenErmitteln()`
+   liefert nach einem Schreibvorgang die Kennung, die ein danach registriertes Segment mindestens
+   tragen wird. `WiederholungsRegelverwaltung.serieAnlegen(...)`/`regelAendern(...)` lesen sie nach
+   dem eigenen Schreibvorgang und übergeben sie als `mindestensGeneration` – ein Lauf mit
+   identischem `heute`, der bereits vor dem eigenen Commit lief, wird dadurch nie mehr
+   wiederverwendet. Commits `cda75d9`, `79210f0`.
+2. **Strukturelle Nachlauf-Sperre statt `Task.yield()`.** Ersetzt durch ein Kettenspitzen-Modell:
+   jeder Aufrufer, dessen Anforderung von der aktuellen Kettenspitze nicht erfüllt wird, verkettet
+   synchron ein eigenes neues Segment an die dann aktuelle Spitze und kehrt garantiert erst zurück,
+   sobald ein Segment mit mindestens seiner eigenen Generation abgeschlossen ist – kein
+   Executor-Fairness-Vertrauen mehr nötig. Eine erste Zwischenfassung mit einem koaleszierenden
+   `ausstehendesHeute` schloss den Mehrfachänderungsfall noch nicht vollständig (bei mehreren dicht
+   aufeinanderfolgenden Anforderungen konnte ein Aufrufer an ein zu schwach besetztes
+   Zwischensegment anhängen); das Kettenspitzen-Modell (Commit `79210f0`) schließt das strukturell,
+   belegt durch einen deterministischen Drei-Segment-Actor-Test (Commit `5aec211`, über einen
+   `@testable`-Testhaken, kein `Task.yield()`).
+3. **R-2 – Ladegeneration in `AusgabenListeAnsicht`.** Ein eigener, unabhängig getesteter
+   `Ladekoordinator`-Typ (`Ausgaben/Infrastruktur/Ladekoordinator.swift`) stellt sicher, dass von
+   zwei überlappenden `laden()`-Durchläufen nur der zuletzt gestartete seine Ergebnisse in `@State`
+   schreibt. Vier deterministische Unit-Tests im (zuvor leeren) `AusgabenTests`-Target. Commit
+   `cda75d9` (Ladegeneration), `79210f0` (Auslagerung in `Ladekoordinator` samt Tests).
+4. **Cancellation-Verhalten bei kooperativ abbrechbaren Aufrufern.** Ein Actor-Test belegt: Bricht
+   ein wartender Aufrufer kooperativ ab, während sein Segment noch läuft, läuft der Laufkörper
+   nachweislich bis zum Ende durch und die Sperre wird nicht vorzeitig geräumt. Zusätzlich läuft in
+   P8 kein UI-Aufrufer von `WiederholungsRegelverwaltung`/`WiederholungsErzeugungsLauf` über einen an
+   die View-Lebensdauer gebundenen `.task`-Modifier (P8-Akzeptanzmatrix Abschnitt 3.4 Punkt 4,
+   Invariante 8). Commit `cda75d9`.
+
+Alle vier Punkte sind mit deterministischen Tests belegt (kein `Task.yield()`/Timing im finalen
+Stand) und über die vollständige SPM-Suite sowie den realen App-Start-XCUITest
+(`WiederholungErzeugungAppStartUITests`) verifiziert.

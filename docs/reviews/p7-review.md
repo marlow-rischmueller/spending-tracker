@@ -325,10 +325,42 @@ Als P8-Folgearbeit dokumentiert (`docs/reviews/p7-akzeptanzmatrix.md` §8, kein 
 1. Snapshot-Ausprägung von B-4 – `serieAnlegen(...)`/`regelAendern(...)` mit gleichem `heute` wie
    ein bereits laufender automatischer Lauf können fälschlich eine leere `neueAusgaben`-Liste
    liefern, obwohl die Erzeugung selbst beim nächsten Auslöser idempotent nachgeholt wird.
+   **Geschlossen in P8** (Generationskennung, `WiederholungsErzeugungsLauf`/
+   `WiederholungsRegelverwaltung`; siehe unten).
 2. Die Lebendigkeit der Nachlauf-Schleife in `WiederholungsErzeugungsLauf` stützt sich auf übliches
    Executor-Verhalten statt auf eine strukturelle Garantie – Task-Verkettung oder
-   Continuation-Handoff wären robuster.
-3. R-2 – `AusgabenListeAnsicht` serialisiert ihre beiden `laden()`-Auslöser nicht.
+   Continuation-Handoff wären robuster. **Geschlossen in P8** (Kettenspitzen-Modell statt Schleife,
+   deterministisch getestet; siehe unten).
+3. R-2 – `AusgabenListeAnsicht` serialisiert ihre beiden `laden()`-Auslöser nicht. **Geschlossen in
+   P8** (eigenständiger, getesteter `Ladekoordinator`-Typ; siehe unten).
 4. Abbruchverhalten der Laufsperre bei kooperativ abbrechbaren Aufrufern (in P7 nicht erreichbar,
    für P8 relevant, sobald `WiederholungsRegelverwaltung` aus einer abbrechbaren `.task` aufgerufen
-   wird).
+   wird). **Geschlossen in P8** (Actor-Test belegt: Laufkörper läuft trotz Abbruch eines Warters bis
+   zum Ende durch, Sperre wird nicht vorzeitig geräumt; zusätzlich läuft kein P8-UI-Aufrufer über
+   einen an die View-Lebensdauer gebundenen `.task`; siehe unten).
+
+### Status seit P8 (auf ausdrücklichen Benutzerauftrag vorgezogen, nicht als Restpunkt zurückgestellt)
+
+Alle vier oben genannten Punkte sind vor der eigentlichen P8-UI-Implementierung verbindlich behoben
+worden – Entscheidungen, Invarianten und Pflichttests dazu stehen in
+`docs/reviews/p8-akzeptanzmatrix.md` Abschnitt 3.4 und in der gleichlautenden „Status seit P8"-Notiz
+in `docs/reviews/p7-akzeptanzmatrix.md` §8. Kurzfassung:
+
+- **Punkt 1 (Snapshot):** `WiederholungsErzeugungsLauf.generationVorSchreibenErmitteln()` liefert
+  nach einem Schreibvorgang die Kennung, die ein danach registriertes Segment mindestens tragen
+  wird; `WiederholungsRegelverwaltung` liest sie nach dem eigenen Schreibvorgang und erzwingt damit
+  bei Bedarf ein neu registriertes Segment, selbst wenn `heute` bereits abgedeckt wäre.
+- **Punkt 2 (Nachlauf-Sperre):** Ein Kettenspitzen-Modell ersetzt die frühere, auf `Task.yield()`
+  gestützte Schleife – jeder unzureichende Aufrufer verkettet ein eigenes Segment an die dann
+  aktuelle Kettenspitze. Eine erste Zwischenfassung mit einem koaleszierenden `ausstehendesHeute`
+  schloss den Fall mehrerer dicht aufeinanderfolgender Anforderungen noch nicht vollständig
+  (Benutzerbefund vor der P8-UI-Phase); das Kettenspitzen-Modell schließt ihn strukturell, belegt
+  durch einen deterministischen Drei-Segment-Actor-Test über einen `@testable`-Testhaken (kein
+  `Task.yield()`/Timing).
+- **Punkt 3 (R-2):** Ein eigenständiger, unabhängig getesteter `Ladekoordinator`-Typ serialisiert
+  `AusgabenListeAnsicht`s `laden()`-Aufrufe; vier deterministische Unit-Tests im zuvor leeren
+  `AusgabenTests`-Target.
+- **Punkt 4 (Cancellation):** Ein deterministischer Actor-Test belegt das geforderte Verhalten.
+
+Verifiziert über die vollständige SPM-Suite, `bash scripts/pruefen.sh` sowie den realen
+`WiederholungErzeugungAppStartUITests`-Simulatorlauf.

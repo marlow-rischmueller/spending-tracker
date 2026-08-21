@@ -1,13 +1,19 @@
 # P8-Akzeptanzmatrix: Wiederkehrende UI
 
-- Version: 1.1 (Entwurf, Korrekturrunde gegenüber 1.0: drei vom Benutzer verlangte Präzisierungen vor
+- Version: 1.2 (Abschnitt 3.4 – P7-Folgearbeit – vollständig umgesetzt und mit „Umsetzung"-Notizen je
+  Punkt versehen; Korrekturrunde gegenüber der ersten Fassung: die zunächst gewählte Koaleszenz-Sperre
+  (separates `laufendeTask`/`ausstehendesHeute`) schloss den Fall mehrerer dicht aufeinanderfolgender
+  Generationsanforderungen noch nicht vollständig (Benutzerbefund) – ersetzt durch ein strukturelles
+  Kettenspitzen-Modell, siehe Punkt 2; Punkt 1.0 → 1.1: drei vom Benutzer verlangte Präzisierungen vor
   Implementierungsbeginn – übersprungene Termine müssen dauerhaft, nicht nur aus der Vorschau entfernt,
   sichtbar bleiben und einen Persistenznachweis über einen erneuten Ladevorgang haben (Entscheidung 13);
   Termine vor `erzeugungAb` müssen als „nicht nacherzeugt" ausgewiesen werden (Entscheidung 14); die
   F-16-Auswahl „vergangene Termine nacherzeugen" braucht vor dem aktivierbaren Bestätigen zusätzlich zur
   reinen Pflichtauswahl eine sichtbare deutsche Wirkungsbeschreibung (Entscheidung 15))
-- Status: Entwurf, vor Implementierung – fester Prüfkontext für den späteren Opus-Review dieses
-  Pakets (CLAUDE.md §8 „Akzeptanzmatrix und gebündelte Nachbesserung")
+- Status: Entwurf, Abschnitt 3.4 (P7-Folgearbeit) implementiert und getestet (Commits `cda75d9`,
+  `101b309`, `79210f0`, `5aec211`) – die eigentlichen UI-Bildschirme (Abschnitt 3.3) stehen noch aus.
+  Fester Prüfkontext für den späteren Opus-Review des Gesamtpakets (CLAUDE.md §8 „Akzeptanzmatrix und
+  gebündelte Nachbesserung")
 - Basis-Commit: `e2109d0` (P7 vollständig abgeschlossen, `APPROVED`, siehe `docs/reviews/p7-review.md`)
 - Bezug: F-11 bis F-16, Produktspezifikation Kapitel 4 „Wiederkehrende Ausgaben verwalten“, UC-03 bis
   UC-06, ADR-005 (insb. §4.3.1 „Oberfläche zeigt die erste Fälligkeit vor dem Bestätigen“, §4.5
@@ -250,6 +256,16 @@ liefert `neueAusgaben` fälschlich leer, wenn ein bereits laufender automatische
 - **Nicht-Ziel:** Kein Umbau des bereits als korrekt geprüften `heute`-Nachlauf-Mechanismus (Runde 3)
   – beide Mechanismen bestehen nebeneinander (später `heute` **oder** höhere Generation erzwingt einen
   Nachlauf).
+- **Umsetzung (weicht vom obigen Skizzen-Ansatz ab, erfüllt aber dasselbe Pflichtkriterium):**
+  `generationVorSchreibenErmitteln()` liest `naechsteSegmentKennung`; `durchfuehren(heute:
+  mindestensGeneration:)` erzwingt bei unzureichender Kettenspitze ein neu verkettetes Segment
+  (Commits `cda75d9`, `79210f0`). Eine erste Fassung mit separatem `laufendeTask`/`ausstehendesHeute`
+  ließ bei mehreren dicht aufeinanderfolgenden Anforderungen einen Aufrufer an ein zu schwach
+  besetztes Zwischensegment anhängen (Benutzerbefund vor der P8-UI-Phase); das seit `79210f0`
+  eingesetzte Kettenspitzen-Modell (siehe Punkt 2) schließt das strukturell. Deterministischer
+  Actor-Test `testHoehereGenerationErzwingtNachlaufBeiGleichemHeute` sowie – für den
+  Mehrfachänderungsfall – `testMehrereAufeinanderfolgendeGenerationenVerkettenJeEigenesSegment`
+  (Commit `5aec211`, über einen `@testable`-Testhaken statt `Task.yield()`).
 
 **2. Strukturelle Nachlauf-Sperre statt `Task.yield()`.**
 
@@ -262,6 +278,13 @@ liefert `neueAusgaben` fälschlich leer, wenn ein bereits laufender automatische
   (`WiederholungsErzeugungsLaufTests.swift`) bleibt grün, ohne dass `Task.yield()` mehr im
   Produktivcode vorkommt; über mindestens fünf Wiederholungen ohne Flake (gleiches Nachweisniveau wie
   Runde 3).
+- **Umsetzung:** `WiederholungsErzeugungsLauf` verwaltet eine echte Kettenspitze
+  (`kettenspitze`/`spitzenHeute`/`spitzenKennung`); jeder unzureichende Aufrufer verkettet synchron
+  genau ein eigenes Segment an die dann aktuelle Spitze, statt an ein bereits „verkettet markiertes"
+  Zwischensegment anzuhängen. Jedes Segment räumt seinen Zustand innerhalb des eigenen Task-Rumpfs
+  auf (kein an eine Aufrufer-Stackframe gebundenes `defer` mehr). Kein `Task.yield()` mehr im
+  Produktivcode; alle acht Lauf-Tests fünffach ohne Flake, zusätzlich der reale
+  `WiederholungErzeugungAppStartUITests`-Simulatorlauf grün (Commits `cda75d9`, `79210f0`, `5aec211`).
 
 **3. Serialisiertes Laden in `AusgabenListeAnsicht` (R-2).**
 
@@ -272,6 +295,12 @@ liefert `neueAusgaben` fälschlich leer, wenn ein bereits laufender automatische
   Ladefunktion, falls dafür extrahierbar) belegt: `.task`-Auslösung und
   `.onReceive(wiederholungsErzeugungAbgeschlossen)`-Auslösung dicht hintereinander lassen immer den
   **zuletzt gestarteten** Durchlauf gewinnen, nie den älteren.
+- **Umsetzung:** Statt eines rohen `@State`-Zählers ein eigenständiger, unabhängig getesteter Typ
+  `Ladekoordinator` (`Ausgaben/Infrastruktur/Ladekoordinator.swift`); `laden()` prüft
+  `istAktuell()` vor jedem Schreiben in `@State`. Vier deterministische Unit-Tests
+  (`LadekoordinatorTests`, erste echte Tests im zuvor leeren `AusgabenTests`-Target) belegen die
+  Eigenschaft unabhängig von der tatsächlichen Abschlussreihenfolge zweier überlappender Durchläufe
+  (Commit `79210f0`).
 
 **4. Cancellation-Verhalten für UI-Tasks.**
 
@@ -291,6 +320,9 @@ liefert `neueAusgaben` fälschlich leer, wenn ein bereits laufender automatische
   Laufkörper läuft nachweislich bis zum Ende durch (Aufrufzähler/Abschlusssignal), `laufenderTask` wird
   erst nach echtem Abschluss zurückgesetzt, ein späterer unabhängiger Aufruf sieht keinen
   „hängengebliebenen" Zustand.
+- **Umsetzung:** `testAbbruchDesWartersUnterbrichtLaufkoerperNichtUndRaeumtSperreNichtVorzeitig`
+  belegt genau das (Commit `cda75d9`); die Ergänzung „kein P8-UI-Aufrufer über `.task`" bleibt als
+  Invariante 8 (Abschnitt 5) verbindlich für die noch ausstehenden UI-Bildschirme.
 
 ## 4. Nicht-Scope
 
