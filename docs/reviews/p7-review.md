@@ -230,4 +230,105 @@ dieser zwei Befunde.
 gegenüber Runde 2), der neue Actor-Test fünffach wiederholt ohne Flake, `xcodebuild build-for-testing`
 für App-/UI-Test-Target erfolgreich, der App-Start-UI-Test real auf dem Simulator erfolgreich.
 
-**Ergebnis der gezielten Opus-Nachprüfung dieser Runde:** wird nach Abschluss ergänzt.
+**Ergebnis der gezielten Opus-Nachprüfung: `REVISION_REQUIRED`** (geprüfter Stand: `git diff
+779fabc..d80de52`).
+
+> **1a. Datumsbezogene Hälfte des B-4-Fixes: korrekt.** Sieben Interleavings durchgespielt;
+> Rückgabegarantie, Koaleszenz mehrerer späterer Anfragen zu einem Nachlauf, Invariante 15 und die
+> suspendierungsfreie Prüfung/Registrierung bleiben erhalten. Der ursprüngliche Motivationsfall
+> (Datumswechsel während laufendem Vordergrund-Auslöser) ist tatsächlich behoben.
+>
+> **1b. `Task.yield()`-Fix: echt, aber nicht strukturell garantiert (nicht blockierend).** Der
+> gemeldete Livelock ist real und die Diagnose zutreffend; `Task.yield()` behebt die Ursache,
+> stützt sich aber auf übliches, sprachlich nicht zugesichertes Executor-Verhalten statt auf eine
+> strukturelle Garantie. Robusterer Mechanismus benannt: Task-Verkettung (Vorgänger-`await` wandert
+> in den Rumpf der neuen Task, Registrierung bleibt synchron und schleifenfrei) oder ein
+> Continuation-Handoff. Kein Umbau für P7 gefordert, als P8-Folgearbeit festgehalten.
+>
+> **1c. Snapshot-Hälfte von B-4 – blockierend:** Rufen `serieAnlegen(...)`/`regelAendern(...)`
+> `durchfuehren(heute:)` mit *demselben* `heute` auf wie ein bereits laufender Lauf (der Regelfall,
+> da beide `heute` taggenau aus derselben `Uhr` beziehen), greift nur der unveränderte Anhäng-Pfad;
+> hat der Laufkörper bereits vollständig gelesen, bevor die soeben committete Serie sichtbar wurde,
+> bleibt `neueAusgaben` fälschlich leer. Kein Datenverlust (Erzeugung folgt beim nächsten Auslöser),
+> aber `WiederholungsRegelverwaltung.swift` und Matrix §8 behaupteten nach dem Fix-Commit fälschlich
+> das Gegenteil („auch unter Überlappung … wider") bzw. führten B-4 als „behoben, nicht mehr offen" –
+> die zuvor korrekt eingestandene Grenze war damit aus der P8-Restpunkte-Liste verschwunden.
+> Gefordert: reine Dokumentationskorrektur (keine Codeänderung), die beide Ausprägungen von B-4
+> sauber trennt und die Snapshot-Hälfte wieder als bekannte, offene Grenze führt.
+>
+> **2. Determinismus des neuen Tests: stichhaltig, kein Befund.** Alle drei möglichen
+> Interleavings durchgezählt (Aufrufer 2 trifft während der künstlichen Blockade / nach Abschluss
+> des Laufkörpers, aber vor dessen `defer` / erst nach dem `defer` ein) – in jedem Fall zwangsläufig
+> zwei Ausführungen, die zweite mit dem späteren `heute`; ein vakuum-grünes Ergebnis ist
+> ausgeschlossen. Regressionstest für den unveränderten Anhäng-Pfad korrekt gewählt.
+>
+> **3. UI-Test-Fix und Aktualisierungspfad: korrekt, P7-konform, ein neuer nachrangiger Befund
+> (R-2).** Beweiskraft wiederhergestellt (echter App-Start-Auslöser statt Ersatzaufruf), Pfad bleibt
+> schmal (~21 Zeilen, kein neuer Bildschirm, `AusgabenDomain` unberührt), korrekter Posting-Thread.
+> Neuer Befund: `AusgabenListeAnsicht` serialisiert ihre beiden `laden()`-Auslöser (`.task` und das
+> neue `.onReceive`) nicht – kein Task-Handle, keine Ladegeneration; im ungünstigsten Fall
+> verdrängt ein überholter Durchlauf die gerade sichtbar gewordene neue Ausgabe wieder. Kein
+> Datenverlust im Speicher, selbstheilend beim nächsten Laden, als P8-Folgearbeit eingestuft
+> (Ladegeneration oder abbrechbarer Task).
+>
+> Neue Regressionsbefunde außer R-2: keine. Endurteil dieser Runde: `REVISION_REQUIRED`, einzig
+> wegen 1c – keine Codeänderung erforderlich, nur eine präzise Dokumentationskorrektur.
+
+## Runde 4 — Gezielte Nachprüfung der Dokumentationskorrektur
+
+**Auftrag (Benutzer):** Ausschließlich die von Runde 3/Punkt 1c verlangte Dokumentationskorrektur
+vornehmen – B-4 fachlich in die zwei Ausprägungen aufteilen, jede falsche Zusicherung entfernen,
+R-2 sowie die robustere `Task.yield()`-Alternative als P8-Folgearbeit dokumentieren. Keine
+Produktivcode- oder Teständerung, kein neues Gesamt-Review.
+
+**Vorgenommene Änderungen (Commit `931b7e8`, `git diff d80de52..931b7e8`):**
+
+- `docs/reviews/p7-akzeptanzmatrix.md` §8: Der „(Behoben, nicht mehr offen)"-Eintrag für B-4 durch
+  einen „(Teilweise behoben)"-Eintrag ersetzt, der beide Ausprägungen einzeln mit korrektem Status
+  führt; R-2 und die `Task.yield()`-Einschränkung als eigene, neue Punkte ergänzt.
+- `Sources/AusgabenDomain/Wiederholung/WiederholungsRegelverwaltung.swift`: Klassenkommentar
+  umgeschrieben – die zu allgemeine Aussage entfernt, stattdessen beide Fälle (älteres `heute` vs.
+  gleiches `heute`) einzeln und korrekt beschrieben.
+- `Sources/AusgabenDomain/Wiederholung/WiederholungsErzeugungsLauf.swift`: Kommentar direkt bei der
+  `Task.yield()`-Stelle ergänzt (Einschränkung + Folgearbeit), reiner Kommentar.
+- `Ausgaben/AusgabenListe/AusgabenListeAnsicht.swift`: R-2 zusätzlich lokal am betroffenen
+  `.onReceive(...)` dokumentiert.
+
+Verifiziert vor dem Commit: `bash scripts/pruefen.sh` weiterhin grün mit identisch 485 Tests (keine
+Verhaltensänderung).
+
+**Ergebnis der gezielten Opus-Nachprüfung: `APPROVED`.**
+
+> Maschinell nachgewiesen, dass in den drei geänderten Quelldateien ausschließlich Kommentar- oder
+> Leerzeilen verändert wurden – keine einzige ausführbare Anweisung, keine Signatur. Jede neue
+> Sachaussage wurde gegen das in Runde 3 verifizierte Codeverhalten geprüft und für korrekt und ohne
+> Überzeichnung befunden: Die datumsbezogene Ausprägung ist zutreffend als behoben beschrieben, die
+> Snapshot-Ausprägung präzise und ohne Untertreibung als weiterhin offen; kein Widerspruch zur
+> Typdokumentation von `WiederholungsErzeugungsLauf`. Alle drei geforderten Punkte (B-4 sauber
+> aufgeteilt, falsche Zusicherung entfernt, R-2 und die `Task.yield()`-Alternative als P8-Folgearbeit
+> dokumentiert – Letzteres sowohl zentral in Matrix §8 als auch lokal am Code) sind erfüllt. Keine
+> neuen Befunde außer zwei rein kosmetischen Beobachtungen ohne Handlungsbedarf (Einrückung eines
+> Schlusssatzes; R-2 nennt nur den folgenreicheren der zwei möglichen Verschränkungsausgänge).
+>
+> Als offen vermerkt (kein Blocker, außerhalb dieser Runde): Ein vorbestehendes, in P7 nicht
+> erreichbares Verhalten – Abbruch eines Aufrufers während `await neuerTask.value` räumt die Sperre,
+> während der Laufkörper noch läuft (keine kooperativ abbrechbaren Aufrufer in P7) – ist bewusst
+> nicht in Matrix §8 vermerkt, da in P7 nicht auslösbar; für die P8-Planung vorzumerken.
+
+## Endurteil
+
+**`APPROVED`** (Runde 1 `REVISION_REQUIRED` → Runde 2 `APPROVED` → Runde 3 `REVISION_REQUIRED`
+→ Runde 4 `APPROVED`).
+
+Als P8-Folgearbeit dokumentiert (`docs/reviews/p7-akzeptanzmatrix.md` §8, kein P7-Blocker):
+
+1. Snapshot-Ausprägung von B-4 – `serieAnlegen(...)`/`regelAendern(...)` mit gleichem `heute` wie
+   ein bereits laufender automatischer Lauf können fälschlich eine leere `neueAusgaben`-Liste
+   liefern, obwohl die Erzeugung selbst beim nächsten Auslöser idempotent nachgeholt wird.
+2. Die Lebendigkeit der Nachlauf-Schleife in `WiederholungsErzeugungsLauf` stützt sich auf übliches
+   Executor-Verhalten statt auf eine strukturelle Garantie – Task-Verkettung oder
+   Continuation-Handoff wären robuster.
+3. R-2 – `AusgabenListeAnsicht` serialisiert ihre beiden `laden()`-Auslöser nicht.
+4. Abbruchverhalten der Laufsperre bei kooperativ abbrechbaren Aufrufern (in P7 nicht erreichbar,
+   für P8 relevant, sobald `WiederholungsRegelverwaltung` aus einer abbrechbaren `.task` aufgerufen
+   wird).
