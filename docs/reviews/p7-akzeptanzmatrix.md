@@ -712,3 +712,12 @@ getesteten Erzeugung:
   kein Sicherheits- oder Architekturbruch); mögliche Folgearbeit für P8: `heute` bzw. Aktualität in
   der Sperre berücksichtigen oder einen nachlaufenden Folgelauf anstoßen, sobald die laufende Task
   abgeschlossen ist.
+- **Kein Aktualisierungspfad für die Ausgabenliste nach einer im Hintergrund abgeschlossenen
+  Erzeugung (Opus-Review-Befund R-1, Runde 2).** Seit der Nachbesserung zu B-4 läuft `beiStart()`
+  entkoppelt im Hintergrund (Matrix §3.3 verbietet einen blockierenden App-Start); `AusgabenListeAnsicht`
+  lädt aber nur einmalig beim Erscheinen (`.task { await laden() }`) und beobachtet keine später
+  abgeschlossene Erzeugung. Galt für `beiVordergrund()`/`beiDatumswechsel()` bereits von Anfang an
+  identisch und ist kein Datenverlust (kein Termin geht verloren, nur seine Sichtbarkeit kann
+  verzögert sein). Folgearbeit für P8, zusammen mit der Laufsperren-Verzögerung oben: Die
+  Regelverwaltungs-Oberfläche sollte der Ausgabenliste einen Aktualisierungspfad nach einem
+  abgeschlossenen Lauf geben.

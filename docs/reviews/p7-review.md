@@ -104,5 +104,53 @@ in `AusgabenDomain`). Kein eigener Build/Testlauf – auftragsgemäß rein lesen
 
 ## Runde 2 — Gezielte Nachprüfung
 
-Wird nach dem gebündelten Fix-Commit ergänzt (nur die oben nummerierten Befunde und durch deren Fix
-verursachte Regressionen, kein erneuter Gesamt-Review).
+**Geprüfter Stand:** `git diff ecbcc41..4b5a180` (Fix-Commit „P7-Nachbesserung Runde 1: B-1 bis B-7
+gebündelt behoben"). Ausdrücklich keine zweite Gesamtprüfung – nur die acht nummerierten Befunde aus
+Runde 1 sowie durch deren Fix verursachte Regressionen.
+
+**Ergebnis: `APPROVED`**
+
+> - **B-1 – behoben.** `element(mitText: "9,99 €")` → `element(dasEnthaelt: "9,99")`; beide in Runde
+>   1 belegten Fehlerursachen (exakter Label-Vergleich, ASCII- statt geschütztem Leerzeichen) sind
+>   beseitigt, der Test entspricht jetzt dem Projektmuster. Die entfernte, zu kurz getimte
+>   `ueberspringen`-Vorprüfung wird durch die ohnehin vorhandene, stärkere Tab-Existenzprüfung
+>   ersetzt. Der vom Hauptagenten gemeldete tatsächliche Simulatorlauf (`TEST SUCCEEDED`) hebt das in
+>   Runde 1 offene Ausführungsrisiko auf; der Reviewer hat dies nicht selbst nachvollzogen.
+> - **B-2 – behoben, Fixture jetzt nachweislich diskriminierend.** Die neue vierte Serie
+>   (`zweiteMitTerminen`) liefert unabhängig nachgerechnet tatsächlich 2 eigene Termine; zusammen mit
+>   `mehrereTermine` (3 Termine) schreiben jetzt zwei unabhängige Serien. Eine hypothetische
+>   Pro-Serie-Transaktion käme auf zwei `save()`-Aufrufe statt einem und würde durchfallen. Die
+>   Erzeugungs-Implementierung selbst blieb laut Diff unverändert (nur Sources-Änderungen sind
+>   Doc-Kommentare in `WiederholungsErzeugungsLauf`/`WiederholungsRegelverwaltung`) – reine, jetzt
+>   geschlossene Testlücke.
+> - **B-3 – behoben, keine neue Nebenläufigkeitsgefahr.** `beiStart()` läuft entkoppelt, analog
+>   `PapierkorbBereinigung`. Beide Auslöser (automatischer Start, spätere `serieAnlegen(...)`-Aufrufe)
+>   teilen weiterhin dieselbe app-weite Laufsperre; der UI-Test-Seed ruft `lauf.durchfuehren(heute:)`
+>   jetzt selbst deterministisch auf, statt sich auf den Hintergrund-Task zu verlassen.
+> - **B-4 – behoben (Dokumentation).** Konsistent an drei Stellen (Lauf, Regelverwaltung, Matrix §8)
+>   dokumentiert, keine Codeänderung, deckt sich mit dem tatsächlichen (unveränderten) Verhalten.
+> - **B-5 – behoben.** Invariante 11 (`herkunft == .wiederkehrend`, `datum <= heute`) wird jetzt mit
+>   vorgeschaltetem Nichtleer-Assert geprüft.
+> - **B-6 – behoben, erwarteter Wert nachgerechnet korrekt.** `zaehlerVorher + 6` (3 Termine × 2
+>   Entitäten) ist ein von der Duplikat-Zählung unabhängiger zweiter Nachweis der Laufsperre.
+> - **B-7 – behoben.** Revisionsvergabe bei Neuanlage und Aktualisierung für alle vier Repositories
+>   geprüft, Zahlenfolge nachgerechnet konsistent.
+> - **B-8 – erwartungsgemäß unverändert**, keine Nachbesserung gefordert.
+>
+> **Neuer, nachrangiger Hinweis (R-1, kein Blocker):** Durch das entkoppelte `beiStart()` ist nicht
+> mehr durch Konstruktion garantiert, dass `AusgabenListeAnsicht`s einmaliges `.task { await laden() }`
+> bereits abgeschlossene Hintergrund-Erzeugungen sieht (kein Nachlade-Pfad). Galt für
+> `beiVordergrund()`/`beiDatumswechsel()` bereits vorher genauso und ist kein Datenverlust – als
+> P8-Folgearbeit eingestuft, zusammen mit B-4 (die Regelverwaltungs-Oberfläche sollte der Liste einen
+> Aktualisierungspfad nach einem abgeschlossenen Lauf geben).
+>
+> Keine weiteren Regressionen; der Änderungsumfang ist exakt auf die acht Befunde begrenzt, Fachlogik/
+> Architekturgrenzen/CloudKit-Tauglichkeit aus Runde 1 sind unverändert und nicht neu zu bewerten.
+
+## Endurteil
+
+**`APPROVED`** (nach Runde 1 `REVISION_REQUIRED`, Runde 2 gezielte Nachprüfung `APPROVED`).
+
+**Folgearbeit für P8** (kein P7-Blocker, siehe Matrix §8): das dokumentierte Verzögerungsfenster der
+Laufsperre bei überlappenden Auslösern mit unterschiedlichem `heute` (B-4) sowie ein Aktualisierungspfad
+für die Ausgabenliste nach einer im Hintergrund abgeschlossenen Erzeugung (R-1).
