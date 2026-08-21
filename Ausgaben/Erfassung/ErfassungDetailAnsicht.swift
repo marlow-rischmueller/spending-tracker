@@ -21,6 +21,13 @@ struct ErfassungDetailAnsicht: View {
     /// Aktive Kategorien für die Auswahl, bereits vom Aufrufer geladen (vermeidet einen erneuten
     /// Ladevorgang bei jedem Formularaufruf).
     let kategorien: [Kategorie]
+    /// Ersetzt bei Bedarf den Standard-Schreibpfad (`AusgabeErfassung.speichern(...)`) – z. B. für
+    /// eine wiederkehrend erzeugte Ausgabe (F-14): `AusgabenListeAnsicht` übergibt dafür einen
+    /// Aufruf von `WiederholungsAusnahmeBearbeitung.bearbeiten(...)`, der zugleich das zugehörige
+    /// Vorkommnis als Ausnahme markiert. `ErfassungDetailAnsicht` selbst bleibt dadurch ohne
+    /// ADR-005-Bezug (P8-Akzeptanzmatrix Entscheidung 5) – sie kennt nur die Signatur, nicht die
+    /// dahinterliegende Fachlogik. `nil` (Vorgabewert) belässt das bisherige Verhalten unverändert.
+    var speicherUeberschreibung: ((Ausgabe, Haendler?, Kalendertag) async throws -> Ausgabe)?
     /// Wird nach erfolgreichem Speichern mit der gespeicherten Ausgabe aufgerufen, bevor sich das
     /// Formular schließt.
     let onGespeichert: (Ausgabe) async -> Void
@@ -69,11 +76,13 @@ struct ErfassungDetailAnsicht: View {
         modus: Modus,
         repositories: AppRepositories,
         kategorien: [Kategorie],
+        speicherUeberschreibung: ((Ausgabe, Haendler?, Kalendertag) async throws -> Ausgabe)? = nil,
         onGespeichert: @escaping (Ausgabe) async -> Void
     ) {
         self.modus = modus
         self.repositories = repositories
         self.kategorien = kategorien
+        self.speicherUeberschreibung = speicherUeberschreibung
         self.onGespeichert = onGespeichert
 
         switch modus {
@@ -133,6 +142,15 @@ struct ErfassungDetailAnsicht: View {
     var body: some View {
         NavigationStack {
             Form {
+                if case .bearbeiten(let bestehend) = modus, bestehend.herkunft == .wiederkehrend {
+                    Section {
+                        Text("erfassung.detail.wiederkehrend_hinweis")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    .accessibilityIdentifier("erfassung.detail.wiederkehrend_hinweis")
+                }
+
                 Section("erfassung.detail.betrag.titel") {
                     TextField("erfassung.detail.betrag.platzhalter", text: $betragEingabe)
                         .keyboardType(.decimalPad)
@@ -379,11 +397,16 @@ struct ErfassungDetailAnsicht: View {
                     herkunft: herkunft,
                     geloeschtAm: geloeschtAm
                 )
-                let gespeichert = try await repositories.ausgabeErfassung.speichern(
-                    ausgabe,
-                    neuerHaendler: neuerHaendlerWert,
-                    heute: heute
-                )
+                let gespeichert: Ausgabe
+                if let speicherUeberschreibung {
+                    gespeichert = try await speicherUeberschreibung(ausgabe, neuerHaendlerWert, heute)
+                } else {
+                    gespeichert = try await repositories.ausgabeErfassung.speichern(
+                        ausgabe,
+                        neuerHaendler: neuerHaendlerWert,
+                        heute: heute
+                    )
+                }
                 if let neuerHaendlerWert {
                     ausgewaehlteHaendlerID = neuerHaendlerWert.metadaten.id
                     ausgewaehlterHaendlerName = neuerHaendlerWert.anzeigename

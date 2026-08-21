@@ -119,14 +119,7 @@ private struct AusgabenListeInhaltAnsicht: View {
             }
             .animation(.default, value: rueckgaengig.sichtbar)
             .sheet(item: $bearbeitenAuswahl) { auswahl in
-                ErfassungDetailAnsicht(
-                    modus: .bearbeiten(auswahl.ausgabe),
-                    repositories: repositories,
-                    kategorien: aktiveKategorien
-                ) { _ in
-                    rueckgaengig.zeigen { await rueckgaengigMachen(vorherigeVersion: auswahl.ausgabe) }
-                    await laden()
-                }
+                bearbeitenFormular(fuer: auswahl)
             }
             .alert(
                 "fehler.stammdaten.titel",
@@ -141,6 +134,26 @@ private struct AusgabenListeInhaltAnsicht: View {
             } message: {
                 Text(fehlermeldung ?? "")
             }
+        }
+    }
+
+    /// Ausgelagert aus `.sheet(item:)`, damit der Typprüfer die Fallunterscheidung
+    /// `speicherUeberschreibung` unabhängig vom übrigen, deutlich umfangreicheren `body` behandelt.
+    private func bearbeitenFormular(fuer auswahl: BearbeitenAuswahl) -> some View {
+        var ueberschreibung: ((Ausgabe, Haendler?, Kalendertag) async throws -> Ausgabe)?
+        if auswahl.ausgabe.herkunft == .wiederkehrend {
+            ueberschreibung = { ausgabe, neuerHaendler, heute in
+                try await wiederkehrendeAusnahmeSpeichern(ausgabe, neuerHaendler: neuerHaendler, heute: heute)
+            }
+        }
+        return ErfassungDetailAnsicht(
+            modus: .bearbeiten(auswahl.ausgabe),
+            repositories: repositories,
+            kategorien: aktiveKategorien,
+            speicherUeberschreibung: ueberschreibung
+        ) { _ in
+            rueckgaengig.zeigen { await rueckgaengigMachen(vorherigeVersion: auswahl.ausgabe) }
+            await laden()
         }
     }
 
@@ -187,6 +200,46 @@ private struct AusgabenListeInhaltAnsicht: View {
             await laden()
         } catch {
             fehlermeldung = error.localizedDescription
+        }
+    }
+
+    /// Ersetzt für eine wiederkehrend erzeugte Ausgabe den regulären Speicherpfad von
+    /// `ErfassungDetailAnsicht` (F-14, P8-Akzeptanzmatrix Entscheidung 5, Invariante 4): markiert das
+    /// zugehörige Vorkommnis atomar als dauerhafte Ausnahme, statt die Ausgabe wie eine manuell
+    /// erfasste zu aktualisieren. Ein währenddessen frei eingetippter, neuer Händler wird – anders als
+    /// bei `AusgabeErfassung.speichern(...)` – nicht atomar mit angelegt:
+    /// `WiederholungsAusnahmeBearbeitung.bearbeiten(...)` kennt keinen `neuerHaendler`-Parameter. Der
+    /// Händler wird deshalb zuerst separat gespeichert; schlägt die anschließende Ausnahme-Markierung
+    /// fehl, bleibt ein bereits gültiger, nur ungenutzter Händler zurück – kein beschädigter Zustand,
+    /// anders als ein Verweis auf einen nie persistierten Händler.
+    private func wiederkehrendeAusnahmeSpeichern(
+        _ ausgabe: Ausgabe, neuerHaendler: Haendler?, heute: Kalendertag
+    ) async throws -> Ausgabe {
+        if let neuerHaendler {
+            _ = try await repositories.haendler.speichern(neuerHaendler, heute: heute)
+        }
+        guard
+            let vorkommnis = try await repositories.wiederholungsVorkommnisse.vorkommnis(
+                ausgabeID: ausgabe.metadaten.id)
+        else {
+            throw WiederkehrendeAusnahmeFehler.vorkommnisNichtGefunden
+        }
+        let (aktualisierteAusgabe, _) = try await repositories.wiederholungsAusnahmeBearbeitung.bearbeiten(
+            ausgabe: ausgabe, vorkommnisID: vorkommnis.metadaten.id, heute: heute
+        )
+        return aktualisierteAusgabe
+    }
+}
+
+enum WiederkehrendeAusnahmeFehler: Error, Equatable {
+    case vorkommnisNichtGefunden
+}
+
+extension WiederkehrendeAusnahmeFehler: LocalizedError {
+    var errorDescription: String? {
+        switch self {
+        case .vorkommnisNichtGefunden:
+            return "Für diese Ausgabe wurde kein zugehöriges Vorkommnis der Regel gefunden."
         }
     }
 }

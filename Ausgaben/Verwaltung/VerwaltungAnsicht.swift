@@ -96,6 +96,13 @@ private struct VerwaltungInhaltAnsicht: View {
 
                 Section {
                     NavigationLink {
+                        RegelnAnsicht(repositories: repositories)
+                    } label: {
+                        Label("regeln.titel", systemImage: "arrow.triangle.2.circlepath")
+                    }
+                    .accessibilityIdentifier("verwaltung.regeln.eintrag")
+
+                    NavigationLink {
                         PapierkorbAnsicht(repositories: repositories)
                     } label: {
                         Label("papierkorb.titel", systemImage: "trash")

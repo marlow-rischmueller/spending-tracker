@@ -10,10 +10,11 @@
   Termine vor `erzeugungAb` müssen als „nicht nacherzeugt" ausgewiesen werden (Entscheidung 14); die
   F-16-Auswahl „vergangene Termine nacherzeugen" braucht vor dem aktivierbaren Bestätigen zusätzlich zur
   reinen Pflichtauswahl eine sichtbare deutsche Wirkungsbeschreibung (Entscheidung 15))
-- Status: Entwurf, Abschnitt 3.4 (P7-Folgearbeit) implementiert und getestet (Commits `cda75d9`,
-  `101b309`, `79210f0`, `5aec211`) – die eigentlichen UI-Bildschirme (Abschnitt 3.3) stehen noch aus.
-  Fester Prüfkontext für den späteren Opus-Review des Gesamtpakets (CLAUDE.md §8 „Akzeptanzmatrix und
-  gebündelte Nachbesserung")
+- Status: Implementierung vollständig – Abschnitt 3.4 (P7-Folgearbeit, Commits `cda75d9`, `101b309`,
+  `79210f0`, `5aec211`) sowie Abschnitt 3.3 (UI-Bildschirme: Regelübersicht, Anlage, Inhalts-/
+  Rhythmusänderung, Einzelausnahme-Routing, Überspringen, Pause/Kündigung, `RegelnUITests`) implementiert
+  und getestet. Fester Prüfkontext für den noch ausstehenden Opus-Review des Gesamtpakets (CLAUDE.md §8
+  „Akzeptanzmatrix und gebündelte Nachbesserung")
 - Basis-Commit: `e2109d0` (P7 vollständig abgeschlossen, `APPROVED`, siehe `docs/reviews/p7-review.md`)
 - Bezug: F-11 bis F-16, Produktspezifikation Kapitel 4 „Wiederkehrende Ausgaben verwalten“, UC-03 bis
   UC-06, ADR-005 (insb. §4.3.1 „Oberfläche zeigt die erste Fälligkeit vor dem Bestätigen“, §4.5

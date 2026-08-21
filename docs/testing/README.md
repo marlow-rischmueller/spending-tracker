@@ -500,6 +500,82 @@ dem Simulator (kein GUI-Session-Zugriff) – ein reines Umgebungsproblem, kein T
 fehlerfrei durchgelaufen. Der neue UI-Test muss deshalb bei der nächsten interaktiven Ausführung auf
 einem echten Xcode/Simulator-Arbeitsplatz nachvollzogen werden.
 
+## Testgruppen in P8 (Wiederkehrende UI)
+
+Mit Paket P8 entstehen die Regelverwaltungs-Oberfläche (Regelübersicht, Anlage, Inhalts-/
+Rhythmusänderung, Einzelausnahme, Überspringen, Pause/Kündigung – F-11 bis F-16 vollständig über die
+Oberfläche erreichbar) sowie – auf ausdrücklichen Benutzerauftrag vorgezogen statt als P7-Restpunkt
+zurückgestellt – die strukturelle Schließung von vier zuvor dokumentierten P7-Restpunkten. Fester
+Prüfkontext: `docs/reviews/p8-akzeptanzmatrix.md`.
+
+### P7-Restpunkte, vor der UI-Implementierung geschlossen
+
+**Ebene 1** – `Tests/AusgabenDomainTests/Wiederholung/`:
+
+| Datei | Schwerpunkt |
+|---|---|
+| `WiederholungsErzeugungsLaufTests.swift` (erweitert) | **Kettenspitzen-Modell statt Schleife/`Task.yield()`:** `testHoehereGenerationErzwingtNachlaufBeiGleichemHeute` belegt, dass eine höhere angeforderte Generation auch bei identischem `heute` einen echten Nachlauf erzwingt (Snapshot-Fix). `testMehrereAufeinanderfolgendeGenerationenVerkettenJeEigenesSegment` – **vollständig deterministisch über einen neuen, nur per `@testable import` sichtbaren Testhaken `testHakenNachRegistrierung`** (kein `Task.yield()`/Timing, analog `SwiftDataSpeicher.naechsterTestFehlerBeimSpeichern`): Trifft während eines laufenden Segments 1 zunächst ein Aufrufer mit Generation 2 (verkettet Segment 2) und – bevor Segment 2 startet – ein weiterer mit Generation 3 ein, verkettet Letzterer ein **eigenes** Segment 3 an Segment 2, statt an Segment 2 anzuhängen (Nachbesserung eines vom Benutzer gefundenen Befunds: eine erste Fassung mit geteiltem `ausstehendesHeute` ließ genau das zu). `testAbbruchDesWartersUnterbrichtLaufkoerperNichtUndRaeumtSperreNichtVorzeitig` – ein kooperativ abgebrochener wartender Aufrufer unterbricht weder den Laufkörper noch räumt er die Sperre vorzeitig. |
+
+**Neu: erste echte App-Target-Unit-Tests seit P2** (`AusgabenTests`, bislang bewusst leer – siehe Kommentar dort):
+
+| Datei | Schwerpunkt |
+|---|---|
+| `LadekoordinatorTests.swift` | Deterministischer Nachweis für `Ladekoordinator` (serialisiert `AusgabenListeAnsicht`s überlappende `laden()`-Auslöser, schließt den vormaligen Opus-Review-Befund R-2): Der zuletzt gestartete Durchlauf ist aktuell, ältere werden es nach einem neueren Start nicht mehr – unabhängig von der tatsächlichen Abschlussreihenfolge, ohne jede Zeitsteuerung. |
+
+### Regelverwaltung
+
+**Ebene 1** – `Tests/AusgabenDomainTests/Wiederholung/`:
+
+| Datei | Schwerpunkt |
+|---|---|
+| `WiederholungsSerieStatusTests.swift` | `aktiv`/`pausiert`/`gekuendigt` aus Serie, Pausen und `heute`; `gekuendigt` hat Vorrang vor einer gleichzeitig aktiven Pause; Grenztage der Pausenabdeckung; mehrere historische, nicht mehr greifende Pausen ergeben `aktiv`. |
+| `WiederholungsNichtNacherzeugtTests.swift` | Termine zwischen Startdatum und `erzeugungAb` bei `.nurAbHeute` (Regressionstest gegen doppelte Zählung mit der realen Erzeugung); leere Liste ohne Rückstand bzw. bei `.vergangeneTermineNacherzeugen`; ein Zeitplanwechsel vor `erzeugungAb` wird korrekt über beide Epochen berücksichtigt; eine Pause vor `erzeugungAb` unterdrückt auch hier die entsprechenden Termine. |
+
+**Ebene 2** – `Tests/AusgabenPersistenzTests/`:
+
+| Datei | Schwerpunkt |
+|---|---|
+| `WiederholungRepositoriesPersistenzTests.swift` (erweitert) | `vorkommnis(ausgabeID:)` (P8-Akzeptanzmatrix Entscheidung 3 – Rückwärtssuche für F-14) findet das korrekte Vorkommnis über einen echten SwiftData-Rundlauf; liefert `nil` für eine unbekannte oder manuell erfasste `ausgabeID`. |
+
+**Ebene 3** – `AusgabenUITests/RegelnUITests.swift`, alle sieben F-11–F-16-Vorgänge über echte Bedienabläufe mit gespeicherten Zuständen:
+
+| Test | Schwerpunkt |
+|---|---|
+| `testRegelAnlegenAbHeuteOhneF16DialogErscheintAlsAktiv` | Vorgang 1: `startdatum >= heute` benötigt keine F-16-Auswahl, „Speichern" ist sofort nutzbar, die Regel erscheint unmittelbar in der Übersicht. |
+| `testRegelAnlegenMitVergangenemStartdatumErzwingtF16AuswahlMitWirkungsbeschreibung` | Vorgang 2: „Speichern" bleibt ohne getroffene F-16-Auswahl gesperrt; beide Optionen zeigen ihre eigene deutsche Wirkungsbeschreibung sichtbar, bevor „Speichern" aktivierbar wird (Entscheidung 15, Invariante 10). |
+| `testUebersichtTrenntAktivPausiertGekuendigt` | Legt eine Regel an, pausiert sie und prüft, dass sie danach im eigenen „Pausiert"-Abschnitt der Übersicht erscheint. |
+| `testRegelKuendigenErscheintInGekuendigtAbschnitt` | Vorgang 7 (Kündigen): Warnhinweis vor der Bestätigung sichtbar (Entscheidung 8/11); die Regel erscheint danach im „Gekündigt"-Abschnitt. |
+| `testRhythmusAendernZeigtErsteNeueFaelligkeitVorBestaetigung` | Vorgang 4: Die berechnete erste neue Fälligkeit ist sichtbar, bevor „Speichern" nutzbar wird (ADR-005 §4.3.1, Invariante 3). |
+| `testEinzelinstanzBearbeitenZeigtWiederkehrendHinweis` | Vorgang 5 (F-14): Eine wiederkehrend erzeugte Ausgabe zeigt beim Bearbeiten den dauerhaften Hinweis „stammt aus einer wiederkehrenden Regel" (Kapitel 4); die Bearbeitung speichert erfolgreich über `WiederholungsAusnahmeBearbeitung` statt des regulären Pfads. |
+| `testKuenftigenTerminUeberspringenBleibtDauerhaftSichtbar` | Vorgang 6: Warnhinweis vor der Bestätigung; der übersprungene Termin bleibt **nach einem erneuten Laden** (Detailansicht verlassen und erneut geöffnet) weiterhin im Abschnitt „Übersprungene Termine" sichtbar – echter Persistenznachweis, nicht nur clientseitiger Zustand (Entscheidung 13). |
+| `testNichtNacherzeugteTermineWerdenAusgewiesen` | ADR-005 §4.2/Entscheidung 14: Eine mit `.nurAbHeute` und vergangenem Startdatum angelegte Regel zeigt den Abschnitt „Nicht nacherzeugte Termine". |
+| `testJetztAktualisierenZeigtErgebnis` | Entscheidung 9 (manuelle Auslösung): zeigt nach dem Antippen ein Ergebnis an. |
+
+Nutzt für die Vorgänge 5/6 (bereits fällige/erzeugte Instanz vorausgesetzt) den bestehenden
+`UI_TESTS_WIEDERHOLUNG_FAELLIGE_SERIE`-Seed-Mechanismus aus P7, statt eine neue Regel über mehrere
+App-Starts hinweg reifen zu lassen.
+
+### Ein Lazy-`Form`-Fallstrick und ein `Section`-Identifier-Fallstrick, beim Testen dieser Runde gefunden
+
+Beide betreffen ausschließlich die Oberfläche bzw. deren Testbarkeit, nicht die Fachlogik:
+
+- **SwiftUIs `Form` materialisiert weit außerhalb des sichtbaren Bereichs liegende Zeilen nicht in der
+  Accessibility-Hierarchie** (dieselbe Lazy-Instanziierung wie bei `List`). Ein Element weiter unten in
+  einem mehrere Sections umfassenden Formular (z. B. „Kündigen" unterhalb von Status, Aktionen,
+  Vorschau, Übersprungen, Nicht-nacherzeugt in `RegelDetailAnsicht`) existiert für XCUITest erst,
+  nachdem tatsächlich dorthin gescrollt wurde – `waitForExistence` allein genügt nicht, auch nicht mit
+  langem Timeout. `RegelnUITests.swift` löst das über einen kleinen Helfer `scrolleBisSichtbar(...)`,
+  der `app.swipeUp()` wiederholt, bis das Zielelement existiert.
+- **`.accessibilityIdentifier(...)` auf einem `Section`-Container innerhalb eines `Form`/`List` kann
+  die Identifier enthaltener interaktiver Kindelemente überschreiben.** Ein Identifier auf der
+  Vorschau-`Section` in `RegelDetailAnsicht` ließ beide „Überspringen"-Buttons denselben
+  Section-Identifier statt ihres eigenen `regeln.detail.vorschau.ueberspringen` tragen (empirisch über
+  eine XCUITest-Fehlerausgabe mit vollständiger Elementliste gefunden). Behoben durch Entfernen der
+  Section-Identifier; Sichtbarkeit eines Abschnitts wird seither über den Section-Titeltext oder ein
+  enthaltenes Kindelement geprüft, nicht über einen Identifier auf der `Section` selbst – ergänzt die
+  bereits in P6 dokumentierte Fallstrick-Familie „Container-Identifier überschreibt Kind-Identifier"
+  (dort: `VStack`, hier zusätzlich `Section`).
+
 ## Prüfkette stellt sicher
 
 Die lokale Prüfkette `scripts/pruefen.sh` erzwingt:

@@ -1,0 +1,452 @@
+//
+//  RegelnUITests.swift
+//  AusgabenUITests
+//
+
+import XCTest
+
+/// UI-Tests für die Regelverwaltung (P8: Regelübersicht, Anlage, Änderung, Einzelausnahme,
+/// Überspringen, Pause/Kündigung – F-11 bis F-16 vollständig über die Oberfläche erreichbar).
+/// Fester Prüfkontext: `docs/reviews/p8-akzeptanzmatrix.md`.
+final class RegelnUITests: XCTestCase {
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    private func oeffneRegeln(_ app: XCUIApplication) {
+        let verwaltungTab = app.tabBars.buttons["Verwaltung"]
+        XCTAssertTrue(verwaltungTab.waitForExistence(timeout: 3))
+        verwaltungTab.tap()
+        let eintrag = app.descendants(matching: .any)["verwaltung.regeln.eintrag"]
+        XCTAssertTrue(eintrag.waitForExistence(timeout: 3))
+        eintrag.tap()
+    }
+
+    @MainActor
+    private func oeffneNeueRegel(_ app: XCUIApplication) {
+        let neu = app.buttons["regeln.neu.schaltflaeche"]
+        XCTAssertTrue(neu.waitForExistence(timeout: 3))
+        neu.tap()
+    }
+
+    /// SwiftUIs `Form` materialisiert weit außerhalb des sichtbaren Bereichs liegende Zeilen nicht in
+    /// der Accessibility-Hierarchie (dieselbe Lazy-Instanziierung wie bei `List`) – ein Element weiter
+    /// unten im Formular existiert deshalb erst, nachdem tatsächlich dorthin gescrollt wurde.
+    /// `waitForExistence` allein reicht dafür nicht, ein `swipeUp()` schon.
+    @MainActor
+    private func scrolleBisSichtbar(_ element: XCUIElement, in app: XCUIApplication, maxVersuche: Int = 8) {
+        var versuche = 0
+        while !element.exists && versuche < maxVersuche {
+            app.swipeUp()
+            versuche += 1
+        }
+    }
+
+    @MainActor
+    private func waehlePickerOption(_ identifier: String, option: String, in app: XCUIApplication) {
+        let picker = app.descendants(matching: .any)[identifier]
+        XCTAssertTrue(picker.waitForExistence(timeout: 3), "Picker \(identifier) nicht gefunden.")
+        picker.tap()
+        let eintrag = app.element(mitText: option)
+        XCTAssertTrue(
+            eintrag.waitForExistence(timeout: 2), "Option „\(option)“ im Picker \(identifier) nicht gefunden.")
+        eintrag.tap()
+    }
+
+    /// Wählt „Vorheriger Monat, Tag 15" im kompakten `DatePicker` – wie in `ErfassungDetailUITests`,
+    /// immer innerhalb des gültigen Bereichs und ohne Monatswechsel-Sonderfälle. Der kompakte
+    /// `DatePicker` trägt unabhängig von einer eigenen `accessibilityIdentifier`-Zuweisung stets das
+    /// systemseitige deutsche Label „Datumsauswahl".
+    @MainActor
+    private func waehleTag15DesVormonats(in app: XCUIApplication) {
+        let datumsauswahl = app.buttons["Datumsauswahl"].firstMatch
+        XCTAssertTrue(datumsauswahl.waitForExistence(timeout: 2))
+        datumsauswahl.tap()
+
+        let vorherigerMonat = app.buttons["DatePicker.PreviousMonth"]
+        XCTAssertTrue(vorherigerMonat.waitForExistence(timeout: 2))
+        vorherigerMonat.tap()
+
+        let tag15 = app.staticTexts["15"]
+        XCTAssertTrue(tag15.waitForExistence(timeout: 2))
+        tag15.tap()
+
+        let schliessen = app.buttons["PopoverDismissRegion"]
+        XCTAssertTrue(schliessen.waitForExistence(timeout: 2))
+        schliessen.tap()
+    }
+
+    /// Wählt „Nächster Monat, Tag 15" – für Datumsfelder mit einer Untergrenze `> heute`
+    /// (`RegelRhythmusAendernAnsicht`s Stichtag, `RegelInhaltAendernAnsicht`s Stichtag), immer gültig
+    /// unabhängig vom Ausführungstag.
+    @MainActor
+    private func waehleTag15DesNaechstenMonats(in app: XCUIApplication) {
+        let datumsauswahl = app.buttons["Datumsauswahl"].firstMatch
+        XCTAssertTrue(datumsauswahl.waitForExistence(timeout: 2))
+        datumsauswahl.tap()
+
+        let naechsterMonat = app.buttons["DatePicker.NextMonth"]
+        XCTAssertTrue(naechsterMonat.waitForExistence(timeout: 2))
+        naechsterMonat.tap()
+
+        let tag15 = app.staticTexts["15"]
+        XCTAssertTrue(tag15.waitForExistence(timeout: 2))
+        tag15.tap()
+
+        let schliessen2 = app.buttons["PopoverDismissRegion"]
+        XCTAssertTrue(schliessen2.waitForExistence(timeout: 2))
+        schliessen2.tap()
+    }
+
+    @MainActor
+    private func fuelleVorlagenfelder(betrag: String, in app: XCUIApplication) {
+        let betragFeld = app.textFields["regeln.formular.betrag"]
+        XCTAssertTrue(betragFeld.waitForExistence(timeout: 3))
+        betragFeld.tap()
+        betragFeld.typeText(betrag)
+        waehlePickerOption("regeln.formular.kategorie", option: "Lebensmittel", in: app)
+    }
+
+    // MARK: - Vorgang 1: Regel anlegen, startdatum >= heute
+
+    @MainActor
+    func testRegelAnlegenAbHeuteOhneF16DialogErscheintAlsAktiv() throws {
+        let app = starteAppNachEinrichtung()
+        oeffneRegeln(app)
+        oeffneNeueRegel(app)
+
+        let nameFeld = app.textFields["regeln.anlage.name"]
+        XCTAssertTrue(nameFeld.waitForExistence(timeout: 3))
+        nameFeld.tap()
+        nameFeld.typeText("Testregel Heute")
+
+        fuelleVorlagenfelder(betrag: "12,00", in: app)
+
+        let speichern = app.buttons["regeln.anlage.speichern"]
+        XCTAssertTrue(speichern.waitForExistence(timeout: 2))
+        XCTAssertTrue(
+            speichern.isEnabled,
+            "Bei startdatum >= heute darf keine F-16-Auswahl nötig sein – Speichern muss sofort nutzbar sein."
+        )
+        speichern.tap()
+
+        XCTAssertTrue(
+            app.element(dasEnthaelt: "Testregel Heute").waitForExistence(timeout: 3),
+            "Die neu angelegte Regel muss unmittelbar in der Übersicht erscheinen."
+        )
+    }
+
+    // MARK: - Vorgang 2: Regel anlegen, startdatum < heute (F-16 + Entscheidung 15)
+
+    @MainActor
+    func testRegelAnlegenMitVergangenemStartdatumErzwingtF16AuswahlMitWirkungsbeschreibung() throws {
+        let app = starteAppNachEinrichtung()
+        oeffneRegeln(app)
+        oeffneNeueRegel(app)
+
+        let nameFeld = app.textFields["regeln.anlage.name"]
+        XCTAssertTrue(nameFeld.waitForExistence(timeout: 3))
+        nameFeld.tap()
+        nameFeld.typeText("Testregel Vergangenheit")
+
+        waehleTag15DesVormonats(in: app)
+
+        let speichern = app.buttons["regeln.anlage.speichern"]
+        XCTAssertTrue(speichern.waitForExistence(timeout: 2))
+        XCTAssertFalse(
+            speichern.isEnabled,
+            "Bei startdatum < heute muss Speichern ohne getroffene F-16-Auswahl deaktiviert bleiben."
+        )
+
+        // Die F-16-Auswahl liegt zwischen Intervall und den Vorlagenfeldern – vor dem Herunterscrollen
+        // zu den Vorlagenfeldern bedienen, da SwiftUIs `Form` weit außerhalb des sichtbaren Bereichs
+        // liegende Elemente lazy instanziiert und `waitForExistence` sonst fälschlich fehlschlägt.
+        let nurAbHeute = app.buttons["regeln.anlage.f16.nur_ab_heute"]
+        XCTAssertTrue(nurAbHeute.waitForExistence(timeout: 2))
+        nurAbHeute.tap()
+
+        XCTAssertTrue(
+            app.element(dasEnthaelt: "Termine zwischen Startdatum und heute").waitForExistence(timeout: 2),
+            "Die Wirkungsbeschreibung der gewählten Option muss sichtbar sein (Entscheidung 15)."
+        )
+
+        let vergangeneNacherzeugen = app.buttons["regeln.anlage.f16.vergangene_nacherzeugen"]
+        vergangeneNacherzeugen.tap()
+        XCTAssertTrue(
+            app.element(dasEnthaelt: "Alle fälligen Termine seit dem Startdatum").waitForExistence(timeout: 2),
+            "Die Wirkungsbeschreibung muss beim Wechsel der Auswahl auf die neue Option umschalten."
+        )
+
+        fuelleVorlagenfelder(betrag: "20,00", in: app)
+        XCTAssertTrue(speichern.isEnabled, "Nach einer getroffenen F-16-Auswahl muss Speichern nutzbar sein.")
+
+        speichern.tap()
+        XCTAssertTrue(
+            app.element(dasEnthaelt: "Testregel Vergangenheit").waitForExistence(timeout: 3),
+            "Die Regel muss trotz vergangenem Startdatum erfolgreich angelegt werden."
+        )
+    }
+
+    // MARK: - Übersicht: aktiv/pausiert/gekündigt getrennt
+
+    @MainActor
+    func testUebersichtTrenntAktivPausiertGekuendigt() throws {
+        let app = starteAppNachEinrichtung()
+        oeffneRegeln(app)
+        oeffneNeueRegel(app)
+
+        let nameFeld = app.textFields["regeln.anlage.name"]
+        XCTAssertTrue(nameFeld.waitForExistence(timeout: 3))
+        nameFeld.tap()
+        nameFeld.typeText("Zustandsregel")
+        fuelleVorlagenfelder(betrag: "5,00", in: app)
+        app.buttons["regeln.anlage.speichern"].tap()
+
+        XCTAssertTrue(app.element(dasEnthaelt: "Zustandsregel").waitForExistence(timeout: 3))
+        app.element(dasEnthaelt: "Zustandsregel").tap()
+
+        // Pausieren
+        let pausieren = app.buttons["regeln.detail.pausieren.schaltflaeche"]
+        scrolleBisSichtbar(pausieren, in: app)
+        XCTAssertTrue(pausieren.waitForExistence(timeout: 3))
+        pausieren.tap()
+
+        let pauseBestaetigen = app.buttons["regeln.detail.pause.bestaetigen"]
+        scrolleBisSichtbar(pauseBestaetigen, in: app)
+        XCTAssertTrue(pauseBestaetigen.waitForExistence(timeout: 3))
+        pauseBestaetigen.tap()
+
+        XCTAssertTrue(
+            app.element(dasEnthaelt: "Pausiert").waitForExistence(timeout: 3),
+            "Der Status muss nach dem Pausieren als „Pausiert“ angezeigt werden."
+        )
+
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(
+            app.staticTexts["Pausiert"].waitForExistence(timeout: 3),
+            "Die Übersicht muss einen eigenen Abschnitt „Pausiert“ mit der Regel zeigen."
+        )
+    }
+
+    // MARK: - Vorgang 7: Kündigen
+
+    @MainActor
+    func testRegelKuendigenErscheintInGekuendigtAbschnitt() throws {
+        let app = starteAppNachEinrichtung()
+        oeffneRegeln(app)
+        oeffneNeueRegel(app)
+
+        let nameFeld = app.textFields["regeln.anlage.name"]
+        XCTAssertTrue(nameFeld.waitForExistence(timeout: 3))
+        nameFeld.tap()
+        nameFeld.typeText("Kuendigungsregel")
+        fuelleVorlagenfelder(betrag: "8,00", in: app)
+        app.buttons["regeln.anlage.speichern"].tap()
+
+        XCTAssertTrue(app.element(dasEnthaelt: "Kuendigungsregel").waitForExistence(timeout: 3))
+        app.element(dasEnthaelt: "Kuendigungsregel").tap()
+
+        let kuendigen = app.buttons["regeln.detail.kuendigen.schaltflaeche"]
+        scrolleBisSichtbar(kuendigen, in: app)
+        XCTAssertTrue(kuendigen.waitForExistence(timeout: 3))
+        kuendigen.tap()
+
+        XCTAssertTrue(
+            app.staticTexts["regeln.detail.kuendigen.hinweis"].waitForExistence(timeout: 2),
+            "Vor der Bestätigung muss ein Warnhinweis sichtbar sein (Entscheidung 8/11)."
+        )
+        let kuendigenBestaetigen = app.buttons["regeln.detail.kuendigen.bestaetigen"]
+        scrolleBisSichtbar(kuendigenBestaetigen, in: app)
+        XCTAssertTrue(kuendigenBestaetigen.waitForExistence(timeout: 2))
+        kuendigenBestaetigen.tap()
+
+        XCTAssertTrue(
+            app.element(dasEnthaelt: "Gekündigt").waitForExistence(timeout: 3),
+            "Der Status muss nach dem Kündigen als „Gekündigt“ angezeigt werden."
+        )
+
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Gekündigt"].waitForExistence(timeout: 3))
+    }
+
+    // MARK: - Vorgang 4: Rhythmus ändern mit Pflichtvorschau
+
+    @MainActor
+    func testRhythmusAendernZeigtErsteNeueFaelligkeitVorBestaetigung() throws {
+        let app = starteAppNachEinrichtung()
+        oeffneRegeln(app)
+        oeffneNeueRegel(app)
+
+        let nameFeld = app.textFields["regeln.anlage.name"]
+        XCTAssertTrue(nameFeld.waitForExistence(timeout: 3))
+        nameFeld.tap()
+        nameFeld.typeText("Rhythmusregel")
+        fuelleVorlagenfelder(betrag: "15,00", in: app)
+        app.buttons["regeln.anlage.speichern"].tap()
+
+        XCTAssertTrue(app.element(dasEnthaelt: "Rhythmusregel").waitForExistence(timeout: 3))
+        app.element(dasEnthaelt: "Rhythmusregel").tap()
+
+        let rhythmusAendern = app.buttons["regeln.detail.rhythmus_aendern.schaltflaeche"]
+        scrolleBisSichtbar(rhythmusAendern, in: app)
+        XCTAssertTrue(rhythmusAendern.waitForExistence(timeout: 3))
+        rhythmusAendern.tap()
+
+        // Der Stichtag muss > wirksamAb der offenen Version liegen (`RegelRhythmusAendernAnsicht`s
+        // eigene Untergrenze) – die Regel wurde soeben mit startdatum = heute angelegt, der
+        // vorbelegte Stichtag (ebenfalls heute) erfüllt „> wirksamAb" deshalb noch nicht.
+        waehleTag15DesNaechstenMonats(in: app)
+
+        let vorschauFaelligkeit = app.descendants(matching: .any)["regeln.aendern.vorschau.erste_faelligkeit"]
+        scrolleBisSichtbar(vorschauFaelligkeit, in: app)
+        XCTAssertTrue(
+            vorschauFaelligkeit.waitForExistence(timeout: 2),
+            "Die erste neue Fälligkeit muss vor dem Bestätigen sichtbar sein (Invariante 3)."
+        )
+
+        let speichern = app.buttons["regeln.aendern.rhythmus.speichern"]
+        scrolleBisSichtbar(speichern, in: app)
+        XCTAssertTrue(speichern.waitForExistence(timeout: 3))
+        XCTAssertTrue(speichern.isEnabled)
+        speichern.tap()
+
+        XCTAssertTrue(
+            app.navigationBars.staticTexts.element(boundBy: 0).waitForExistence(timeout: 3),
+            "Nach dem Speichern muss die Detailansicht wieder sichtbar sein."
+        )
+    }
+
+    // MARK: - Vorgang 5 & 6: Einzelinstanz bearbeiten (F-14) und Termin überspringen (F-15)
+    // Nutzt die bereits fällige Beispielserie aus P7 (UI_TESTS_WIEDERHOLUNG_FAELLIGE_SERIE).
+
+    @MainActor
+    func testEinzelinstanzBearbeitenZeigtWiederkehrendHinweis() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["UI_TESTS_IN_MEMORY_SPEICHER"] = "1"
+        app.launchEnvironment["UI_TESTS_WIEDERHOLUNG_FAELLIGE_SERIE"] = "1"
+        app.launch()
+
+        let ausgabenTab = app.tabBars.buttons["Ausgaben"]
+        XCTAssertTrue(ausgabenTab.waitForExistence(timeout: 3))
+        ausgabenTab.tap()
+
+        let zeile = app.element(dasEnthaelt: "9,99")
+        XCTAssertTrue(zeile.waitForExistence(timeout: 5))
+        zeile.tap()
+
+        XCTAssertTrue(
+            app.staticTexts["erfassung.detail.wiederkehrend_hinweis"].waitForExistence(timeout: 3),
+            "Eine wiederkehrend erzeugte Ausgabe muss beim Bearbeiten als solche kenntlich sein (Kapitel 4)."
+        )
+
+        let notizFeld = app.textFields["erfassung.detail.notiz"]
+        scrolleBisSichtbar(notizFeld, in: app)
+        XCTAssertTrue(notizFeld.waitForExistence(timeout: 2))
+        notizFeld.tap()
+        notizFeld.typeText("Einzelausnahme")
+        app.buttons["erfassung.detail.speichern"].tap()
+
+        XCTAssertTrue(
+            app.element(dasEnthaelt: "9,99").waitForExistence(timeout: 3),
+            "Die bearbeitete Ausgabe muss weiterhin in der Liste sichtbar bleiben."
+        )
+    }
+
+    @MainActor
+    func testKuenftigenTerminUeberspringenBleibtDauerhaftSichtbar() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["UI_TESTS_IN_MEMORY_SPEICHER"] = "1"
+        app.launchEnvironment["UI_TESTS_WIEDERHOLUNG_FAELLIGE_SERIE"] = "1"
+        app.launch()
+
+        oeffneRegeln(app)
+        let zeile = app.element(dasEnthaelt: "UI-Test-Serie")
+        XCTAssertTrue(zeile.waitForExistence(timeout: 5))
+        zeile.tap()
+
+        let ueberspringenButtons = app.buttons.matching(identifier: "regeln.detail.vorschau.ueberspringen")
+        scrolleBisSichtbar(ueberspringenButtons.firstMatch, in: app)
+        XCTAssertTrue(ueberspringenButtons.firstMatch.waitForExistence(timeout: 3))
+        ueberspringenButtons.firstMatch.tap()
+
+        XCTAssertTrue(
+            app.staticTexts["regeln.ueberspringen.hinweis"].waitForExistence(timeout: 2),
+            "Vor der Bestätigung muss ein Warnhinweis sichtbar sein (Entscheidung 8/11)."
+        )
+        app.buttons["regeln.ueberspringen.bestaetigen"].tap()
+
+        // Sichtbar im dauerhaften Abschnitt „Übersprungene Termine" (Entscheidung 13) – Persistenznachweis
+        // über ein erneutes Laden: Detailansicht verlassen und erneut öffnen.
+        let uebersprungeneZeile = app.descendants(matching: .any)["regeln.detail.uebersprungen.zeile"]
+        scrolleBisSichtbar(uebersprungeneZeile, in: app)
+        XCTAssertTrue(uebersprungeneZeile.waitForExistence(timeout: 3))
+
+        app.navigationBars.buttons.firstMatch.tap()
+        let zeileErneut = app.element(dasEnthaelt: "UI-Test-Serie")
+        XCTAssertTrue(zeileErneut.waitForExistence(timeout: 3))
+        zeileErneut.tap()
+
+        let uebersprungeneZeileErneut = app.descendants(matching: .any)["regeln.detail.uebersprungen.zeile"]
+        scrolleBisSichtbar(uebersprungeneZeileErneut, in: app)
+        XCTAssertTrue(
+            uebersprungeneZeileErneut.waitForExistence(timeout: 3),
+            "Der übersprungene Termin muss nach erneutem Laden weiterhin sichtbar sein (Persistenznachweis, Entscheidung 13)."
+        )
+    }
+
+    // MARK: - Entscheidung 14: Nicht nacherzeugte Termine
+
+    @MainActor
+    func testNichtNacherzeugteTermineWerdenAusgewiesen() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["UI_TESTS_IN_MEMORY_SPEICHER"] = "1"
+        app.launchEnvironment["UI_TESTS_WIEDERHOLUNG_FAELLIGE_SERIE"] = "1"
+        app.launch()
+
+        oeffneRegeln(app)
+        oeffneNeueRegel(app)
+
+        let nameFeld = app.textFields["regeln.anlage.name"]
+        XCTAssertTrue(nameFeld.waitForExistence(timeout: 3))
+        nameFeld.tap()
+        nameFeld.typeText("Nachtragsregel")
+
+        waehleTag15DesVormonats(in: app)
+        let nurAbHeute = app.buttons["regeln.anlage.f16.nur_ab_heute"]
+        XCTAssertTrue(nurAbHeute.waitForExistence(timeout: 2))
+        nurAbHeute.tap()
+
+        fuelleVorlagenfelder(betrag: "9,00", in: app)
+        app.buttons["regeln.anlage.speichern"].tap()
+
+        XCTAssertTrue(app.element(dasEnthaelt: "Nachtragsregel").waitForExistence(timeout: 3))
+        app.element(dasEnthaelt: "Nachtragsregel").tap()
+
+        let nichtNacherzeugtZeile = app.descendants(matching: .any)["regeln.detail.nicht_nacherzeugt.zeile"]
+        scrolleBisSichtbar(nichtNacherzeugtZeile, in: app)
+        XCTAssertTrue(
+            nichtNacherzeugtZeile.waitForExistence(timeout: 3),
+            "Bei „nur ab heute erzeugen“ mit vergangenem Startdatum muss der Abschnitt „Nicht nacherzeugte Termine“ erscheinen."
+        )
+    }
+
+    // MARK: - Manuelle Auslösung
+
+    @MainActor
+    func testJetztAktualisierenZeigtErgebnis() throws {
+        let app = starteAppNachEinrichtung()
+        oeffneRegeln(app)
+
+        let aktualisieren = app.buttons["regeln.jetzt_aktualisieren.schaltflaeche"]
+        XCTAssertTrue(aktualisieren.waitForExistence(timeout: 3))
+        aktualisieren.tap()
+
+        XCTAssertTrue(
+            app.staticTexts["Keine neuen Termine fällig."].waitForExistence(timeout: 3)
+                || app.element(dasEnthaelt: "neue Ausgaben erzeugt").waitForExistence(timeout: 1),
+            "Die manuelle Auslösung muss ein Ergebnis anzeigen (Entscheidung 9)."
+        )
+    }
+}
