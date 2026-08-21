@@ -8,6 +8,12 @@ import Foundation
 /// Laufsperre serialisiert wie App-Start/Vordergrund/Datumswechsel. Beide filtern
 /// `ergebnis.neueAusgabenJeSerie[serie.metadaten.id] ?? []` aus dem vollständigen Laufergebnis, statt
 /// eine eigene, engere Erzeugung nur für die betroffene Serie anzustoßen.
+///
+/// **Bekannte Grenze (Opus-Review-Befund B-4, siehe `WiederholungsErzeugungsLauf.durchfuehren(heute:)`):**
+/// Überlappt dieser Aufruf mit einem bereits laufenden automatischen Auslöser, hängt sich `lauf` an
+/// dessen Ergebnis an, statt selbst erneut zu laufen – `neueAusgaben` kann dann leer bleiben, obwohl
+/// durch die soeben angelegte/geänderte Regel Termine fällig geworden sind. Kein Datenverlust: Der
+/// nächste Auslöser holt die Erzeugung idempotent nach.
 public struct WiederholungsRegelverwaltung: Sendable {
     public let anlage: any WiederholungsRegelAnlage
     public let aenderung: any WiederholungsRegelAenderung

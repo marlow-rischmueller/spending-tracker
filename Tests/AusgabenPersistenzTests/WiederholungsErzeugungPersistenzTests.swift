@@ -19,21 +19,30 @@ struct WiederholungsErzeugungPersistenzTests {
         WiederholungsVorlage(betrag: try Geldbetrag(cent: betragCent), kategorieID: UUID())
     }
 
-    /// Legt drei Serien an: eine mit mehreren fälligen Terminen, eine pausierte, eine bereits
-    /// vollständig erzeugte (Pflicht-Test-Vorgabe der P7-Akzeptanzmatrix).
-    private func dreiSerien(
+    /// Legt vier Serien an: **zwei** mit jeweils mehreren tatsächlich neu zu schreibenden fälligen
+    /// Terminen, eine pausierte, eine bereits vollständig erzeugte (Pflicht-Test-Vorgabe der
+    /// P7-Akzeptanzmatrix §6/§7). Zwei unabhängig schreibende Serien sind entscheidend, nicht nur
+    /// eine: Mit nur einer tatsächlich schreibenden Serie könnte eine (in Matrix-Version 1.0
+    /// verworfene) Pro-Serie-`sichernMitRollback()`-Variante nicht von der laut Entscheidung 7
+    /// korrekten Mehrserien-Transaktion unterschieden werden – ein `save()` je Serie ergäbe bei nur
+    /// einer schreibenden Serie ebenfalls `anzahlSpeichernAufrufe == 1` und würde bei Fehlerinjektion
+    /// ebenfalls nur diese eine Serie betreffen (Opus-Review-Befund B-2).
+    private func vierSerien(
         speicher: SwiftDataSpeicher,
         tag: Kalendertag
     ) async throws -> (
-        mehrereTermine: WiederholungsSerie, pausiert: WiederholungsSerie, vollstaendig: WiederholungsSerie
+        mehrereTermine: WiederholungsSerie,
+        zweiteMitTerminen: WiederholungsSerie,
+        pausiert: WiederholungsSerie,
+        vollstaendig: WiederholungsSerie
     ) {
         let anlage: any WiederholungsRegelAnlage = speicher
         let erzeugung: any WiederholungsErzeugung = speicher
 
         // "vollstaendig" wird zuerst angelegt und sofort für sich allein vollständig erzeugt, damit
-        // dieser Lauf nicht versehentlich auch die unten erst danach angelegte, eigentlich noch
-        // ausstehende Serie "mehrereTermine" mit erzeugt (ein `vollstaendigenLaufDurchfuehren(...)`
-        // verarbeitet immer **alle** zu diesem Zeitpunkt existierenden Serien).
+        // dieser Lauf nicht versehentlich auch die unten erst danach angelegten, eigentlich noch
+        // ausstehenden Serien mit erzeugt (ein `vollstaendigenLaufDurchfuehren(...)` verarbeitet
+        // immer **alle** zu diesem Zeitpunkt existierenden Serien).
         let (vollstaendig, _) = try await anlage.anlegen(
             name: "Bereits vollständig erzeugt",
             startdatum: tag,
@@ -51,6 +60,15 @@ struct WiederholungsErzeugungPersistenzTests {
             intervall: try Wiederholungsintervall(einheit: .monate, vielfaches: 1),
             anker: nil,
             vorlage: try vorlage(betragCent: 100),
+            nacherzeugungsWahl: .vergangeneTermineNacherzeugen,
+            heute: tag
+        )
+        let (zweiteMitTerminen, _) = try await anlage.anlegen(
+            name: "Zweite mit Terminen",
+            startdatum: try Kalendertag(jahr: 2026, monat: 2, tag: 1),
+            intervall: try Wiederholungsintervall(einheit: .monate, vielfaches: 1),
+            anker: nil,
+            vorlage: try vorlage(betragCent: 400),
             nacherzeugungsWahl: .vergangeneTermineNacherzeugen,
             heute: tag
         )
@@ -74,33 +92,40 @@ struct WiederholungsErzeugungPersistenzTests {
             heute: tag
         )
 
-        return (mehrereTermine, pausiert, vollstaendig)
+        return (mehrereTermine, zweiteMitTerminen, pausiert, vollstaendig)
     }
 
     @Test("Ein Lauf über mehrere gleichzeitig fällige Serien schreibt alle neuen Zeilen in genau einem save()")
     func testMehrSerienLaufInEinemSave() async throws {
         let speicher = try neuerSpeicher()
         let tag = try heute()
-        let (mehrereTermine, pausiert, vollstaendig) = try await dreiSerien(speicher: speicher, tag: tag)
+        let (mehrereTermine, zweiteMitTerminen, pausiert, vollstaendig) = try await vierSerien(
+            speicher: speicher,
+            tag: tag
+        )
         let aufrufeVorher = await speicher.anzahlSpeichernAufrufe
 
         let erzeugung: any WiederholungsErzeugung = speicher
         let ergebnis = try await erzeugung.vollstaendigenLaufDurchfuehren(heute: tag)
 
         #expect(
-            await speicher.anzahlSpeichernAufrufe == aufrufeVorher + 1, "Ein Mehr-Serien-Lauf ist genau ein save().")
+            await speicher.anzahlSpeichernAufrufe == aufrufeVorher + 1,
+            "Ein Mehr-Serien-Lauf über zwei tatsächlich schreibende Serien ist trotzdem genau ein save()."
+        )
         #expect(ergebnis.neueAusgabenJeSerie[mehrereTermine.metadaten.id]?.count == 3)
+        #expect(ergebnis.neueAusgabenJeSerie[zweiteMitTerminen.metadaten.id]?.count == 2)
         #expect(ergebnis.neueAusgabenJeSerie[pausiert.metadaten.id] == nil)
         #expect(ergebnis.neueAusgabenJeSerie[vollstaendig.metadaten.id] == nil)
     }
 
     @Test(
-        "Ein injizierter Speicherfehler mitten in einem Mehr-Serien-Lauf hinterlässt für keine Serie einen Teilbestand")
+        "Ein injizierter Speicherfehler mitten in einem Mehr-Serien-Lauf hinterlässt für keine der zwei fälligen Serien einen Teilbestand"
+    )
     func testInjizierterFehlerHinterlaesstKeineSerieTeilbestand() async throws {
         let container = try AusgabenModelContainer.erzeugeInMemory()
         let speicher = SwiftDataSpeicher(container: container)
         let tag = try heute()
-        let (mehrereTermine, _, _) = try await dreiSerien(speicher: speicher, tag: tag)
+        let (mehrereTermine, zweiteMitTerminen, _, _) = try await vierSerien(speicher: speicher, tag: tag)
 
         let zustandVorher = try await speicher.lesen()
         await speicher.setzeNaechstenTestFehlerBeimSpeichern(InjizierterTestFehler.absichtlich)
@@ -117,7 +142,14 @@ struct WiederholungsErzeugungPersistenzTests {
         let vorkommnisRepo: any WiederholungsVorkommnisRepository = frischerSpeicher
         #expect(
             try await vorkommnisRepo.vorkommnisse(serieID: mehrereTermine.metadaten.id).isEmpty,
-            "Kein einziger Termin der eigentlich fälligen Serie darf trotz des Fehlschlags entstanden sein."
+            "Kein einziger Termin der ersten fälligen Serie darf trotz des Fehlschlags entstanden sein."
+        )
+        #expect(
+            try await vorkommnisRepo.vorkommnisse(serieID: zweiteMitTerminen.metadaten.id).isEmpty,
+            """
+            Kein einziger Termin der zweiten fälligen Serie darf trotz des Fehlschlags entstanden \
+            sein – nicht nur die zuletzt verarbeitete Serie bleibt leer (Invariante 13).
+            """
         )
     }
 

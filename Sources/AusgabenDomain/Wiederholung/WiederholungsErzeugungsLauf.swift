@@ -29,6 +29,18 @@ public actor WiederholungsErzeugungsLauf {
     /// `defer { laufenderTask = nil }` läuft synchron beim Verlassen der Methode (Erfolg wie
     /// Fehlschlag) und setzt die Sperre zurück, bevor die Methode tatsächlich zurückkehrt – ein danach
     /// eintreffender Aufruf startet einen neuen, unabhängigen Lauf.
+    ///
+    /// **Bekannte, bewusst in Kauf genommene Grenze (Opus-Review-Befund B-4, kein Datenverlust):**
+    /// Ein angehängter Aufruf erhält das Ergebnis der bereits laufenden Task, **nicht** eine erneute
+    /// Ausführung mit seinem eigenen `heute`. Trifft z. B. ein Datumswechsel-Auslöser mit einem
+    /// späteren `heute` ein, während ein anderer Auslöser mit einem älteren `heute` noch läuft, wird
+    /// ein an diesem neueren Tag fälliger Termin in diesem Lauf noch nicht erzeugt – die Erzeugung ist
+    /// idempotent und datumsgetrieben, ein späterer Auslöser holt ihn nach; bis dahin verzögert sich
+    /// die Sichtbarkeit um höchstens die Zeit bis zum nächsten Auslöser (App-Start, Vordergrundwechsel
+    /// oder der nächste Datumswechsel). Dieselbe Verzögerung überträgt sich auf
+    /// `WiederholungsRegelverwaltung.serieAnlegen(...)`/`regelAendern(...)`: Überlappt ihr Aufruf mit
+    /// einem bereits laufenden automatischen Lauf, kann das zurückgegebene `neueAusgaben` leer bleiben,
+    /// obwohl Termine fällig waren.
     public func durchfuehren(heute: Kalendertag) async throws -> WiederholungsErzeugungsErgebnis {
         if let laufenderTask {
             return try await laufenderTask.value

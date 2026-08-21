@@ -60,6 +60,12 @@ struct WiederholungsErzeugungTests {
             ergebnis.neueAusgabenJeSerie[serieB.metadaten.id] == nil, "Pausierte Serie trägt nichts zum Ergebnis bei.")
         #expect(
             ergebnis.neueAusgabenJeSerie[serieC.metadaten.id] == nil, "Serie ohne fällige Termine trägt nichts bei.")
+
+        // Invariante 11: jede erzeugte Ausgabe trägt herkunft == .wiederkehrend und ein Datum <= heute.
+        let alleNeuenAusgaben = ergebnis.neueAusgabenJeSerie.values.flatMap { $0 }
+        #expect(!alleNeuenAusgaben.isEmpty)
+        #expect(alleNeuenAusgaben.allSatisfy { $0.herkunft == .wiederkehrend })
+        #expect(alleNeuenAusgaben.allSatisfy { $0.datum <= heute })
     }
 
     @Test("Ein doppelter/überlappender Lauf erzeugt keine weiteren Datensätze")

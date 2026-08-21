@@ -24,19 +24,22 @@ final class WiederholungErzeugungAppStartUITests: XCTestCase {
 
         // Die geseedete Serie legt intern bereits die Standardkategorien an (Voraussetzung, damit die
         // wiederkehrend erzeugten Ausgaben ohne den überspringbaren Einrichtungsablauf sichtbar
-        // werden) – der Einrichtungsablauf selbst darf hier also nicht erscheinen.
-        let ueberspringen = app.buttons["einrichtung.ueberspringen"]
-        XCTAssertFalse(
-            ueberspringen.waitForExistence(timeout: 1),
-            "Der Einrichtungsablauf darf nach einer geseedeten Testserie nicht erneut erscheinen."
-        )
-
+        // werden). Der stärkere Nachweis dafür ist unten die tatsächlich erscheinende Tableiste –
+        // ein separates, kurz getimtes `XCTAssertFalse(ueberspringen.waitForExistence(...))` wäre
+        // schwächer: Bliebe `erfordertEinrichtung` fälschlich `true`, existiert die Tableiste nie und
+        // `ausgabenTab.waitForExistence(...)` unten schlägt mit eindeutiger Ursache fehl.
         let ausgabenTab = app.tabBars.buttons["Ausgaben"]
         XCTAssertTrue(ausgabenTab.waitForExistence(timeout: 3))
         ausgabenTab.tap()
 
+        // `element(mitText:)` (exakter Label-Vergleich) trifft eine `AusgabenZeile` nie: SwiftUI
+        // fasst Kategorie/Betrag/Datum zu einem kombinierten Accessibility-Label zusammen (siehe
+        // `UITestUnterstuetzung.element(dasEnthaelt:)`-Dokumentation) – deshalb wie bei allen
+        // übrigen Betrags-Asserts im Projekt `dasEnthaelt:` statt `mitText:`. Auch ohne das
+        // Eurozeichen geprüft: `Geldbetrag.formatiert()` setzt vor „€" ein geschütztes Leerzeichen
+        // (U+00A0), kein ASCII-Leerzeichen (Opus-Review-Befund B-1).
         XCTAssertTrue(
-            app.element(mitText: "9,99 €").waitForExistence(timeout: 5),
+            app.element(dasEnthaelt: "9,99").waitForExistence(timeout: 5),
             "Der App-Start-Auslöser muss ohne jede manuelle Interaktion wiederkehrend erzeugte Ausgaben sichtbar hinterlassen."
         )
     }

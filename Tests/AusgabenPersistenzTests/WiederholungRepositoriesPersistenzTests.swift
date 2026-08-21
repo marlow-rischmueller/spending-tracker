@@ -57,10 +57,26 @@ struct WiederholungRepositoriesPersistenzTests {
             try version(serieID: angelegteSerie.metadaten.id, wirksamAb: try Kalendertag(jahr: 2026, monat: 6, tag: 1)),
             heute: tag
         )
+        #expect(spaetereVersion.metadaten.aenderungskennung.revision == 2, "Nach der Serie (Revision 1) vergeben.")
         let frueherVersion = try await versionRepo.speichern(
             try version(serieID: angelegteSerie.metadaten.id, wirksamAb: tag),
             heute: tag
         )
+        #expect(frueherVersion.metadaten.aenderungskennung.revision == 3)
+        let aktualisiert = try await versionRepo.speichern(
+            try WiederholungsRegelVersion(
+                metadaten: frueherVersion.metadaten,
+                serieID: frueherVersion.serieID,
+                wirksamAb: frueherVersion.wirksamAb,
+                wirksamBis: frueherVersion.wirksamBis,
+                intervall: frueherVersion.intervall,
+                anker: frueherVersion.anker,
+                vorlage: WiederholungsVorlage(betrag: try Geldbetrag(cent: 4242), kategorieID: UUID())
+            ),
+            heute: tag
+        )
+        #expect(aktualisiert.metadaten.aenderungskennung.revision == 4, "Aktualisierung erhält eine neue Revision.")
+
         let alle = try await versionRepo.versionen(serieID: angelegteSerie.metadaten.id)
         #expect(alle.map(\.metadaten.id) == [frueherVersion.metadaten.id, spaetereVersion.metadaten.id])
     }
@@ -81,7 +97,10 @@ struct WiederholungRepositoriesPersistenzTests {
             erzeugendeVersionID: UUID(),
             ausgabeID: nil
         )
-        _ = try await repository.speichern(erstes, heute: tag)
+        let gespeichertesErstes = try await repository.speichern(erstes, heute: tag)
+        #expect(gespeichertesErstes.metadaten.aenderungskennung.revision == 1)
+        let aktualisiert = try await repository.speichern(gespeichertesErstes.alsAusnahmeMarkiert(), heute: tag)
+        #expect(aktualisiert.metadaten.aenderungskennung.revision == 2, "Aktualisierung erhält eine neue Revision.")
 
         let konfliktierendes = try WiederholungsVorkommnis(
             metadaten: .neuAngelegt(heute: tag),
@@ -118,11 +137,13 @@ struct WiederholungRepositoriesPersistenzTests {
             metadaten: .neuAngelegt(heute: tag), serieID: serieID, von: tag, bis: nil)
         let gespeichert = try await repository.speichern(offenePause, heute: tag)
         #expect(gespeichert.bis == nil)
+        #expect(gespeichert.metadaten.aenderungskennung.revision == 1)
 
         let fortsetzungsdatum = try Kalendertag(jahr: 2026, monat: 6, tag: 1)
         let fortgesetzt = try await repository.speichern(
             gespeichert.fortgesetzt(ab: fortsetzungsdatum), heute: fortsetzungsdatum)
         #expect(fortgesetzt.bis == (try Kalendertag(jahr: 2026, monat: 5, tag: 31)))
+        #expect(fortgesetzt.metadaten.aenderungskennung.revision == 2, "Aktualisierung erhält eine neue Revision.")
         #expect(try await repository.pausen(serieID: serieID).count == 1)
     }
 }

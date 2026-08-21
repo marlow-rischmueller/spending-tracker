@@ -700,3 +700,15 @@ getesteten Erzeugung:
   Erzeugungslauf über alle Serien (Entscheidung 7) spürbar wird, ist eine ursachenbezogene
   Teillauf-Optimierung (Entscheidung 11 revidieren) denkbar – für die K14-Referenzgrößenordnung
   einer Ein-Personen-App ist das keine P7-Anforderung.
+- **Verzögerung durch Anhängen an eine laufende Task mit älterem `heute` (Opus-Review-Befund B-4,
+  Runde 1).** Trifft ein Auslöser mit *späterem* `heute` ein, während `WiederholungsErzeugungsLauf`
+  bereits einen anderen Aufruf mit älterem `heute` ausführt, hängt sich der neue Aufruf laut
+  Entscheidung 8 an dessen Ergebnis an, statt selbst mit dem neuen `heute` zu laufen. Kein
+  Datenverlust (rein datumsgetrieben, idempotent nachholbar durch den nächsten Auslöser), aber eine
+  von ADR-005 §4.5 nicht vorgesehene Verzögerung bis zu diesem nächsten Auslöser – bei
+  durchgehendem Vordergrundbetrieb potenziell bis zum nächsten Datumswechsel. Dieselbe Verzögerung
+  lässt `WiederholungsRegelverwaltung.serieAnlegen(...)`/`regelAendern(...)` unter Überlappung
+  fälschlich eine leere `neueAusgaben`-Liste zurückgeben. Bewusst kein P7-Blocker (kein Datenverlust,
+  kein Sicherheits- oder Architekturbruch); mögliche Folgearbeit für P8: `heute` bzw. Aktualität in
+  der Sperre berücksichtigen oder einen nachlaufenden Folgelauf anstoßen, sobald die laufende Task
+  abgeschlossen ist.

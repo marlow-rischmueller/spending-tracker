@@ -29,6 +29,7 @@ struct WiederholungsErzeugungsLaufPersistenzTests {
             heute: tag
         )
         let aufrufeVorher = await speicher.anzahlSpeichernAufrufe
+        let zaehlerVorher = try await speicher.lesen().lokalerZaehler
 
         let erzeugung: any WiederholungsErzeugung = speicher
         let lauf = WiederholungsErzeugungsLauf(erzeugung: erzeugung)
@@ -43,6 +44,13 @@ struct WiederholungsErzeugungsLaufPersistenzTests {
         )
         let vorkommnisRepo: any WiederholungsVorkommnisRepository = speicher
         let vorkommnisse = try await vorkommnisRepo.vorkommnisse(serieID: serie.metadaten.id)
-        #expect(vorkommnisse.count == 3, "Keine Duplikate, kein doppelt gezählter lokalerZaehler-Sprung.")
+        #expect(vorkommnisse.count == 3, "Keine Duplikate über beide Aufrufe hinweg.")
+
+        // Opus-Review-Befund B-6: Explizit den lokalerZaehler prüfen, nicht nur behaupten, dass er
+        // nicht doppelt gezählt wurde. Drei Termine verbrauchen je zwei Revisionen (Ausgabe +
+        // Vorkommnis) – bei einer fälschlich zweifach ausgeführten Erzeugung wären es zwölf statt
+        // sechs.
+        let zaehlerNachher = try await speicher.lesen().lokalerZaehler
+        #expect(zaehlerNachher == zaehlerVorher + 6)
     }
 }
