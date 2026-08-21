@@ -10,21 +10,29 @@ import Foundation
 /// dieser Unterbrechung ebenfalls einzutreten und einen eigenständigen zweiten Lauf zu starten –
 /// exakt die Duplizierung, die ADR-005 §4.5/K9 ausschließt.
 ///
-/// **Segmentkette statt Schleife (P8-Akzeptanzmatrix Abschnitt 3.4, Punkt 2 – ersetzt die frühere,
-/// auf `Task.yield()` gestützte Fassung).** Jeder tatsächlich registrierte Lauf ist ein „Segment" mit
-/// einer eindeutigen, monoton steigenden `segmentKennung`. Braucht ein Aufrufer mehr, als das aktuell
-/// registrierte Segment leistet – ein späteres `heute` oder eine höhere angeforderte Generation
-/// (siehe unten) –, verkettet er **synchron, ohne Suspendierungspunkt** ein Nachfolgesegment: dessen
-/// Rumpf wartet zuerst auf den Abschluss des Vorgängers (`await vorheriger.value`) und übernimmt erst
-/// danach das zu diesem Zeitpunkt tatsächlich späteste angeforderte Ziel. Prüfung und Registrierung
-/// bleiben dadurch – anders als bei der vorherigen Schleifen-Fassung – vollständig schleifenfrei und
-/// stützen sich nicht mehr auf `Task.yield()`/Executor-Fairness. Jedes Segment räumt seinen eigenen
-/// Zustand **innerhalb seines eigenen Rumpfs** auf, bevor es zurückkehrt oder wirft – dadurch sieht
-/// jeder Aufrufer, der `segment.value` abwartet (ob Vorgänger-Await eines Nachfolgesegments oder ein
-/// regulärer Aufrufer), die aufgeräumte Sperre garantiert schon, sobald `value` sich auflöst; ein
-/// separates, an eine bestimmte Aufrufer-Stackframe gebundenes `defer` wäre hierfür nicht robust genug
-/// (ein Segment kann durch ein bereits verkettetes Nachfolgesegment „überholt" werden, bevor sein
-/// eigener Rumpf fertig ist).
+/// **Kettenspitzen-Modell (P8-Akzeptanzmatrix Abschnitt 3.4, Punkt 2 – ersetzt sowohl die frühere, auf
+/// `Task.yield()` gestützte Schleifen-Fassung als auch eine zwischenzeitliche Fassung mit einem
+/// koaleszierenden `ausstehendesHeute`, die einen echten Snapshot-Fall bei mehreren dicht
+/// aufeinanderfolgenden Anforderungen nicht schloss – siehe unten).** Jeder tatsächlich registrierte
+/// Lauf ist ein „Segment" mit einer eindeutigen, monoton steigenden `spitzenKennung`. Reicht die
+/// aktuelle Kettenspitze einem Aufrufer nicht (weder `heute` noch die angeforderte Generation, siehe
+/// unten, sind abgedeckt), verkettet er **synchron, ohne Suspendierungspunkt, genau EIN eigenes neues
+/// Segment an die dann aktuelle Kettenspitze** – nicht an einen bereits als „verkettet" markierten
+/// Zwischenzustand. Jeder Aufrufer, dessen Anforderung von der Kette zum Zeitpunkt seines Aufrufs
+/// nicht erfüllt wird, erhält dadurch garantiert ein Segment, dessen Kennung über der Kennung liegt,
+/// die die Kette zu diesem Zeitpunkt trug – strukturell durch die Verkettung selbst, nicht durch eine
+/// Annahme über die tatsächliche Lese-Reihenfolge innerhalb eines fremden Segments. Ein Segment, dessen
+/// Vorgänger noch läuft, wartet zunächst auf dessen Abschluss (`await vorheriger.value`, Ergebnis/Fehler
+/// bewusst ignoriert) und führt danach seinen eigenen Lauf mit dem bei seiner Erzeugung festgelegten
+/// `heute` durch. Prüfung und Verkettung bleiben dabei vollständig schleifenfrei und stützen sich nicht
+/// auf `Task.yield()`/Executor-Fairness. Jedes Segment räumt seinen eigenen Zustand **innerhalb seines
+/// eigenen Rumpfs** auf, bevor es zurückkehrt oder wirft – dadurch sieht jeder Aufrufer, der
+/// `segment.value` abwartet (ob Vorgänger-Await eines Nachfolgesegments oder ein regulärer Aufrufer),
+/// die aufgeräumte Sperre garantiert schon, sobald `value` sich auflöst; ein separates, an eine
+/// bestimmte Aufrufer-Stackframe gebundenes `defer` wäre hierfür nicht robust genug (ein Segment kann
+/// durch ein bereits verkettetes Nachfolgesegment „überholt" werden, bevor sein eigener Rumpf fertig
+/// ist) – der Zustand wird deshalb nur zurückgesetzt, wenn das abschließende Segment noch die aktuelle
+/// Kettenspitze ist.
 ///
 /// **Generationskennung als Schutz gegen den Snapshot-Fall (P8-Akzeptanzmatrix Abschnitt 3.4, Punkt
 /// 1).** `WiederholungsRegelverwaltung.serieAnlegen(...)`/`regelAendern(...)` benötigen nach ihrem
@@ -34,36 +42,41 @@ import Foundation
 /// Serie/Version dann fälschlich nicht sehen, obwohl `heute` übereinstimmt. `generationVorSchreibenErmitteln()`
 /// liefert dafür **nach** dem eigenen Schreibvorgang die Kennung, die ein danach registriertes Segment
 /// mindestens tragen wird; `durchfuehren(heute:mindestensGeneration:)` erzwingt bei Bedarf ein neu
-/// registriertes Segment, selbst wenn das aktuell laufende Segment `heute` bereits abdeckt. Die Lesung
+/// registriertes Segment, selbst wenn die aktuelle Kettenspitze `heute` bereits abdeckt. Die Lesung
 /// muss zwingend **nach** dem Schreibvorgang erfolgen: Ein vor dem Schreibvorgang gelesener Wert könnte
 /// ein zeitgleich von einem unabhängigen Aufrufer registriertes, aber noch mit dem alten Datenstand
 /// lesendes Segment fälschlich als „ausreichend" durchwinken.
+///
+/// **Frühere Fassung unzureichend (gefunden vor Implementierung der P8-UI-Bildschirme, kein
+/// Produktivfehler in freier Wildbahn):** Eine Zwischenfassung verwaltete für ein bereits verkettetes,
+/// aber noch nicht gestartetes Nachfolgesegment ein gemeinsames `ausstehendesHeute` und ließ jeden
+/// weiteren, ebenfalls zu spät kommenden Aufrufer daran anhängen (`nachlaufVerkettet`-Flag), statt ein
+/// eigenes Segment zu verketten. Trifft während eines laufenden Segments 1 zunächst Aufrufer A mit
+/// `mindestensGeneration = 2` ein (verkettet Segment 2, Kennung 2) und **bevor Segment 2 startet**
+/// zusätzlich Aufrufer B mit `mindestensGeneration = 3`, hängte B sich an Segment 2 – das aber nur
+/// Kennung 2 trägt und dessen Ausführung damit keine strukturelle Garantie mehr trug, den (späteren)
+/// Schreibvorgang von B zu sehen; die Korrektheit hing an diesem Punkt wieder von einer Argumentation
+/// über tatsächliche Lese-/Schreib-Reihenfolge ab statt an einer direkt nachweisbaren Kettenkennung –
+/// exakt die Art Annahme, die an dieser Stelle bereits einmal (`Task.yield()`) nicht robust genug war.
+/// Das Kettenspitzen-Modell oben schließt das strukturell: B hätte statt anzuhängen ein eigenes Segment
+/// 3 an Segment 2 verkettet und wäre erst nach dessen Abschluss zurückgekehrt.
 public actor WiederholungsErzeugungsLauf {
     private let erzeugung: any WiederholungsErzeugung
 
-    private var laufenderTask: Task<WiederholungsErzeugungsErgebnis, Error>?
-    /// Das `heute`, bis zu dem das aktuell registrierte Segment mindestens erzeugt.
-    private var laufendesHeute: Kalendertag?
-    /// Eindeutige Kennung des aktuell registrierten Segments. Dient zwei Zwecken: (1) als
-    /// Schreib-Generation für `mindestensGeneration` unten, (2) intern, damit ein Segment beim eigenen
-    /// Abschluss den Zustand nur zurücksetzt, wenn es noch das aktuell registrierte ist (nicht bereits
-    /// durch ein verkettetes Nachfolgesegment ersetzt wurde).
-    private var segmentKennung: Int?
+    /// Die aktuelle Kettenspitze – das zuletzt verkettete Segment, gleich ob es bereits läuft oder
+    /// noch auf seinen Vorgänger wartet.
+    private var kettenspitze: Task<WiederholungsErzeugungsErgebnis, Error>?
+    /// Das `heute`, das die Kettenspitze abdeckt.
+    private var spitzenHeute: Kalendertag?
+    /// Die Kennung der Kettenspitze – zugleich die Schreib-Generation für `mindestensGeneration` unten.
+    private var spitzenKennung: Int?
     private var naechsteSegmentKennung = 1
-    /// Ob für das aktuell registrierte Segment bereits ein Nachfolgesegment verkettet wurde – verhindert,
-    /// dass mehrere gleichzeitig eintreffende, zu spät kommende Aufrufer je eine eigene Kette anhängen,
-    /// statt sich einen gemeinsamen Nachlauf zu teilen.
-    private var nachlaufVerkettet = false
-    /// Das zu diesem Zeitpunkt späteste angeforderte `heute` eines bereits verketteten Nachfolgesegments
-    /// – wächst, solange weitere zu spät kommende Aufrufer eintreffen, bevor das Nachfolgesegment seinen
-    /// eigenen Lauf tatsächlich beginnt.
-    private var ausstehendesHeute: Kalendertag?
 
     public init(erzeugung: any WiederholungsErzeugung) {
         self.erzeugung = erzeugung
     }
 
-    /// Reine Lesefunktion ohne Seiteneffekt: die Kennung, die ein **danach** registriertes Segment
+    /// Reine Lesefunktion ohne Seiteneffekt: die Kennung, die ein **danach** verkettetes Segment
     /// mindestens tragen wird. Aufrufer, die einen Lauf benötigen, der ihren eigenen, bereits
     /// abgeschlossenen Schreibvorgang garantiert sieht, lesen diesen Wert **nach** dem Schreibvorgang
     /// und übergeben ihn als `mindestensGeneration` an `durchfuehren(...)` (siehe Typdokumentation).
@@ -71,83 +84,56 @@ public actor WiederholungsErzeugungsLauf {
         naechsteSegmentKennung
     }
 
-    /// Führt den vollständigen Erzeugungslauf aus oder hängt sich an einen bereits laufenden, dafür
-    /// ausreichenden an. „Ausreichend" heißt: das aktuell registrierte Segment deckt mindestens
-    /// `heute` ab **und** trägt mindestens `mindestensGeneration` (Vorgabewert `0`, von jedem Segment
-    /// erfüllt). Reicht das aktuelle Segment nicht, wird synchron ein Nachfolgesegment verkettet, das
-    /// nach Abschluss des Vorgängers das zu diesem Zeitpunkt tatsächlich späteste angeforderte Ziel
-    /// übernimmt. Zu jedem Zeitpunkt läuft trotzdem höchstens eine tatsächliche Ausführung von
-    /// `vollstaendigenLaufDurchfuehren(...)` (Invariante 15 der P7-Matrix bleibt gewahrt).
+    /// Führt den vollständigen Erzeugungslauf aus oder hängt sich an eine bereits ausreichende
+    /// Kettenspitze an. „Ausreichend" heißt: die Kettenspitze deckt mindestens `heute` ab **und** trägt
+    /// mindestens `mindestensGeneration` (Vorgabewert `0`, von jeder Kettenspitze erfüllt). Reicht die
+    /// aktuelle Kettenspitze nicht, verkettet dieser Aufrufer synchron ein eigenes neues Segment an sie
+    /// – und kehrt garantiert erst zurück, sobald ein Segment mit einer Kennung mindestens
+    /// `mindestensGeneration` abgeschlossen ist. Zu jedem Zeitpunkt läuft trotzdem höchstens eine
+    /// tatsächliche Ausführung von `vollstaendigenLaufDurchfuehren(...)` (Invariante 15 der P7-Matrix
+    /// bleibt gewahrt) – Segmente einer Kette laufen strikt nacheinander, nie parallel.
     public func durchfuehren(
         heute: Kalendertag, mindestensGeneration: Int = 0
     ) async throws -> WiederholungsErzeugungsErgebnis {
-        guard let laufenderTask, let laufendesHeute, let segmentKennung else {
-            return try await neuesSegmentStarten(heute: heute)
+        if let kettenspitze, let spitzenHeute, let spitzenKennung,
+            heute <= spitzenHeute, spitzenKennung >= mindestensGeneration
+        {
+            return try await kettenspitze.value
         }
-        if heute <= laufendesHeute && segmentKennung >= mindestensGeneration {
-            return try await laufenderTask.value
-        }
-
-        // Das aktuell registrierte Segment reicht nicht: Ziel für ein Nachfolgesegment vormerken
-        // (koalesziert mit evtl. bereits wartenden späteren Anfragen).
-        ausstehendesHeute = max(ausstehendesHeute ?? heute, heute)
-
-        if nachlaufVerkettet {
-            // Es ist bereits ein Nachfolgesegment verkettet, das beim tatsächlichen Start das
-            // inzwischen späteste Ziel übernimmt (unten, `naechstesSegmentUebernehmen`) – und dessen
-            // Kennung ist per Konstruktion höher als jede zuvor gelesene `mindestensGeneration`
-            // (Kennungen steigen monoton, ein danach registriertes Segment trägt immer eine höhere).
-            // Einfach an das aktuelle (noch laufende oder bereits verkettete) Segment anhängen.
-            return try await laufenderTask.value
-        }
-        nachlaufVerkettet = true
-
-        let vorheriger = laufenderTask
-        let neueKennung = naechsteSegmentKennung
-        naechsteSegmentKennung += 1
-        let neuerTask = Task { [weak self] () -> WiederholungsErzeugungsErgebnis in
-            guard let self else { throw WiederholungsErzeugungsLaufFehler.interneInkonsistenz }
-            _ = try? await vorheriger.value
-            guard let ziel = await self.naechstesSegmentUebernehmen() else {
-                throw WiederholungsErzeugungsLaufFehler.interneInkonsistenz
-            }
-            return try await self.segmentAusfuehren(heute: ziel, kennung: neueKennung)
-        }
-        self.laufenderTask = neuerTask
-        self.laufendesHeute = ausstehendesHeute
-        self.segmentKennung = neueKennung
-        return try await neuerTask.value
+        return try await naechstesSegmentVerketten(heute: heute)
     }
 
-    private func neuesSegmentStarten(heute: Kalendertag) async throws -> WiederholungsErzeugungsErgebnis {
+    /// Verkettet synchron, ohne Suspendierungspunkt, genau ein neues Segment an die aktuelle
+    /// Kettenspitze (oder startet das allererste Segment, falls noch keine existiert). Die neue
+    /// Kettenspitze-Kennung ist per Konstruktion höher als jede zuvor über
+    /// `generationVorSchreibenErmitteln()` gelesene Kennung (der Zähler steigt monoton und wurde zum
+    /// Zeitpunkt jener Lesung noch nicht über den hier vergebenen Wert hinaus erhöht) – das neue
+    /// Segment erfüllt deshalb strukturell jede `mindestensGeneration`, die einen Aufrufer hierher
+    /// geführt hat, unabhängig davon, wessen Schreibvorgang tatsächlich zuletzt committet wurde.
+    private func naechstesSegmentVerketten(heute: Kalendertag) async throws -> WiederholungsErzeugungsErgebnis {
+        let vorheriger = kettenspitze
         let kennung = naechsteSegmentKennung
         naechsteSegmentKennung += 1
-        laufendesHeute = heute
-        segmentKennung = kennung
+        // Die Kette deckt nie ein früheres Datum ab als bereits zugesagt.
+        let zielHeute = max(heute, spitzenHeute ?? heute)
         let neuerTask = Task { [weak self] () -> WiederholungsErzeugungsErgebnis in
             guard let self else { throw WiederholungsErzeugungsLaufFehler.interneInkonsistenz }
-            return try await self.segmentAusfuehren(heute: heute, kennung: kennung)
+            if let vorheriger {
+                _ = try? await vorheriger.value
+            }
+            return try await self.segmentAusfuehren(heute: zielHeute, kennung: kennung)
         }
-        laufenderTask = neuerTask
+        kettenspitze = neuerTask
+        spitzenHeute = zielHeute
+        spitzenKennung = kennung
         return try await neuerTask.value
-    }
-
-    /// Übernimmt das zu diesem Zeitpunkt tatsächlich späteste angeforderte Ziel für ein gerade
-    /// startendes Nachfolgesegment und erlaubt danach wieder das Verketten eines **weiteren**
-    /// Nachfolgesegments – falls währenddessen ein noch späterer Aufrufer eintrifft, verkettet dieser
-    /// sich an das jetzt startende Segment, nicht an ein bereits abgeschlossenes.
-    private func naechstesSegmentUebernehmen() -> Kalendertag? {
-        guard let ziel = ausstehendesHeute else { return nil }
-        ausstehendesHeute = nil
-        nachlaufVerkettet = false
-        return ziel
     }
 
     /// Führt den eigentlichen Erzeugungslauf aus und räumt **innerhalb dieses Rumpfs** den Zustand auf,
     /// bevor der Rumpf zurückkehrt oder wirft – siehe Typdokumentation, warum das robuster ist als ein
-    /// an eine Aufrufer-Stackframe gebundenes `defer`. Setzt `laufenderTask`/`laufendesHeute`/
-    /// `segmentKennung` nur zurück, wenn dieses Segment noch das aktuell registrierte ist (nicht bereits
-    /// durch ein verkettetes Nachfolgesegment ersetzt wurde).
+    /// an eine Aufrufer-Stackframe gebundenes `defer`. Setzt `kettenspitze`/`spitzenHeute`/
+    /// `spitzenKennung` nur zurück, wenn dieses Segment noch die aktuelle Kettenspitze ist (nicht
+    /// bereits durch ein verkettetes Nachfolgesegment ersetzt wurde).
     private func segmentAusfuehren(heute: Kalendertag, kennung: Int) async throws -> WiederholungsErzeugungsErgebnis {
         do {
             let ergebnis = try await erzeugung.vollstaendigenLaufDurchfuehren(heute: heute)
@@ -160,16 +146,15 @@ public actor WiederholungsErzeugungsLauf {
     }
 
     private func segmentAbgeschlossen(kennung: Int) {
-        guard segmentKennung == kennung else { return }
-        laufenderTask = nil
-        laufendesHeute = nil
-        segmentKennung = nil
+        guard spitzenKennung == kennung else { return }
+        kettenspitze = nil
+        spitzenHeute = nil
+        spitzenKennung = nil
     }
 }
 
-/// Interner, praktisch unerreichbarer Fehler (kein Force-Unwrap/-Try): tritt nur ein, wenn eine
-/// Invariante dieser Implementierung verletzt wäre (z. B. `ausstehendesHeute` unerwartet `nil` beim
-/// Start eines bereits verketteten Nachfolgesegments, oder der Actor wurde bereits deallokiert).
+/// Interner, praktisch unerreichbarer Fehler (kein Force-Unwrap/-Try): tritt nur ein, wenn der Actor
+/// bereits deallokiert wurde, während ein verkettetes Segment noch auf seinen Vorgänger wartete.
 public enum WiederholungsErzeugungsLaufFehler: Error, Equatable, Sendable {
     case interneInkonsistenz
 }

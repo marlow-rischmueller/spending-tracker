@@ -5,7 +5,7 @@
 //  Created by Marlow Rischmüller on 13.08.26.
 //
 
-// Bewusst ohne Testfälle: Fachlogik wird ausschließlich in Tests/AusgabenDomainTests (SwiftPM-Paket,
-// Swift Testing, ohne Simulator) geprüft. Dieses Target existiert nur, weil der Xcode-Projektassistent
-// es zusammen mit AusgabenUITests anlegt; App-spezifische Unit-Tests kommen erst dazu, wenn im
-// App-Target selbst Logik entsteht, die nicht in AusgabenDomain gehört.
+// Diese Datei bleibt bewusst ohne Testfälle: Fachlogik wird ausschließlich in
+// Tests/AusgabenDomainTests (SwiftPM-Paket, Swift Testing, ohne Simulator) geprüft. Seit P8 enthält
+// dieses Target echte App-Target-spezifische Unit-Tests (z. B. LadekoordinatorTests.swift) für Logik,
+// die nicht in AusgabenDomain gehört, weil sie SwiftUI-View-Lebenszyklus betrifft.

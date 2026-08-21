@@ -319,6 +319,60 @@ struct WiederholungsErzeugungsLaufTests {
 
     @Test(
         """
+        Trifft während eines laufenden Segments 1 zunächst ein Aufrufer mit Generation 2 (verkettet \
+        Segment 2, noch nicht gestartet) und danach – bevor Segment 2 startet – ein weiterer Aufrufer \
+        mit Generation 3 ein, verkettet Letzterer ein eigenes Segment 3 an Segment 2, statt an Segment \
+        2 anzuhängen: beide Aufrufer kehren erst zurück, sobald ein Segment mit mindestens ihrer \
+        eigenen Generation abgeschlossen ist (Nachbesserung: die vorherige Fassung mit geteiltem \
+        `ausstehendesHeute` ließ den dritten Aufrufer an Segment 2 anhängen, das nur Kennung 2 trug)
+        """
+    )
+    func testMehrereAufeinanderfolgendeGenerationenVerkettenJeEigenesSegment() async throws {
+        let protokoll = AufrufProtokoll()
+        let tor = Freigabetor()
+        let heute = try tag(2026, 3, 1)
+        let fake = GesteuerteWiederholungsErzeugungFake(protokoll: protokoll, tor: tor, markierungsSerieID: UUID())
+        let lauf = WiederholungsErzeugungsLauf(erzeugung: fake)
+
+        // Segment 1: läuft, blockiert im Fake.
+        async let erstesErgebnis = lauf.durchfuehren(heute: heute)
+        await protokoll.warteBisErsterAufrufBegonnenHat()
+
+        // Aufrufer A (simuliert einen Schreibvorgang, dann eine Generationslesung danach): verkettet
+        // Segment 2 an Segment 1 – Segment 2 kann noch nicht starten, Segment 1 blockiert weiterhin.
+        let generationA = await lauf.generationVorSchreibenErmitteln()
+        async let ergebnisA = lauf.durchfuehren(heute: heute, mindestensGeneration: generationA)
+        // Lässt Aufrufer As synchrone Verkettungsentscheidung sicher abschließen, bevor Aufrufer B
+        // eintrifft – ohne diesen Yield könnte B fälschlich vor A entscheiden und den hier gezielt
+        // geprüften Fall (B trifft auf eine bereits, aber noch nicht gestartete Kettenspitze) verfehlen.
+        for _ in 0..<5 { await Task.yield() }
+
+        // Aufrufer B (ein zweiter, unabhängiger Schreibvorgang, dicht nach A, noch während Segment 1
+        // weiterhin blockiert und Segment 2 deshalb garantiert noch nicht gestartet ist): muss ein
+        // eigenes Segment 3 an die jetzige Kettenspitze (Segment 2) verketten, nicht an Segment 2
+        // selbst anhängen – Segment 2 trägt nur Kennung 2, B braucht mindestens Kennung 3.
+        let generationB = await lauf.generationVorSchreibenErmitteln()
+        #expect(generationB > generationA, "B liest seine Generation erst nach A – ihr Wert muss strikt höher sein.")
+        async let ergebnisB = lauf.durchfuehren(heute: heute, mindestensGeneration: generationB)
+        for _ in 0..<5 { await Task.yield() }
+
+        await tor.freigeben()
+
+        let (erstes, resultatA, resultatB) = try await (erstesErgebnis, ergebnisA, ergebnisB)
+
+        let aufrufe = await protokoll.aufrufeHeute
+        #expect(
+            aufrufe.count == 3,
+            "Drei tatsächliche, strikt nacheinander laufende Segmente: Segment 1, Segment 2 (für A), Segment 3 (für B)."
+        )
+        #expect(
+            resultatA != erstes && resultatB != erstes && resultatB != resultatA,
+            "Alle drei Aufrufer erhalten das Ergebnis ihres jeweils eigenen Segments, keines wird mit einem anderen geteilt."
+        )
+    }
+
+    @Test(
+        """
         Ein Abbruch des wartenden Aufrufers unterbricht weder den Laufkörper noch räumt er die Sperre \
         vorzeitig – ein danach eintreffender dritter Aufrufer hängt sich weiterhin am selben, noch \
         laufenden Segment an, statt ein zweites zu starten (P8-Akzeptanzmatrix Abschnitt 3.4 Punkt 4)

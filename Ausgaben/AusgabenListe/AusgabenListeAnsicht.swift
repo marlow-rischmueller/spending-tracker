@@ -55,14 +55,14 @@ private struct AusgabenListeInhaltAnsicht: View {
     @State private var bearbeitenAuswahl: BearbeitenAuswahl?
     @State private var fehlermeldung: String?
     @State private var rueckgaengig = RueckgaengigZustand()
-    /// Hochzählende Ladegeneration (P8-Akzeptanzmatrix Abschnitt 3.4 Punkt 3, schließt den vormals
-    /// als Opus-Review-Befund R-2 dokumentierten Befund): `laden()` kann sowohl aus dem `.task` beim
-    /// Erscheinen als auch aus `.onReceive(wiederholungsErzeugungAbgeschlossen)` eng benachbart
-    /// ausgelöst werden. Jeder Aufruf erhöht den Zähler und merkt sich seine eigene Nummer; ein
-    /// älterer, noch laufender Durchlauf erkennt daran vor dem Schreiben in `@State`, dass er bereits
-    /// durch einen neueren überholt wurde, und verwirft sein eigenes (veraltetes) Ergebnis, statt die
-    /// bereits sichtbaren, aktuelleren Werte zu überschreiben.
-    @State private var ladeGeneration = 0
+    /// Serialisiert `laden()` gegen sich selbst (P8-Akzeptanzmatrix Abschnitt 3.4 Punkt 3, schließt
+    /// den vormals als Opus-Review-Befund R-2 dokumentierten Befund): `laden()` kann sowohl aus dem
+    /// `.task` beim Erscheinen als auch aus `.onReceive(wiederholungsErzeugungAbgeschlossen)` eng
+    /// benachbart ausgelöst werden – ohne dieses Muster könnte ein älterer, noch laufender Durchlauf
+    /// die bereits sichtbaren, aktuelleren Werte eines neueren Durchlaufs wieder überschreiben.
+    /// Eigener, unabhängig getesteter Typ statt eines rohen Zählers – siehe `LadekoordinatorTests`
+    /// (`AusgabenTests`).
+    @State private var ladekoordinator = Ladekoordinator()
 
     /// Für die Kategorie-Auswahl im Bearbeiten-Formular – nur aktive Kategorien, analog zur
     /// Neuanlage in `ErfassungAnsicht`. Eine bereits archivierte, aktuell zugeordnete Kategorie zeigt
@@ -145,8 +145,7 @@ private struct AusgabenListeInhaltAnsicht: View {
     }
 
     private func laden() async {
-        ladeGeneration += 1
-        let eigeneGeneration = ladeGeneration
+        let (_, istAktuell) = ladekoordinator.neuerDurchlauf()
         do {
             async let geladeneAusgaben = repositories.ausgaben.suchen(AusgabenFilter(), sortierung: .datumAbsteigend)
             async let geladeneKategorien = repositories.kategorien.alle(einschliesslichArchivierter: true)
@@ -159,7 +158,7 @@ private struct AusgabenListeInhaltAnsicht: View {
             // Ein währenddessen gestarteter, neuerer Durchlauf hat bereits gewonnen (oder wird es
             // gleich tun) – dieser hier verwirft sein eigenes, jetzt veraltetes Ergebnis, statt die
             // bereits aktuelleren `@State`-Werte zu überschreiben.
-            guard eigeneGeneration == ladeGeneration else { return }
+            guard istAktuell() else { return }
 
             ausgaben = ausgabenErgebnis
             alleKategorien = kategorienErgebnis
@@ -172,7 +171,7 @@ private struct AusgabenListeInhaltAnsicht: View {
                 uniquingKeysWith: { erster, _ in erster }
             )
         } catch {
-            guard eigeneGeneration == ladeGeneration else { return }
+            guard istAktuell() else { return }
             fehlermeldung = error.localizedDescription
         }
     }
