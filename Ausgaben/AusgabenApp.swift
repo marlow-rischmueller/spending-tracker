@@ -94,14 +94,7 @@ struct AusgabenApp: App {
             wiederholungsAusloeser = ausloeser
 
             if verwendetTestSpeicher {
-                // Erzeugt die geseedete Testserie deterministisch selbst zu Ende (siehe dort), statt
-                // sich auf den nun losgelöst laufenden `beiStart()` unten zu verlassen – ein UI-Test
-                // darf sich nicht auf den Abschluss eines Hintergrund-Tasks verlassen.
-                try await seedeWiederholungsTestserieFallsAngefordert(
-                    speicher: speicher,
-                    lauf: wiederholungsErzeugungsLauf,
-                    heute: uhr.heute()
-                )
+                try await seedeWiederholungsTestserieFallsAngefordert(speicher: speicher, heute: uhr.heute())
             }
             // App-Start-Auslöser (ADR-005 §4.5) – läuft losgelöst im Hintergrund, analog
             // `PapierkorbBereinigung` unten: Ein automatischer Auslöser darf laut Matrix §3.3 nie den
@@ -158,17 +151,15 @@ struct AusgabenApp: App {
     /// Einrichtungsablauf (F-01) sichtbar wird, und danach eine feste monatliche Serie mit
     /// Startdatum vor zwei Monaten.
     ///
-    /// Ruft `lauf.durchfuehren(heute:)` selbst unmittelbar auf, statt sich auf den separat und
-    /// losgelöst laufenden `beiStart()`-Auslöser zu verlassen (Opus-Review-Befund B-3 machte
-    /// `beiStart()` nicht blockierend): Ein UI-Test, der auf sichtbare erzeugte Ausgaben wartet,
-    /// braucht einen deterministischen Abschluss vor der Rückkehr aus `initialisieren()`, nicht die
-    /// bloße Hoffnung, dass ein zeitlich unabhängiger Hintergrund-Task rechtzeitig fertig wird. Der
-    /// anschließend trotzdem gestartete `beiStart()` läuft für diese Serie idempotent leer.
-    private func seedeWiederholungsTestserieFallsAngefordert(
-        speicher: SwiftDataSpeicher,
-        lauf: WiederholungsErzeugungsLauf,
-        heute: Kalendertag
-    ) async throws {
+    /// Ruft absichtlich **nicht** selbst `WiederholungsErzeugungsLauf.durchfuehren(...)` auf (gezielte
+    /// Nachbesserung: Ein direkter Aufruf hier hätte den eigentlichen App-Start-Auslöser aus dem
+    /// UI-Test-Beweis herausgenommen, statt ihn zu prüfen). Die Serie liegt nur bereits an, bevor der
+    /// reguläre, jetzt losgelöst laufende `beiStart()` unten sie erzeugt; `AusgabenListeAnsicht` macht
+    /// das Ergebnis über `Notification.Name.wiederholungsErzeugungAbgeschlossen` sichtbar, sobald
+    /// dieser Lauf tatsächlich fertig ist.
+    private func seedeWiederholungsTestserieFallsAngefordert(speicher: SwiftDataSpeicher, heute: Kalendertag)
+        async throws
+    {
         guard ProcessInfo.processInfo.environment["UI_TESTS_WIEDERHOLUNG_FAELLIGE_SERIE"] == "1" else { return }
         _ = try await StammdatenEinrichtung(abschluss: speicher).abschliessen(zahlungsquellen: [], heute: heute)
         let kategorieRepository: any KategorieRepository = speicher
@@ -186,7 +177,6 @@ struct AusgabenApp: App {
             nacherzeugungsWahl: .vergangeneTermineNacherzeugen,
             heute: heute
         )
-        _ = try await lauf.durchfuehren(heute: heute)
     }
 
     /// `Application Support/Sicherungen/` (ADR-007 §4.3), außerhalb der Datenbankdatei.

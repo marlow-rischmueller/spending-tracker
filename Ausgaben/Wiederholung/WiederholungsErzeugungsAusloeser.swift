@@ -2,6 +2,19 @@ import AusgabenDomain
 import Foundation
 import os
 
+extension Notification.Name {
+    /// Gepostet auf dem Hauptthread nach jedem erfolgreichen automatischen Erzeugungslauf (P7,
+    /// gezielte Nachbesserung zu Opus-Review-Befund B-4). Der schmale, P7-konforme
+    /// Aktualisierungspfad, über den Ansichten wie `AusgabenListeAnsicht` eine im entkoppelten
+    /// Hintergrund-Task abgeschlossene Erzeugung ohne eigenes Polling bemerken – ohne diesen Pfad
+    /// bliebe eine bereits im Speicher erzeugte, aber nach dem letzten `laden()` entstandene Ausgabe
+    /// unsichtbar. Kein Payload: Beobachter laden ihren jeweils relevanten Ausschnitt selbst neu, wie
+    /// sie es auch nach jeder anderen Änderung tun.
+    static let wiederholungsErzeugungAbgeschlossen = Notification.Name(
+        "de.ausgaben.wiederholungErzeugungAbgeschlossen"
+    )
+}
+
 /// Schmale App-Integration der automatischen Erzeugungsauslöser aus ADR-005 §4.5 (P7, Entscheidung
 /// 10 der P7-Akzeptanzmatrix) – kein eigener Bildschirm, keine Regelverwaltungs-UI.
 ///
@@ -30,6 +43,7 @@ final class WiederholungsErzeugungsAusloeser {
     private func ausloesen() async {
         do {
             _ = try await lauf.durchfuehren(heute: uhr.heute())
+            NotificationCenter.default.post(name: .wiederholungsErzeugungAbgeschlossen, object: nil)
         } catch {
             logger.error(
                 "Automatischer Wiederholungs-Erzeugungslauf fehlgeschlagen: \(String(describing: error), privacy: .public)"

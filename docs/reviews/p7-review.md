@@ -147,10 +147,87 @@ Runde 1 sowie durch deren Fix verursachte Regressionen.
 > Keine weiteren Regressionen; der Änderungsumfang ist exakt auf die acht Befunde begrenzt, Fachlogik/
 > Architekturgrenzen/CloudKit-Tauglichkeit aus Runde 1 sind unverändert und nicht neu zu bewerten.
 
-## Endurteil
+## Endurteil nach Runde 2
 
 **`APPROVED`** (nach Runde 1 `REVISION_REQUIRED`, Runde 2 gezielte Nachprüfung `APPROVED`).
 
-**Folgearbeit für P8** (kein P7-Blocker, siehe Matrix §8): das dokumentierte Verzögerungsfenster der
-Laufsperre bei überlappenden Auslösern mit unterschiedlichem `heute` (B-4) sowie ein Aktualisierungspfad
-für die Ausgabenliste nach einer im Hintergrund abgeschlossenen Erzeugung (R-1).
+Als P8-Folgearbeit eingestuft (kein P7-Blocker, siehe Matrix §8, Stand Runde 2): das dokumentierte
+Verzögerungsfenster der Laufsperre bei überlappenden Auslösern mit unterschiedlichem `heute` (B-4)
+sowie ein Aktualisierungspfad für die Ausgabenliste nach einer im Hintergrund abgeschlossenen
+Erzeugung (R-1).
+
+## Runde 3 — Gezielte P7-Nachbesserung (B-4 und Ebene-3-Pflichtnachweis, nicht als P8 zurückgestellt)
+
+**Auftrag (Benutzer, nach Runde 2):** B-4 ist noch in P7 zu beheben, nicht als P8-Restpunkt
+zurückzustellen: Trifft während eines laufenden Erzeugungslaufs ein Auslöser mit einem *späteren*
+`heute` ein, muss nach dem ersten Lauf zuverlässig ein Nachlauf bis zu diesem späteren Datum
+erfolgen; gleichzeitige Aufrufer mit demselben oder älterem `heute` teilen weiterhin dieselbe
+laufende Task; der Aufrufer mit dem späteren `heute` darf erst zurückkehren, wenn die Erzeugung
+mindestens bis zu seinem Datum abgeschlossen ist – geprüft mit einem deterministischen Actor-Test.
+Zusätzlich muss der App-Start-UI-Test wieder den tatsächlichen App-Start-Auslöser beweisen: Der
+Test-Seed darf nur Stammdaten und eine fällige Serie anlegen, nicht selbst
+`WiederholungsErzeugungsLauf.durchfuehren(...)` aufrufen; falls die asynchrone
+Hintergrunderzeugung sonst nicht sichtbar wird, ist ein schmaler, P7-konformer Aktualisierungspfad
+zu ergänzen. Ausdrücklich kein neues Gesamt-Review und keine neuen Produktfunktionen außerhalb
+dieser zwei Befunde.
+
+**Vorgenommene Änderungen:**
+
+- **B-4 behoben in `Sources/AusgabenDomain/Wiederholung/WiederholungsErzeugungsLauf.swift`:**
+  `durchfuehren(heute:)` verwaltet jetzt zusätzlich zu `laufenderTask` ein `laufendesHeute` (bis zu
+  welchem Datum der aktuell laufende Task tatsächlich erzeugt) und ein `ausstehendesHeute` (das
+  jeweils späteste während eines laufenden Laufs zusätzlich angeforderte Datum). Ein Aufrufer mit
+  `heute <= laufendesHeute` hängt sich weiterhin unverändert an die laufende Task an. Ein Aufrufer
+  mit `heute > laufendesHeute` merkt sein Datum vor, wartet den laufenden Lauf ab (Ergebnis/Fehler
+  bewusst ignoriert) und durchläuft danach dieselbe Prüfung erneut (Schleife statt Rekursion, damit
+  der Aufrufstapel bei mehreren aufeinanderfolgenden späteren Anfragen nicht wächst) – entweder er
+  hängt sich an einen inzwischen bereits gestarteten, ausreichend weit reichenden Nachlauf an, oder
+  er startet selbst den Nachlauf mit dem größten inzwischen angeforderten Datum. Zu jedem Zeitpunkt
+  läuft weiterhin höchstens eine tatsächliche Ausführung von `vollstaendigenLaufDurchfuehren(...)`
+  (Invariante 15 unverändert erfüllt) – der Nachlauf startet erst nach vollständigem Abschluss des
+  vorherigen Laufs, nie parallel zu ihm.
+
+  **Beim Implementieren dieser Schleife wurde ein echtes Lebendigkeitsproblem (Livelock) gefunden
+  und behoben, kein bloßer Stiltausch:** Ein `await` auf eine bereits abgeschlossene `Task` kann in
+  der Swift-Concurrency-Runtime ohne echte Suspendierung zurückkehren. Ohne ein zusätzliches
+  `await Task.yield()` nach dem Abwarten des alten Laufs konnte der wartende Aufrufer mit dem
+  späteren `heute` den Actor in einer engen Schleife immer wieder sofort erneut betreten, *bevor*
+  der ursprüngliche Aufrufer selbst je Gelegenheit bekam, seine eigene Fortsetzung auszuführen und
+  `laufenderTask`/`laufendesHeute` zurückzusetzen – empirisch als tatsächlicher Prozess-Hänger
+  reproduziert (Testlauf brach nach mehreren Minuten nicht ab), durch Debug-Logging lokalisiert und
+  durch das gezielte `Task.yield()` nach dem Abwarten der alten Task behoben (seither über
+  mehrfache Wiederholung stabil, siehe unten).
+- **Deterministischer Actor-Test ergänzt** (`Tests/AusgabenDomainTests/Wiederholung/WiederholungsErzeugungsLaufTests.swift`):
+  `testSpaeteresHeuteWaehrendLaufendemAufrufErzwingtNachlauf` nutzt statt fester `Task.sleep`-Werte
+  zwei kleine Hilfs-Actors (`AufrufProtokoll`, `Freigabetor`) mit `CheckedContinuation`, um
+  deterministisch zu warten, bis der erste Lauf den Fake tatsächlich betreten hat und dort
+  blockiert, bevor der zweite Aufruf mit späterem `heute` ausgelöst wird; kooperative
+  `Task.yield()`-Aufrufe statt einer festen Wartezeit geben dem zweiten Aufruf Gelegenheit, seine
+  synchrone Prüfung auszuführen, bevor das Tor geöffnet wird – der Doc-Kommentar begründet, warum
+  die Testzusicherungen auch bei abweichender Interleaving-Reihenfolge nie fälschlich grün werden
+  können. Ergänzend `testGleichesOderAelteresHeuteTeiltWeiterhinDieselbeTask` als Regressionsschutz
+  für das unveränderte Anhäng-Verhalten. Über fünf Wiederholungen stabil grün verifiziert.
+- **`Sources/AusgabenDomain/Wiederholung/WiederholungsRegelverwaltung.swift`:** Doc-Kommentar
+  aktualisiert – `serieAnlegen(...)`/`regelAendern(...)` liefern jetzt auch unter Überlappung
+  korrekt die tatsächlich fällig gewordenen Termine, keine bekannte Einschränkung mehr.
+- **UI-Test-Pflichtnachweis wiederhergestellt:** `Ausgaben/AusgabenApp.swift`s
+  `seedeWiederholungsTestserieFallsAngefordert(...)` legt nur noch Stammdaten und die fällige Serie
+  an und ruft `WiederholungsErzeugungsLauf.durchfuehren(...)` nicht mehr selbst auf; die Erzeugung
+  läuft ausschließlich über den echten, entkoppelten `beiStart()`-Auslöser.
+- **Schmaler, P7-konformer Aktualisierungspfad ergänzt** (notwendig, weil `AusgabenListeAnsicht`
+  sonst die im entkoppelten Hintergrund-Task erzeugten Ausgaben nicht zuverlässig sah – derselbe
+  Mechanismus schließt nebenbei den bereits in Runde 2 als R-1 dokumentierten Befund):
+  `WiederholungsErzeugungsAusloeser` postet nach jedem erfolgreichen automatischen Lauf
+  `Notification.Name.wiederholungsErzeugungAbgeschlossen`; `AusgabenListeAnsicht` beobachtet dieses
+  Signal zusätzlich zu ihrem bisherigen `.task { await laden() }` und lädt dann neu. Kein neuer
+  Bildschirm, keine Regelverwaltungs-UI – reine Beobachtung eines bereits vorhandenen
+  NotificationCenter-Musters (analog `NSCalendarDayChanged` in `AusgabenApp.swift`).
+- **`WiederholungErzeugungAppStartUITests.swift` läuft jetzt wieder gegen den tatsächlichen
+  App-Start-Auslöser** und wurde erneut real auf dem Simulator ausgeführt: **TEST SUCCEEDED**
+  (`testFaelligeSerieErzeugtBeimAppStartSichtbareAusgabenOhneManuelleInteraktion`, 10,8 s).
+
+**Verifiziert vor dem Fix-Commit:** `bash scripts/pruefen.sh` vollständig grün (485 Tests, zwei neue
+gegenüber Runde 2), der neue Actor-Test fünffach wiederholt ohne Flake, `xcodebuild build-for-testing`
+für App-/UI-Test-Target erfolgreich, der App-Start-UI-Test real auf dem Simulator erfolgreich.
+
+**Ergebnis der gezielten Opus-Nachprüfung dieser Runde:** wird nach Abschluss ergänzt.

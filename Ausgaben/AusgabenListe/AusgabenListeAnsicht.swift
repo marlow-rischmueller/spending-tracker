@@ -93,6 +93,13 @@ private struct AusgabenListeInhaltAnsicht: View {
             }
             .navigationTitle("navigation.tab.ausgaben")
             .task { await laden() }
+            // P7, gezielte Nachbesserung zu Opus-Review-Befund B-4: `beiStart()`/`beiVordergrund()`/
+            // `beiDatumswechsel()` laufen entkoppelt im Hintergrund (Matrix §3.3 verbietet einen
+            // blockierenden App-Start) – ohne diesen schmalen Aktualisierungspfad bliebe eine dabei
+            // erzeugte Ausgabe unsichtbar, bis die Liste aus einem anderen Grund neu lädt.
+            .onReceive(NotificationCenter.default.publisher(for: .wiederholungsErzeugungAbgeschlossen)) { _ in
+                Task { await laden() }
+            }
             .overlay(alignment: .bottom) {
                 if rueckgaengig.sichtbar {
                     RueckgaengigBanner(text: "erfassung.gespeichert") { rueckgaengig.ausloesen() }

@@ -700,24 +700,16 @@ getesteten Erzeugung:
   Erzeugungslauf über alle Serien (Entscheidung 7) spürbar wird, ist eine ursachenbezogene
   Teillauf-Optimierung (Entscheidung 11 revidieren) denkbar – für die K14-Referenzgrößenordnung
   einer Ein-Personen-App ist das keine P7-Anforderung.
-- **Verzögerung durch Anhängen an eine laufende Task mit älterem `heute` (Opus-Review-Befund B-4,
-  Runde 1).** Trifft ein Auslöser mit *späterem* `heute` ein, während `WiederholungsErzeugungsLauf`
-  bereits einen anderen Aufruf mit älterem `heute` ausführt, hängt sich der neue Aufruf laut
-  Entscheidung 8 an dessen Ergebnis an, statt selbst mit dem neuen `heute` zu laufen. Kein
-  Datenverlust (rein datumsgetrieben, idempotent nachholbar durch den nächsten Auslöser), aber eine
-  von ADR-005 §4.5 nicht vorgesehene Verzögerung bis zu diesem nächsten Auslöser – bei
-  durchgehendem Vordergrundbetrieb potenziell bis zum nächsten Datumswechsel. Dieselbe Verzögerung
-  lässt `WiederholungsRegelverwaltung.serieAnlegen(...)`/`regelAendern(...)` unter Überlappung
-  fälschlich eine leere `neueAusgaben`-Liste zurückgeben. Bewusst kein P7-Blocker (kein Datenverlust,
-  kein Sicherheits- oder Architekturbruch); mögliche Folgearbeit für P8: `heute` bzw. Aktualität in
-  der Sperre berücksichtigen oder einen nachlaufenden Folgelauf anstoßen, sobald die laufende Task
-  abgeschlossen ist.
-- **Kein Aktualisierungspfad für die Ausgabenliste nach einer im Hintergrund abgeschlossenen
-  Erzeugung (Opus-Review-Befund R-1, Runde 2).** Seit der Nachbesserung zu B-4 läuft `beiStart()`
-  entkoppelt im Hintergrund (Matrix §3.3 verbietet einen blockierenden App-Start); `AusgabenListeAnsicht`
-  lädt aber nur einmalig beim Erscheinen (`.task { await laden() }`) und beobachtet keine später
-  abgeschlossene Erzeugung. Galt für `beiVordergrund()`/`beiDatumswechsel()` bereits von Anfang an
-  identisch und ist kein Datenverlust (kein Termin geht verloren, nur seine Sichtbarkeit kann
-  verzögert sein). Folgearbeit für P8, zusammen mit der Laufsperren-Verzögerung oben: Die
-  Regelverwaltungs-Oberfläche sollte der Ausgabenliste einen Aktualisierungspfad nach einem
-  abgeschlossenen Lauf geben.
+- **(Behoben, nicht mehr offen) Verzögerung durch Anhängen an eine laufende Task mit älterem
+  `heute` (Opus-Review-Befund B-4).** Ursprünglich in Runde 1 als P8-Restpunkt dokumentiert, auf
+  ausdrücklichen Wunsch aber noch innerhalb von P7 behoben (gezielte Nachbesserung, Runde 3):
+  `WiederholungsErzeugungsLauf.durchfuehren(heute:)` erzwingt jetzt bei einem während eines
+  laufenden Aufrufs eintreffenden späteren `heute` zuverlässig einen Nachlauf bis mindestens zu
+  diesem Datum, bevor der Aufrufer zurückkehrt – siehe die Typdokumentation dort für die vollständige
+  Sperrsemantik. Damit liefert auch `WiederholungsRegelverwaltung.serieAnlegen(...)`/`regelAendern(...)`
+  unter Überlappung korrekt die tatsächlich fällig gewordenen Termine zurück. Als Nebeneffekt dieser
+  Runde ebenfalls behoben: der zuvor als Opus-Review-Befund R-1 dokumentierte fehlende
+  Aktualisierungspfad – `AusgabenListeAnsicht` reagiert jetzt auf
+  `Notification.Name.wiederholungsErzeugungAbgeschlossen` und lädt nach jedem erfolgreichen
+  automatischen Lauf neu, unabhängig davon, ob dieser Lauf blockierend oder entkoppelt lief. Details
+  und die gezielte Nachprüfung in `docs/reviews/p7-review.md`, Runde 3.

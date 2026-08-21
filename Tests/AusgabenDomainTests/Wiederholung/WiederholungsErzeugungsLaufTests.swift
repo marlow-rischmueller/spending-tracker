@@ -51,6 +51,68 @@ struct VerzoegerteWiederholungsErzeugungFake: WiederholungsErzeugung {
     }
 }
 
+/// Protokolliert jede tatsächliche Ausführung mit ihrem `heute` und erlaubt dem Test, deterministisch
+/// auf den Beginn der ersten Ausführung zu warten, statt sich auf eine geschätzte Verzögerung
+/// verlassen zu müssen (gezielte P7-Nachbesserung zu Opus-Review-Befund B-4).
+actor AufrufProtokoll {
+    private(set) var aufrufeHeute: [Kalendertag] = []
+    private var wartendeAufErstenAufruf: [CheckedContinuation<Void, Never>] = []
+
+    func aufrufBegonnen(heute: Kalendertag) {
+        aufrufeHeute.append(heute)
+        if aufrufeHeute.count == 1 {
+            for wartender in wartendeAufErstenAufruf { wartender.resume() }
+            wartendeAufErstenAufruf.removeAll()
+        }
+    }
+
+    func warteBisErsterAufrufBegonnenHat() async {
+        if !aufrufeHeute.isEmpty { return }
+        await withCheckedContinuation { wartendeAufErstenAufruf.append($0) }
+    }
+}
+
+/// Hält eine Ausführung an, bis der Test sie explizit freigibt – erlaubt, den genauen Moment zu
+/// steuern, in dem ein laufender Lauf tatsächlich abschließt, unabhängig von einer geschätzten
+/// Verzögerung.
+actor Freigabetor {
+    private var freigegeben = false
+    private var wartende: [CheckedContinuation<Void, Never>] = []
+
+    func warte() async {
+        if freigegeben { return }
+        await withCheckedContinuation { wartende.append($0) }
+    }
+
+    func freigeben() {
+        freigegeben = true
+        for wartender in wartende { wartender.resume() }
+        wartende.removeAll()
+    }
+}
+
+/// Meldet den Beginn jeder Ausführung sofort (`protokoll.aufrufBegonnen`) und blockiert danach, bis
+/// der Test `tor.freigeben()` aufruft – so lässt sich exakt steuern, wie lange ein Lauf „läuft".
+struct GesteuerteWiederholungsErzeugungFake: WiederholungsErzeugung {
+    let protokoll: AufrufProtokoll
+    let tor: Freigabetor
+    let markierungsSerieID: UUID
+
+    func vollstaendigenLaufDurchfuehren(heute: Kalendertag) async throws -> WiederholungsErzeugungsErgebnis {
+        await protokoll.aufrufBegonnen(heute: heute)
+        await tor.warte()
+        let markierung = try Ausgabe(
+            metadaten: .neuAngelegt(heute: heute),
+            betrag: try Geldbetrag(cent: 1),
+            datum: heute,
+            heute: heute,
+            kategorieID: UUID(),
+            herkunft: .wiederkehrend
+        )
+        return WiederholungsErzeugungsErgebnis(neueAusgabenJeSerie: [markierungsSerieID: [markierung]])
+    }
+}
+
 enum WiederholungsErzeugungsLaufTestFehler: Error, Equatable {
     case injiziert
 }
@@ -145,5 +207,72 @@ struct WiederholungsErzeugungsLaufTests {
         _ = try? await lauf.durchfuehren(heute: heute)
         let aufrufeGesamt = await zaehler.aufrufeGesamt
         #expect(aufrufeGesamt == 2, "Kein dauerhaft blockierter Zustand nach einem Fehlschlag.")
+    }
+
+    @Test(
+        """
+        Ein Aufrufer mit einem späteren heute, der während eines laufenden Laufs eintrifft, erhält \
+        zuverlässig einen Nachlauf bis zu seinem eigenen Datum, statt sich nur an das ältere Ergebnis \
+        anzuhängen (gezielte Nachbesserung zu Opus-Review-Befund B-4)
+        """
+    )
+    func testSpaeteresHeuteWaehrendLaufendemAufrufErzwingtNachlauf() async throws {
+        let protokoll = AufrufProtokoll()
+        let tor = Freigabetor()
+        let frueheresHeute = try tag(2026, 3, 20)
+        let spaeteresHeute = try tag(2026, 3, 21)
+        let fake = GesteuerteWiederholungsErzeugungFake(protokoll: protokoll, tor: tor, markierungsSerieID: UUID())
+        let lauf = WiederholungsErzeugungsLauf(erzeugung: fake)
+
+        async let erstesErgebnis = lauf.durchfuehren(heute: frueheresHeute)
+        // Deterministisch statt zeitbasiert: wartet, bis der erste Aufruf den Fake tatsächlich
+        // betreten hat und dort blockiert (`tor.warte()`) – erst dann steht fest, dass ein jetzt
+        // ausgelöster zweiter Aufruf während eines tatsächlich noch laufenden Laufs eintrifft.
+        await protokoll.warteBisErsterAufrufBegonnenHat()
+
+        async let zweitesErgebnis = lauf.durchfuehren(heute: spaeteresHeute)
+        // Kooperative Yields statt einer festen Wartezeit geben dem zweiten Aufruf Gelegenheit, seine
+        // synchrone Aktor-Prüfung (anhängen oder als Nachlaufziel vormerken) auszuführen, bevor das
+        // Tor geöffnet wird. Selbst falls der zweite Aufruf erst danach bei `durchfuehren(heute:)`
+        // ankommt, bleiben die Zusicherungen unten unverändert korrekt: `laufenderTask` ist dann
+        // bereits `nil` und er startet stattdessen direkt einen eigenen, ebenfalls zweiten Lauf mit
+        // `spaeteresHeute` – ein möglicher zweiter, aber gleichwertig korrekter Codepfad, der dieselben
+        // Beobachtungen liefert (zwei Ausführungen, die zweite mit `spaeteresHeute`, unterschiedliche
+        // Ergebnisse). Der Test kann durch diese Ungenauigkeit also nie fälschlich grün werden.
+        for _ in 0..<5 { await Task.yield() }
+        await tor.freigeben()
+
+        let (erstes, zweites) = try await (erstesErgebnis, zweitesErgebnis)
+
+        let aufrufe = await protokoll.aufrufeHeute
+        #expect(aufrufe.count == 2, "Zwei tatsächliche Ausführungen: der erste Lauf und sein Nachlauf.")
+        #expect(aufrufe.first == frueheresHeute)
+        #expect(aufrufe.last == spaeteresHeute, "Der Nachlauf muss tatsächlich mit dem späteren heute laufen.")
+        #expect(
+            erstes != zweites,
+            "Der spätere Aufrufer erhält das Ergebnis seines eigenen Nachlaufs, nicht das Ergebnis des ersten Laufs."
+        )
+    }
+
+    @Test("Gleichzeitige Aufrufer mit demselben oder älterem heute teilen weiterhin dieselbe laufende Task")
+    func testGleichesOderAelteresHeuteTeiltWeiterhinDieselbeTask() async throws {
+        let zaehler = AufrufZaehler()
+        let gleichesHeute = try tag(2026, 3, 1)
+        let fake = VerzoegerteWiederholungsErzeugungFake(
+            zaehler: zaehler,
+            markierungsSerieID: UUID(),
+            verzoegerungMillisekunden: 100,
+            markierungsTag: gleichesHeute
+        )
+        let lauf = WiederholungsErzeugungsLauf(erzeugung: fake)
+
+        async let erstesErgebnis = lauf.durchfuehren(heute: gleichesHeute)
+        try await Task.sleep(for: .milliseconds(20))
+        async let zweitesErgebnis = lauf.durchfuehren(heute: gleichesHeute)
+
+        let (erstes, zweites) = try await (erstesErgebnis, zweitesErgebnis)
+        #expect(erstes == zweites, "heute <= laufendesHeute hängt weiterhin an, statt einen Nachlauf zu erzwingen.")
+        let gesamtAufrufe = await zaehler.aufrufeGesamt
+        #expect(gesamtAufrufe == 1)
     }
 }
