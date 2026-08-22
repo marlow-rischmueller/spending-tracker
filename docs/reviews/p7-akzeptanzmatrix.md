@@ -716,21 +716,20 @@ getesteten Erzeugung:
     zuverlässig einen Nachlauf bis mindestens `B`, bevor dieser Aufrufer zurückkehrt – siehe die
     Typdokumentation dort für die vollständige Sperrsemantik. Kein 24-Stunden-Verzögerungsfenster
     mehr für diesen Fall.
-  - **Datenstands-/Snapshot-Ausprägung – weiterhin bewusst offen, kein P7-Blocker.** Rufen
+  - **Datenstands-/Snapshot-Ausprägung – zum Zeitpunkt dieser Runde (Runde 3) noch offen, seit P8
+    vollständig behoben.** Historische Beschreibung des damaligen Zustands: Riefen
     `WiederholungsRegelverwaltung.serieAnlegen(...)`/`regelAendern(...)` `lauf.durchfuehren(heute:)`
     mit **demselben** `heute` auf wie ein zu diesem Zeitpunkt bereits laufender automatischer Lauf
-    (der Regelfall, da beide `heute` taggenau aus derselben `Uhr` beziehen), greift weiterhin nur der
-    unveränderte Anhäng-Pfad (`heute <= laufendesHeute`). Hat der Laufkörper zu diesem Zeitpunkt
-    bereits vollständig gelesen, bevor die soeben committete Serie/Version sichtbar wurde, liefert
-    der angehängte Aufruf ein Ergebnis, das diese Serie noch nicht kennt – `neueAusgaben` kann dann
-    leer bleiben, obwohl durch die Änderung Termine fällig wurden. **Kein Datenverlust:** Die
-    Erzeugung selbst unterbleibt nicht, sie wird lediglich beim nächsten Auslöser (nächster
-    automatischer Lauf oder ein erneuter manueller Aufruf) idempotent nachgeholt – nur der
-    unmittelbare Rückgabewert dieses einen Aufrufs kann die neue Serie fälschlich nicht ausweisen.
-    Folgearbeit für P8: `durchfuehren(heute:)` bzw. `WiederholungsRegelverwaltung` müssten dafür
-    einen Datenstand (z. B. einen Schreib-Generationszähler) statt nur `heute` vergleichen, um zu
-    erkennen, dass ein zwischenzeitlich committeter Schreibvorgang einen bereits laufenden Lauf mit
-    gleichem `heute` überholt hat.
+    (der Regelfall, da beide `heute` taggenau aus derselben `Uhr` bezogen), griff nur der damals
+    unveränderte Anhäng-Pfad (`heute <= laufendesHeute`). Hatte der Laufkörper zu diesem Zeitpunkt
+    bereits vollständig gelesen, bevor die soeben committete Serie/Version sichtbar wurde, lieferte
+    der angehängte Aufruf ein Ergebnis, das diese Serie noch nicht kannte – `neueAusgaben` konnte dann
+    leer bleiben, obwohl durch die Änderung Termine fällig wurden. Kein Datenverlust: Die Erzeugung
+    selbst unterblieb nicht, sie wurde lediglich beim nächsten Auslöser idempotent nachgeholt – nur
+    der unmittelbare Rückgabewert dieses einen Aufrufs konnte die neue Serie fälschlich nicht
+    ausweisen. **Behoben seit P8** über `generationNachSchreibenErmitteln()`/`mindestensGeneration`
+    (Commits `cda75d9`, `79210f0`) – siehe „Status seit P8" unten, Punkt 1, für die vollständige
+    Beschreibung des Fixes.
 
   Als Nebeneffekt dieser Runde ebenfalls vollständig behoben: der zuvor als Opus-Review-Befund R-1
   dokumentierte fehlende Aktualisierungspfad – `AusgabenListeAnsicht` reagiert jetzt auf
@@ -760,8 +759,9 @@ Auf ausdrücklichen Benutzerauftrag hat P8 (statt sie wie ursprünglich hier ver
 alle vier oben dokumentierten Restpunkte bereits vor der eigentlichen P8-UI-Implementierung
 verbindlich behoben – Details, Entscheidungen und Pflichttests dazu stehen in
 `docs/reviews/p8-akzeptanzmatrix.md` Abschnitt 3.4. Der Opus-Review des gesamten P8-Pakets
-(einschließlich dieser vier Punkte) steht noch aus und wird nach Abschluss der P8-UI-Bildschirme in
-`docs/reviews/p8-review.md` dokumentiert:
+(einschließlich dieser vier Punkte) ist abgeschlossen: Runde 1 `REVISION_REQUIRED`
+(Befunde B-1 bis B-4, N-1 bis N-8), gebündelt behoben in Commit `b8421fc`, gezielte Nachprüfung
+Runde 2 `APPROVED` – siehe `docs/reviews/p8-review.md`:
 
 1. **Snapshot-Ausprägung von B-4 (Datenstand statt nur `heute`).** `WiederholungsErzeugungsLauf`
    trägt jetzt eine monoton steigende Segment-/Generationskennung; `generationNachSchreibenErmitteln()`
