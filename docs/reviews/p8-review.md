@@ -135,8 +135,73 @@ Gruppen auf dem Simulator grün; die durch N-7/B-3/N-4 mitbetroffenen Regression
 
 ## Runde 2 — Gezielte Nachprüfung
 
-*(wird nach Abschluss der Nachprüfung ergänzt)*
+**Geprüfter Stand:** `git show b8421fc` (Fix-Commit) plus `git show --stat 7539bec` (nur
+`docs/reviews/p8-review.md`/`p8-akzeptanzmatrix.md`, verifiziert doku-only, kein Produktivcode).
+Ausdrücklich keine zweite Gesamtprüfung – nur die zwölf nummerierten Befunde aus Runde 1 sowie durch
+deren Fix verursachte Regressionen (CLAUDE.md §8).
+
+**Ergebnis: `APPROVED`**
+
+> Alle zwölf Befunde sind tatsächlich behoben, nicht nur oberflächlich: B-1 mit rechnerisch exakt an
+> der Wurfbedingung des validierenden Inits liegender Grenze und zwei unabhängigen
+> Verteidigungslinien, B-2 und N-3 als saubere Übernahme des projekteigenen Referenzmusters, B-3
+> vollständig (grep-verifiziert, kein `Date()` mehr im App-Target), N-7 strukturell identisch zur
+> bereits unabhängig getesteten Referenzimplementierung, N-8 jetzt echt trennscharf. Der
+> `Localizable.xcstrings`-Eingriff ist rein additiv. Die fünf neuen Punkte NP-1 bis NP-5 sind
+> Konventions-, UX-, Doku- und Testhygiene-Mängel; keiner davon gefährdet Daten, Sicherheit oder
+> Architektur, und keiner macht eine explizite Anforderung unerreichbar. Sie gehören nach CLAUDE.md §8
+> in die Folgearbeit, nicht in einen weiteren Opus-Durchgang.
+
+**Status je Befund** (inhaltsgetreue Zusammenfassung des vollständigen Reviewer-Berichts):
+
+- **B-1 — behoben, technisch exakt.** DatePicker-Untergrenze und Guard `ab > offenePause.von` teilen
+  dieselbe `offenePause`-Definition; die Grenze wurde rechnerisch gegen die Wurfbedingung des
+  validierenden `Wiederholungspause`-Inits geprüft (`ab > von` ⇔ `bis >= von`, keine Off-by-one). Der
+  zweite mögliche Wither-Pfad (`pausieren()`) verwendet ohnehin bereits den validierenden Init.
+- **B-2 — behoben.** `.onChange(of: zustand.kategorieID)` identisch zum Referenzmuster in
+  `ErfassungDetailAnsicht`; kein Fehlauslösen beim Initialladen.
+- **B-3 — behoben.** `grep -rn "= Date()" Ausgaben/` liefert keinen Treffer mehr; zusätzlicher
+  `kuendigen()`-Guard korrekt begründet (die `in:`-Bereichsgrenze eines `DatePicker` validiert nur die
+  Darstellung, nicht den bereits gesetzten Bindungswert).
+- **B-4 — behoben, mit einer benannten Einschränkung.** Drei der vier neuen/erweiterten Tests sind
+  nachweislich trennscharf (Rücknahme-Analyse: schlügen bei zurückgenommenem Fix fehl). Der
+  Pausieren-→-Fortsetzen-Test belegt Happy Path und echten Reload, kann den B-1-Guard selbst aber
+  nicht negativ treffen, weil die Picker-Untergrenze den ungültigen Pfad über die Oberfläche
+  unerreichbar macht – das ist eine UI-Testgrenze, kein Mangel des Fixes.
+- **N-1 bis N-8 — alle behoben**, jeweils gegen das genannte Referenzmuster bzw. per Grep
+  gegengeprüft (Details siehe Reviewer-Bericht, dem Hauptagenten als vollständige Antwort vorliegend).
+
+**Neue, ausdrücklich nicht-blockierende Punkte (NP-1 bis NP-6)** – keiner erfüllt ein
+Blockerkriterium nach CLAUDE.md §8 (kein Datenverlust, keine Sicherheitsfrage, kein Architekturbruch,
+kein Scope-Bruch, keine unerfüllte explizite Anforderung), daher als Folgearbeit in
+`docs/reviews/p8-akzeptanzmatrix.md` §8 vermerkt statt in dieser Paketphase behoben:
+
+- **NP-1:** Der Fix führte drei neue hartkodierte deutsche Fehlertexte in `RegelDetailAnsicht.swift`
+  ein (Guards aus B-1/B-3/N-5) – im selben Commit wie die N-6-Bereinigung, widerspricht also der
+  gerade erst durchgesetzten Konvention.
+- **NP-2:** `fortsetzenAb` wird beim Öffnen des Fortsetzen-Formulars nicht auf die (durch eine erst
+  künftig beginnende Pause ggf. verschobene) Untergrenze nachgezogen – derselbe UX-Mangel, den N-2 an
+  anderer Stelle behoben hat.
+- **NP-3:** `try?` im neuen `.onChange` in `VorlagenFelderAbschnitte.swift` verschluckt einen
+  Ladefehler beim Unterkategorien-Nachladen, entgegen dem eigenen Doc-Kommentar wenige Zeilen darunter.
+- **NP-4:** `docs/testing/README.md`s Beschreibung des Pausieren-→-Fortsetzen-Tests sollte präzisiert
+  werden (Happy Path/Reload statt „Regressionsschutz" für den Guard selbst).
+- **NP-5:** `scrolleNachObenBisSichtbar` ist an seiner einzigen Aufrufstelle voraussichtlich ein
+  No-op; `isHittable` wäre das treffendere Abbruchkriterium.
+- **NP-6 (vorbestehend, nicht fix-induziert):** Eine befristete, `heute` abdeckende Pause lässt
+  `WiederholungsSerieStatus.ermitteln` bereits vor diesem Fix `.pausiert` liefern, obwohl
+  `offenePause` `nil` ist – „Fortsetzen" führt dann zu einem stillen No-op. Wird genannt, weil der
+  B-1-Fix dieselbe Zeile berührt hat, ist aber ausdrücklich nicht Gegenstand dieser Nachprüfung.
+
+Zusätzlich als Testabdeckungs-Restrisiko benannt (kein neuer Befund, sondern eine Beobachtung zur
+Reichweite der B-4-Fixes): B-2 (Unterkategorie-Auswahl) hat keinerlei UI-Testabdeckung, B-3
+(Zeitzonen-Tagesversatz, Kündigungs-Guard) ist nicht testbelegt, N-3 (verzögerte Betragsfehleranzeige)
+ist nicht getestet.
 
 ## Endurteil
 
-*(wird nach Abschluss der Nachprüfung ergänzt)*
+**`APPROVED`** (nach Runde 1 `REVISION_REQUIRED`, Runde 2 gezielte Nachprüfung `APPROVED`).
+
+P8 ist damit abgeschlossen. Als Folgearbeit eingestuft (kein Blocker, siehe
+`docs/reviews/p8-akzeptanzmatrix.md` §8): NP-1 bis NP-6 sowie die fehlende Testabdeckung für B-2/B-3/
+N-3.

@@ -10,12 +10,14 @@
   Termine vor `erzeugungAb` müssen als „nicht nacherzeugt" ausgewiesen werden (Entscheidung 14); die
   F-16-Auswahl „vergangene Termine nacherzeugen" braucht vor dem aktivierbaren Bestätigen zusätzlich zur
   reinen Pflichtauswahl eine sichtbare deutsche Wirkungsbeschreibung (Entscheidung 15))
-- Status: Implementierung vollständig – Abschnitt 3.4 (P7-Folgearbeit, Commits `cda75d9`, `101b309`,
-  `79210f0`, `5aec211`) sowie Abschnitt 3.3 (UI-Bildschirme: Regelübersicht, Anlage, Inhalts-/
-  Rhythmusänderung, Einzelausnahme-Routing, Überspringen, Pause/Kündigung, `RegelnUITests`) implementiert
-  und getestet. Unabhängiger Opus-Review Runde 1 (`git diff e2109d0..4e2fa36`): `REVISION_REQUIRED`
-  (B-1 bis B-4, N-1 bis N-8); gebündelt behoben in Commit `b8421fc`, siehe
-  `docs/reviews/p8-review.md`. Gezielte Nachprüfung ausstehend.
+- Status: Abgeschlossen. Implementierung vollständig – Abschnitt 3.4 (P7-Folgearbeit, Commits
+  `cda75d9`, `101b309`, `79210f0`, `5aec211`) sowie Abschnitt 3.3 (UI-Bildschirme: Regelübersicht,
+  Anlage, Inhalts-/Rhythmusänderung, Einzelausnahme-Routing, Überspringen, Pause/Kündigung,
+  `RegelnUITests`) implementiert und getestet. Unabhängiger Opus-Review Runde 1
+  (`git diff e2109d0..4e2fa36`): `REVISION_REQUIRED` (B-1 bis B-4, N-1 bis N-8); gebündelt behoben in
+  Commit `b8421fc`. Gezielte Nachprüfung Runde 2 (`b8421fc`+`7539bec`): **`APPROVED`**, siehe
+  `docs/reviews/p8-review.md`. Sechs neue, nicht-blockierende Punkte (NP-1 bis NP-6) als Folgearbeit
+  in Abschnitt 8 vermerkt.
 - Basis-Commit: `e2109d0` (P7 vollständig abgeschlossen, `APPROVED`, siehe `docs/reviews/p7-review.md`)
 - Bezug: F-11 bis F-16, Produktspezifikation Kapitel 4 „Wiederkehrende Ausgaben verwalten“, UC-03 bis
   UC-06, ADR-005 (insb. §4.3.1 „Oberfläche zeigt die erste Fälligkeit vor dem Bestätigen“, §4.5
@@ -493,3 +495,29 @@ werden, statt eine neue Regel live über mehrere App-Starts hinweg reifen zu las
 - Alles, was aus dem bereits abgeschlossenen P7-Review als P8-Folgearbeit *außerhalb* der vier in
   Abschnitt 3.4 genannten Punkte vermerkt wurde, ist mit diesem Dokument bereits vollständig
   berücksichtigt – es gibt keine zusätzlichen offenen P7-Punkte.
+
+### Aus der gezielten Nachprüfung (Runde 2, `APPROVED`) – keiner blockierend, siehe `docs/reviews/p8-review.md`
+
+- **NP-1:** Drei neue hartkodierte deutsche Fehlertexte in `RegelDetailAnsicht.swift` (Guards aus
+  B-1/B-3/N-5), im selben Commit wie die N-6-Bereinigung entstanden – widerspricht der gerade erst
+  durchgesetzten Konvention. Drei Localizable.xcstrings-Schlüssel nachziehen.
+- **NP-2:** `fortsetzenAb` wird beim Öffnen des Fortsetzen-Formulars nicht auf die (ggf. erst durch
+  eine künftig beginnende Pause verschobene) Untergrenze nachgezogen – derselbe UX-Mangel, den N-2 an
+  den Stichtag-Pickern behoben hat, an neuer Stelle.
+- **NP-3:** `try?` in `VorlagenFelderAbschnitte.swift`s neuem `.onChange` verschluckt einen
+  Ladefehler beim Unterkategorien-Nachladen, statt ihn wie im übrigen Formular über
+  `fehlermeldung` anzuzeigen (widerspricht dem eigenen Doc-Kommentar wenige Zeilen darunter).
+- **NP-4:** `docs/testing/README.md`s Beschreibung von
+  `testPausierenGefolgtVonFortsetzenBleibtNachErneutemLadenLadefaehig` sollte präzisiert werden: der
+  Test belegt Happy Path/Reload, nicht den B-1-Guard selbst (über die UI nicht negativ prüfbar, da die
+  Picker-Untergrenze den ungültigen Pfad unerreichbar macht).
+- **NP-5:** `scrolleNachObenBisSichtbar` ist an seiner einzigen Aufrufstelle voraussichtlich ein
+  No-op (Zielelement bereits materialisiert); für „nach oben scrollen" wäre `isHittable` das
+  richtige Abbruchkriterium statt `exists`.
+- **NP-6 (vorbestehend, nicht durch P8-Fixes verursacht):** Eine befristete Pause, die `heute`
+  abdeckt, lässt `WiederholungsSerieStatus.ermitteln` `.pausiert` liefern, obwohl `offenePause` (bzw.
+  vormals `pausen.first(where: { $0.bis == nil })`) `nil` ist – „Fortsetzen" führt dann zu einem
+  stillen No-op ohne Fehlermeldung. Kein Datenverlust, aber eine UX-Sackgasse.
+- Fehlende Testabdeckung, als Nachprüfungs-Restrisiko benannt: B-2 (Unterkategorie-Auswahl F-13) hat
+  keinerlei UI-Testabdeckung; B-3 (Zeitzonen-Tagesversatz, Kündigungs-Guard) ist nicht testbelegt;
+  N-3 (verzögerte Betragsfehleranzeige im Regelformular) ist nicht getestet.
