@@ -239,7 +239,7 @@ extension WiederkehrendeAusnahmeFehler: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .vorkommnisNichtGefunden:
-            return "Für diese Ausgabe wurde kein zugehöriges Vorkommnis der Regel gefunden."
+            return String(localized: "regeln.fehler.vorkommnis_nicht_gefunden")
         }
     }
 }

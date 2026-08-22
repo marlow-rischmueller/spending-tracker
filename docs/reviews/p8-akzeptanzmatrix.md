@@ -258,7 +258,7 @@ liefert `neueAusgaben` fälschlich leer, wenn ein bereits laufender automatische
   – beide Mechanismen bestehen nebeneinander (später `heute` **oder** höhere Generation erzwingt einen
   Nachlauf).
 - **Umsetzung (weicht vom obigen Skizzen-Ansatz ab, erfüllt aber dasselbe Pflichtkriterium):**
-  `generationVorSchreibenErmitteln()` liest `naechsteSegmentKennung`; `durchfuehren(heute:
+  `generationNachSchreibenErmitteln()` liest `naechsteSegmentKennung`; `durchfuehren(heute:
   mindestensGeneration:)` erzwingt bei unzureichender Kettenspitze ein neu verkettetes Segment
   (Commits `cda75d9`, `79210f0`). Eine erste Fassung mit separatem `laufendeTask`/`ausstehendesHeute`
   ließ bei mehreren dicht aufeinanderfolgenden Anforderungen einen Aufrufer an ein zu schwach

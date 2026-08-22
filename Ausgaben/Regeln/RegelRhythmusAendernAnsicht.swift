@@ -33,8 +33,12 @@ struct RegelRhythmusAendernAnsicht: View {
         self.serieID = serieID
         self.offeneVersion = offeneVersion
         self.onGespeichert = onGespeichert
+        // Opus-Review-Befund N-2: `heute` allein kann unterhalb der Picker-Untergrenze `wirksamAb + 1`
+        // liegen (Normalfall direkt nach dem Anlegen einer Regel) – der Picker zeigt dann einen
+        // irreführenden Wert, während „Speichern" ohne erkennbaren Grund deaktiviert bleibt.
         let heute = SystemUhr().heute()
-        _stichtag = State(initialValue: heute.alsUTCDatum())
+        let fruehesterStichtag = max(heute, offeneVersion.wirksamAb.plus(tage: 1))
+        _stichtag = State(initialValue: fruehesterStichtag.alsUTCDatum())
         _anzeigeEinheit = State(
             initialValue: IntervallAnzeigeEinheit.anzeige(
                 fuer: offeneVersion.intervall.einheit, vielfaches: offeneVersion.intervall.vielfaches))

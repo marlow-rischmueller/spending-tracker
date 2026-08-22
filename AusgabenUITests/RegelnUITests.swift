@@ -44,6 +44,33 @@ final class RegelnUITests: XCTestCase {
         }
     }
 
+    /// Gegenstück zu `scrolleBisSichtbar` für ein Element, das oberhalb der aktuellen Scrollposition
+    /// liegt (Opus-Review-Befund B-4: für den Vorgang-3-Test muss vor der Fälligkeitsprüfung wieder zu
+    /// den weiter oben liegenden „Inhalt ändern"-Schaltflächen zurückgescrollt werden).
+    @MainActor
+    private func scrolleNachObenBisSichtbar(_ element: XCUIElement, in app: XCUIApplication, maxVersuche: Int = 8) {
+        var versuche = 0
+        while !element.exists && versuche < maxVersuche {
+            app.swipeDown()
+            versuche += 1
+        }
+    }
+
+    /// Ersetzt den Inhalt eines Textfelds vollständig, unabhängig von dessen aktuellem (u. U.
+    /// währungsformatiertem) Wert – löscht per Rückwärtslöschen mit Sicherheitsspanne statt eines fest
+    /// angenommenen Zeichenzählers.
+    @MainActor
+    private func ersetzeBetrag(_ neuerBetrag: String, in app: XCUIApplication) {
+        let betragFeld = app.textFields["regeln.formular.betrag"]
+        XCTAssertTrue(betragFeld.waitForExistence(timeout: 3))
+        betragFeld.tap()
+        if let bestehenderText = betragFeld.value as? String, !bestehenderText.isEmpty {
+            let loeschen = String(repeating: XCUIKeyboardKey.delete.rawValue, count: bestehenderText.count + 4)
+            betragFeld.typeText(loeschen)
+        }
+        betragFeld.typeText(neuerBetrag)
+    }
+
     @MainActor
     private func waehlePickerOption(_ identifier: String, option: String, in app: XCUIApplication) {
         let picker = app.descendants(matching: .any)[identifier]
@@ -318,6 +345,158 @@ final class RegelnUITests: XCTestCase {
         )
     }
 
+    // MARK: - Vorgang 3: Inhalt ändern (Opus-Review-Befund B-4)
+
+    @MainActor
+    func testInhaltAendernAendertBetragUndLaesstFaelligkeitsdatenUnveraendert() throws {
+        let app = starteAppNachEinrichtung()
+        oeffneRegeln(app)
+        oeffneNeueRegel(app)
+
+        let nameFeld = app.textFields["regeln.anlage.name"]
+        XCTAssertTrue(nameFeld.waitForExistence(timeout: 3))
+        nameFeld.tap()
+        nameFeld.typeText("Inhaltsregel")
+        fuelleVorlagenfelder(betrag: "10,00", in: app)
+        app.buttons["regeln.anlage.speichern"].tap()
+
+        XCTAssertTrue(app.element(dasEnthaelt: "Inhaltsregel").waitForExistence(timeout: 3))
+        app.element(dasEnthaelt: "Inhaltsregel").tap()
+
+        let vorschauZeile = app.descendants(matching: .any)["regeln.detail.vorschau.zeile"].firstMatch
+        scrolleBisSichtbar(vorschauZeile, in: app)
+        XCTAssertTrue(vorschauZeile.waitForExistence(timeout: 3))
+        let faelligkeitVorher = vorschauZeile.label
+
+        let inhaltAendern = app.buttons["regeln.detail.inhalt_aendern.schaltflaeche"]
+        scrolleNachObenBisSichtbar(inhaltAendern, in: app)
+        XCTAssertTrue(inhaltAendern.waitForExistence(timeout: 3))
+        inhaltAendern.tap()
+
+        ersetzeBetrag("25,00", in: app)
+
+        let speichern = app.buttons["regeln.aendern.inhalt.speichern"]
+        XCTAssertTrue(speichern.waitForExistence(timeout: 2))
+        XCTAssertTrue(
+            speichern.isEnabled,
+            "Der vorbelegte Stichtag muss bereits gültig sein (Opus-Review-Befund N-2)."
+        )
+        speichern.tap()
+
+        XCTAssertTrue(
+            app.element(dasEnthaelt: "25,00").waitForExistence(timeout: 3),
+            "Der geänderte Betrag muss nach dem Speichern in der Detailansicht sichtbar sein."
+        )
+
+        let vorschauZeileNachher = app.descendants(matching: .any)["regeln.detail.vorschau.zeile"].firstMatch
+        scrolleBisSichtbar(vorschauZeileNachher, in: app)
+        XCTAssertTrue(vorschauZeileNachher.waitForExistence(timeout: 3))
+        XCTAssertEqual(
+            vorschauZeileNachher.label, faelligkeitVorher,
+            "Eine reine Inhaltsänderung darf den Zeitplan/die Fälligkeitsdaten nicht verändern (ADR-005 §4.3)."
+        )
+    }
+
+    // MARK: - Pausieren → Fortsetzen (Opus-Review-Befund B-1/B-4)
+
+    @MainActor
+    func testPausierenGefolgtVonFortsetzenBleibtNachErneutemLadenLadefaehig() throws {
+        let app = starteAppNachEinrichtung()
+        oeffneRegeln(app)
+        oeffneNeueRegel(app)
+
+        let nameFeld = app.textFields["regeln.anlage.name"]
+        XCTAssertTrue(nameFeld.waitForExistence(timeout: 3))
+        nameFeld.tap()
+        nameFeld.typeText("Pausierfortsetzregel")
+        fuelleVorlagenfelder(betrag: "7,00", in: app)
+        app.buttons["regeln.anlage.speichern"].tap()
+
+        XCTAssertTrue(app.element(dasEnthaelt: "Pausierfortsetzregel").waitForExistence(timeout: 3))
+        app.element(dasEnthaelt: "Pausierfortsetzregel").tap()
+
+        let pausieren = app.buttons["regeln.detail.pausieren.schaltflaeche"]
+        scrolleBisSichtbar(pausieren, in: app)
+        XCTAssertTrue(pausieren.waitForExistence(timeout: 3))
+        pausieren.tap()
+
+        let pauseBestaetigen = app.buttons["regeln.detail.pause.bestaetigen"]
+        scrolleBisSichtbar(pauseBestaetigen, in: app)
+        XCTAssertTrue(pauseBestaetigen.waitForExistence(timeout: 3))
+        pauseBestaetigen.tap()
+
+        XCTAssertTrue(
+            app.element(dasEnthaelt: "Pausiert").waitForExistence(timeout: 3),
+            "Der Status muss nach dem Pausieren als „Pausiert“ angezeigt werden."
+        )
+
+        let fortsetzen = app.buttons["regeln.detail.fortsetzen.schaltflaeche"]
+        scrolleBisSichtbar(fortsetzen, in: app)
+        XCTAssertTrue(fortsetzen.waitForExistence(timeout: 3))
+        fortsetzen.tap()
+
+        // Untergrenze ist `offenePause.von + 1 Tag`; die offene Pause wurde soeben mit `von = heute`
+        // angelegt (Opus-Review-Befund B-3), ein künftiges Datum ist daher immer gültig.
+        waehleTag15DesNaechstenMonats(in: app)
+
+        let fortsetzenBestaetigen = app.buttons["regeln.detail.fortsetzen.bestaetigen"]
+        scrolleBisSichtbar(fortsetzenBestaetigen, in: app)
+        XCTAssertTrue(fortsetzenBestaetigen.waitForExistence(timeout: 3))
+        fortsetzenBestaetigen.tap()
+
+        XCTAssertFalse(
+            app.alerts.firstMatch.waitForExistence(timeout: 1),
+            "Ein gültiges Fortsetzungsdatum darf keinen Fehler auslösen (Regressionsschutz für Opus-Review-Befund B-1)."
+        )
+
+        // Persistenznachweis (Opus-Review-Befund B-1): eine zuvor ungültig persistierbare Pause hätte
+        // jeden künftigen Ladevorgang dieser Ansicht mit einem Fehler abgebrochen
+        // (`WiederholungspauseMapping.domaene(_:)` verwendet den validierenden Init) – erneutes
+        // Verlassen und Laden muss deshalb weiterhin fehlerfrei funktionieren.
+        app.navigationBars.buttons.firstMatch.tap()
+        let zeileErneut = app.element(dasEnthaelt: "Pausierfortsetzregel")
+        XCTAssertTrue(zeileErneut.waitForExistence(timeout: 3))
+        zeileErneut.tap()
+
+        XCTAssertTrue(
+            app.element(dasEnthaelt: "Pausiert").waitForExistence(timeout: 3),
+            "Die Regel muss nach erneutem Laden weiterhin korrekt anzeigbar sein und ihren Status behalten."
+        )
+    }
+
+    // MARK: - Entscheidung 15: Wirkung von „vergangene Termine nacherzeugen"
+
+    @MainActor
+    func testVergangeneTermineNacherzeugenErstelltTatsaechlichAusgabenInDerVergangenheit() throws {
+        let app = starteAppNachEinrichtung()
+        oeffneRegeln(app)
+        oeffneNeueRegel(app)
+
+        let nameFeld = app.textFields["regeln.anlage.name"]
+        XCTAssertTrue(nameFeld.waitForExistence(timeout: 3))
+        nameFeld.tap()
+        nameFeld.typeText("Nacherzeugungsregel")
+
+        waehleTag15DesVormonats(in: app)
+        let vergangeneNacherzeugen = app.buttons["regeln.anlage.f16.vergangene_nacherzeugen"]
+        XCTAssertTrue(vergangeneNacherzeugen.waitForExistence(timeout: 2))
+        vergangeneNacherzeugen.tap()
+
+        fuelleVorlagenfelder(betrag: "31,17", in: app)
+        app.buttons["regeln.anlage.speichern"].tap()
+
+        XCTAssertTrue(app.element(dasEnthaelt: "Nacherzeugungsregel").waitForExistence(timeout: 3))
+
+        let ausgabenTab = app.tabBars.buttons["Ausgaben"]
+        XCTAssertTrue(ausgabenTab.waitForExistence(timeout: 3))
+        ausgabenTab.tap()
+
+        XCTAssertTrue(
+            app.element(dasEnthaelt: "31,17").waitForExistence(timeout: 3),
+            "„Vergangene Termine nacherzeugen“ muss tatsächlich eine Ausgabe für den vergangenen fälligen Termin erzeugen, nicht nur die Regel anlegen (Entscheidung 15)."
+        )
+    }
+
     // MARK: - Vorgang 5 & 6: Einzelinstanz bearbeiten (F-14) und Termin überspringen (F-15)
     // Nutzt die bereits fällige Beispielserie aus P7 (UI_TESTS_WIEDERHOLUNG_FAELLIGE_SERIE).
 
@@ -351,6 +530,18 @@ final class RegelnUITests: XCTestCase {
         XCTAssertTrue(
             app.element(dasEnthaelt: "9,99").waitForExistence(timeout: 3),
             "Die bearbeitete Ausgabe muss weiterhin in der Liste sichtbar bleiben."
+        )
+
+        // Persistenznachweis über die Liste statt nur über das noch offene Formular (Opus-Review-Befund
+        // B-4): der Eintrag wird nach dem Speichern über die Liste erneut geöffnet – eine frische
+        // Formularinstanz statt des lokalen Zustands direkt nach dem Tippen.
+        app.element(dasEnthaelt: "9,99").tap()
+        let notizFeldErneut = app.textFields["erfassung.detail.notiz"]
+        scrolleBisSichtbar(notizFeldErneut, in: app)
+        XCTAssertTrue(notizFeldErneut.waitForExistence(timeout: 3))
+        XCTAssertEqual(
+            notizFeldErneut.value as? String, "Einzelausnahme",
+            "Die Notiz muss tatsächlich persistiert worden sein, nicht nur lokal im Formular gestanden haben."
         )
     }
 

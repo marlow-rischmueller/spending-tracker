@@ -764,7 +764,7 @@ verbindlich behoben – Details, Entscheidungen und Pflichttests dazu stehen in
 `docs/reviews/p8-review.md` dokumentiert:
 
 1. **Snapshot-Ausprägung von B-4 (Datenstand statt nur `heute`).** `WiederholungsErzeugungsLauf`
-   trägt jetzt eine monoton steigende Segment-/Generationskennung; `generationVorSchreibenErmitteln()`
+   trägt jetzt eine monoton steigende Segment-/Generationskennung; `generationNachSchreibenErmitteln()`
    liefert nach einem Schreibvorgang die Kennung, die ein danach registriertes Segment mindestens
    tragen wird. `WiederholungsRegelverwaltung.serieAnlegen(...)`/`regelAendern(...)` lesen sie nach
    dem eigenen Schreibvorgang und übergeben sie als `mindestensGeneration` – ein Lauf mit

@@ -26,7 +26,13 @@ struct RegelInhaltAendernAnsicht: View {
         self.serieID = serieID
         self.offeneVersion = offeneVersion
         self.onGespeichert = onGespeichert
-        _stichtag = State(initialValue: SystemUhr().heute().alsUTCDatum())
+        // Opus-Review-Befund N-2: `heute` allein kann unterhalb der Picker-Untergrenze
+        // `wirksamAb + 1` liegen (Normalfall direkt nach dem Anlegen einer Regel, wenn `heute ==
+        // wirksamAb`) – der Picker zeigt dann einen irreführenden Wert, während „Speichern" ohne
+        // erkennbaren Grund deaktiviert bleibt.
+        let heute = SystemUhr().heute()
+        let fruehesterStichtag = max(heute, offeneVersion.wirksamAb.plus(tage: 1))
+        _stichtag = State(initialValue: fruehesterStichtag.alsUTCDatum())
         _zustand = State(initialValue: VorlagenFelderZustand(vorbelegteVorlage: offeneVersion.vorlage))
     }
 

@@ -323,7 +323,7 @@ struct WiederholungsErzeugungsLaufTests {
 
         // Liest die Kennung NACH dem simulierten Schreibvorgang – muss über der Kennung des bereits
         // laufenden Segments liegen (WiederholungsRegelverwaltungs tatsächliche Aufrufreihenfolge).
-        let generationNachSchreiben = await lauf.generationVorSchreibenErmitteln()
+        let generationNachSchreiben = await lauf.generationNachSchreibenErmitteln()
 
         async let zweitesErgebnis = lauf.durchfuehren(heute: heute, mindestensGeneration: generationNachSchreiben)
         for _ in 0..<5 { await Task.yield() }
@@ -368,7 +368,7 @@ struct WiederholungsErzeugungsLaufTests {
 
         // Aufrufer A (simuliert einen Schreibvorgang, dann eine Generationslesung danach): verkettet
         // Segment 2 an Segment 1 – Segment 2 kann noch nicht starten, Segment 1 blockiert weiterhin.
-        let generationA = await lauf.generationVorSchreibenErmitteln()
+        let generationA = await lauf.generationNachSchreibenErmitteln()
         async let ergebnisA = lauf.durchfuehren(heute: heute, mindestensGeneration: generationA)
         // Deterministisch statt Task.yield(): kehrt garantiert erst zurück, nachdem Segment 2
         // tatsächlich registriert wurde (der Testhaken feuert synchron als Teil der Registrierung,
@@ -380,7 +380,7 @@ struct WiederholungsErzeugungsLaufTests {
         // weiterhin blockiert und Segment 2 deshalb garantiert noch nicht gestartet ist): muss ein
         // eigenes Segment 3 an die jetzige Kettenspitze (Segment 2) verketten, nicht an Segment 2
         // selbst anhängen – Segment 2 trägt nur Kennung 2, B braucht mindestens Kennung 3.
-        let generationB = await lauf.generationVorSchreibenErmitteln()
+        let generationB = await lauf.generationNachSchreibenErmitteln()
         #expect(generationB > generationA, "B liest seine Generation erst nach A – ihr Wert muss strikt höher sein.")
         async let ergebnisB = lauf.durchfuehren(heute: heute, mindestensGeneration: generationB)
         // Deterministisch: kehrt erst zurück, nachdem Segment 3 tatsächlich registriert wurde.

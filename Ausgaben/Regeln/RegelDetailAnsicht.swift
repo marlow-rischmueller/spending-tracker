@@ -22,19 +22,32 @@ struct RegelDetailAnsicht: View {
     @State private var zeigtInhaltAendern = false
     @State private var zeigtRhythmusAendern = false
     @State private var zeigtPauseFormular = false
-    @State private var pauseVon = Date()
+    // Opus-Review-Befund B-3: `Date()` statt eines UTC-Kalendertags führte je nach Zeitzone zu einem
+    // stillen Tagesversatz gegenüber den UTC-Zeitzonenumgebungen der DatePicker unten. Alle fünf
+    // Datumsfelder dieser Ansicht sind deshalb mit `SystemUhr().heute().alsUTCDatum()` vorbelegt.
+    @State private var pauseVon = SystemUhr().heute().alsUTCDatum()
     @State private var pauseHatEnde = false
-    @State private var pauseBis = Date()
+    @State private var pauseBis = SystemUhr().heute().alsUTCDatum()
     @State private var zeigtFortsetzenFormular = false
-    @State private var fortsetzenAb = Date()
+    @State private var fortsetzenAb = SystemUhr().heute().alsUTCDatum()
     @State private var zeigtKuendigenFormular = false
-    @State private var kuendigungsDatum = Date()
+    @State private var kuendigungsDatum = SystemUhr().heute().alsUTCDatum()
     @State private var zuUeberspringenderTermin: Kalendertag?
 
     @State private var wirdBearbeitet = false
     @State private var fehlermeldung: String?
+    /// Serialisiert die mehreren Auslöser von `laden()` (`.task` plus vier Sheets/Aktionen über
+    /// `ladenUndMelden()`) – dieselbe Fehlerklasse, die für `AusgabenListeAnsicht` als vormaliger
+    /// Opus-Review-Befund R-2 geschlossen wurde, hier aber mit mehr Auslösern sogar wahrscheinlicher.
+    @State private var ladekoordinator = Ladekoordinator()
 
     private var heute: Kalendertag { uhr.heute() }
+
+    /// Die aktuell offene (noch nicht beendete) Pause, sofern vorhanden – gemeinsam für die
+    /// DatePicker-Untergrenze und die Validierung in `fortsetzen()` verwendet (Opus-Review-Befund B-1).
+    private var offenePause: Wiederholungspause? {
+        pausen.first { $0.bis == nil }
+    }
 
     private var status: WiederholungsSerieStatus? {
         guard let serie else { return nil }
@@ -73,9 +86,7 @@ struct RegelDetailAnsicht: View {
                     }
                     .accessibilityIdentifier("regeln.detail.status")
                     LabeledContent("regeln.detail.betrag.titel", value: offeneVersion.vorlage.betrag.formatiert())
-                    if let kategorieID = offeneVersion.vorlage.kategorieID as UUID?,
-                        let kategorie = kategorienNachID[kategorieID]
-                    {
+                    if let kategorie = kategorienNachID[offeneVersion.vorlage.kategorieID] {
                         LabeledContent("regeln.detail.kategorie.titel", value: kategorie.name)
                     }
                     LabeledContent("regeln.detail.zeitplan.titel", value: zeitplanText(offeneVersion))
@@ -101,6 +112,7 @@ struct RegelDetailAnsicht: View {
                         ForEach(vorschauTermine, id: \.datum) { termin in
                             HStack {
                                 Text(termin.datum.formatiertFuerAnzeige())
+                                    .accessibilityIdentifier("regeln.detail.vorschau.zeile")
                                 Spacer()
                                 Button("regeln.detail.ueberspringen") {
                                     zuUeberspringenderTermin = termin.datum
@@ -209,9 +221,19 @@ struct RegelDetailAnsicht: View {
                     Button("regeln.detail.fortsetzen") { zeigtFortsetzenFormular = true }
                         .accessibilityIdentifier("regeln.detail.fortsetzen.schaltflaeche")
                 } else {
-                    DatePicker("regeln.detail.fortsetzen.ab", selection: $fortsetzenAb, displayedComponents: .date)
-                        .environment(\.timeZone, TimeZone(identifier: "UTC") ?? .gmt)
-                        .accessibilityIdentifier("regeln.detail.fortsetzen.datum")
+                    // Opus-Review-Befund B-1: `Wiederholungspause.fortgesetzt(ab:)` validiert die
+                    // Vorbedingung `ab > von` bewusst NICHT (Wither-Methode, siehe dortige
+                    // Dokumentation) – ohne diese Untergrenze und den Guard in `fortsetzen()` unten
+                    // ließe sich eine ungültige Pause persistieren, die anschließend jeden Ladevorgang
+                    // dieser Ansicht, der Übersicht und jeden Erzeugungslauf mit einem Fehler abbrechen
+                    // ließe (`WiederholungspauseMapping.domaene(_:)` verwendet den validierenden Init).
+                    DatePicker(
+                        "regeln.detail.fortsetzen.ab", selection: $fortsetzenAb,
+                        in: (offenePause?.von.plus(tage: 1) ?? heute).alsUTCDatum()...,
+                        displayedComponents: .date
+                    )
+                    .environment(\.timeZone, TimeZone(identifier: "UTC") ?? .gmt)
+                    .accessibilityIdentifier("regeln.detail.fortsetzen.datum")
                     Text("regeln.detail.fortsetzen.hinweis")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -300,6 +322,7 @@ struct RegelDetailAnsicht: View {
     }
 
     private func laden() async {
+        let (_, istAktuell) = ladekoordinator.neuerDurchlauf()
         do {
             async let geladeneSerie = repositories.wiederholungsSerien.finden(id: serieID)
             async let geladeneVersionen = repositories.wiederholungsRegelVersionen.versionen(serieID: serieID)
@@ -307,15 +330,23 @@ struct RegelDetailAnsicht: View {
             async let geladeneVorkommnisse = repositories.wiederholungsVorkommnisse.vorkommnisse(serieID: serieID)
             async let kategorien = repositories.kategorien.alle(einschliesslichArchivierter: true)
 
-            serie = try await geladeneSerie
-            versionen = try await geladeneVersionen
-            pausen = try await geladenePausen
-            vorkommnisse = try await geladeneVorkommnisse
+            let geladeneSerieErgebnis = try await geladeneSerie
+            let geladeneVersionenErgebnis = try await geladeneVersionen
+            let geladenePausenErgebnis = try await geladenePausen
+            let geladeneVorkommnisseErgebnis = try await geladeneVorkommnisse
+            let kategorienErgebnis = try await kategorien
+
+            guard istAktuell() else { return }
+            serie = geladeneSerieErgebnis
+            versionen = geladeneVersionenErgebnis
+            pausen = geladenePausenErgebnis
+            vorkommnisse = geladeneVorkommnisseErgebnis
             kategorienNachID = Dictionary(
-                try await kategorien.map { ($0.metadaten.id, $0) },
+                kategorienErgebnis.map { ($0.metadaten.id, $0) },
                 uniquingKeysWith: { erste, _ in erste }
             )
         } catch {
+            guard istAktuell() else { return }
             fehlermeldung = error.localizedDescription
         }
     }
@@ -334,6 +365,14 @@ struct RegelDetailAnsicht: View {
         } else {
             bis = nil
         }
+        // Opus-Review-Befund N-5: Eine bereits bestehende offene (nicht endende) Pause – auch eine,
+        // die erst in der Zukunft beginnt und den Status deshalb noch nicht auf „pausiert" setzt –
+        // würde sonst durch eine zweite offene Pause verdeckt; `fortsetzen()` griffe danach über
+        // `pausen.first(where:)` mehrdeutig auf eine der beiden zu.
+        guard offenePause == nil else {
+            fehlermeldung = "Es besteht bereits eine offene Pause ohne Enddatum. Bitte diese zuerst fortsetzen."
+            return
+        }
         wirdBearbeitet = true
         Task {
             defer { wirdBearbeitet = false }
@@ -351,7 +390,15 @@ struct RegelDetailAnsicht: View {
 
     private func fortsetzen() {
         guard let ab = try? Kalendertag(ausUTCDatum: fortsetzenAb) else { return }
-        guard let offenePause = pausen.first(where: { $0.bis == nil }) else { return }
+        guard let offenePause else { return }
+        // Opus-Review-Befund B-1: `fortgesetzt(ab:)` validiert `ab > von` nicht selbst (siehe
+        // Wiederholungspause-Dokumentation) – diese Vorbedingung muss hier technisch erzwungen werden,
+        // sonst entsteht eine ungültige, aber unvalidiert persistierte Pause, die jeden künftigen
+        // Ladevorgang und jeden Erzeugungslauf mit einem Fehler abbricht.
+        guard ab > offenePause.von else {
+            fehlermeldung = "Das Fortsetzungsdatum muss nach dem Beginn der Pause liegen."
+            return
+        }
         wirdBearbeitet = true
         Task {
             defer { wirdBearbeitet = false }
@@ -367,6 +414,13 @@ struct RegelDetailAnsicht: View {
 
     private func kuendigen() {
         guard let serie, let datum = try? Kalendertag(ausUTCDatum: kuendigungsDatum) else { return }
+        // Opus-Review-Befund B-3: Der DatePicker-Wertebereich `in:` begrenzt nur die Darstellung, nicht
+        // den bereits gesetzten Bindungswert – diese zweite Verteidigungslinie erzwingt Invariante 7
+        // (Kündigungsdatum >= heute) technisch, nicht nur durch die Konvention eines vorbelegten Werts.
+        guard datum >= heute else {
+            fehlermeldung = "Das Kündigungsdatum darf nicht in der Vergangenheit liegen."
+            return
+        }
         wirdBearbeitet = true
         Task {
             defer { wirdBearbeitet = false }

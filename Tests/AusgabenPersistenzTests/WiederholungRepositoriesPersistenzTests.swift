@@ -134,15 +134,20 @@ struct WiederholungRepositoriesPersistenzTests {
         let speicher = try neuerSpeicher()
         let repository: any WiederholungsVorkommnisRepository = speicher
         let tag = try heute()
+        let serieID = UUID()
+        let erzeugendeVersionID = UUID()
         let ersteAusgabeID = UUID()
         let zweiteAusgabeID = UUID()
 
+        // Dieselbe Serie mit mehreren Vorkommnissen (Opus-Review-Befund N-8): die vorherige Fassung
+        // verwendete für jedes Vorkommnis eine eigene serieID und konnte deshalb eine versehentliche
+        // Rückgabe über alle Vorkommnisse einer Serie hinweg nicht ausschließen.
         let erstes = try WiederholungsVorkommnis(
             metadaten: .neuAngelegt(heute: tag),
-            serieID: UUID(),
+            serieID: serieID,
             faelligkeitsdatum: tag,
             status: .erzeugt,
-            erzeugendeVersionID: UUID(),
+            erzeugendeVersionID: erzeugendeVersionID,
             ausgabeID: ersteAusgabeID
         )
         let gespeichertesErstes = try await repository.speichern(erstes, heute: tag)
@@ -150,16 +155,33 @@ struct WiederholungRepositoriesPersistenzTests {
         let zweiteFaelligkeit = try Kalendertag(jahr: 2026, monat: 4, tag: 1)
         let zweites = try WiederholungsVorkommnis(
             metadaten: .neuAngelegt(heute: zweiteFaelligkeit),
-            serieID: UUID(),
+            serieID: serieID,
             faelligkeitsdatum: zweiteFaelligkeit,
             status: .erzeugt,
-            erzeugendeVersionID: UUID(),
+            erzeugendeVersionID: erzeugendeVersionID,
             ausgabeID: zweiteAusgabeID
         )
-        _ = try await repository.speichern(zweites, heute: zweiteFaelligkeit)
+        let gespeichertesZweites = try await repository.speichern(zweites, heute: zweiteFaelligkeit)
 
-        let gefunden = try await repository.vorkommnis(ausgabeID: ersteAusgabeID)
-        #expect(gefunden?.metadaten.id == gespeichertesErstes.metadaten.id)
+        // Negativkontrolle: ein drittes, übersprungenes Vorkommnis derselben Serie ohne ausgabeID
+        // (der validierende Initialisierer erzwingt `ausgabeID == nil` außer bei `.erzeugt`) darf bei
+        // keiner der beiden Suchen als Treffer erscheinen.
+        let dritteFaelligkeit = try Kalendertag(jahr: 2026, monat: 5, tag: 1)
+        let drittesOhneAusgabe = try WiederholungsVorkommnis(
+            metadaten: .neuAngelegt(heute: dritteFaelligkeit),
+            serieID: serieID,
+            faelligkeitsdatum: dritteFaelligkeit,
+            status: .uebersprungen,
+            erzeugendeVersionID: erzeugendeVersionID,
+            ausgabeID: nil
+        )
+        _ = try await repository.speichern(drittesOhneAusgabe, heute: dritteFaelligkeit)
+
+        let gefundenErstes = try await repository.vorkommnis(ausgabeID: ersteAusgabeID)
+        #expect(gefundenErstes?.metadaten.id == gespeichertesErstes.metadaten.id)
+
+        let gefundenZweites = try await repository.vorkommnis(ausgabeID: zweiteAusgabeID)
+        #expect(gefundenZweites?.metadaten.id == gespeichertesZweites.metadaten.id)
 
         let unbekannt = try await repository.vorkommnis(ausgabeID: UUID())
         #expect(unbekannt == nil, "Eine unbekannte oder manuell erfasste ausgabeID liefert nil, keinen Fehler.")

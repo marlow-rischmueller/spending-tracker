@@ -346,7 +346,7 @@ worden – Entscheidungen, Invarianten und Pflichttests dazu stehen in
 `docs/reviews/p8-akzeptanzmatrix.md` Abschnitt 3.4 und in der gleichlautenden „Status seit P8"-Notiz
 in `docs/reviews/p7-akzeptanzmatrix.md` §8. Kurzfassung:
 
-- **Punkt 1 (Snapshot):** `WiederholungsErzeugungsLauf.generationVorSchreibenErmitteln()` liefert
+- **Punkt 1 (Snapshot):** `WiederholungsErzeugungsLauf.generationNachSchreibenErmitteln()` liefert
   nach einem Schreibvorgang die Kennung, die ein danach registriertes Segment mindestens tragen
   wird; `WiederholungsRegelverwaltung` liest sie nach dem eigenen Schreibvorgang und erzwingt damit
   bei Bedarf ein neu registriertes Segment, selbst wenn `heute` bereits abgedeckt wäre.

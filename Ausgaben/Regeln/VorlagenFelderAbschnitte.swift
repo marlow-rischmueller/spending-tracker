@@ -31,6 +31,16 @@ struct VorlagenFelderAbschnitte: View {
             TextField("erfassung.detail.betrag.platzhalter", text: $zustand.betragEingabe)
                 .keyboardType(.decimalPad)
                 .accessibilityIdentifier("regeln.formular.betrag")
+                // Opus-Review-Befund N-3: `zustand.betragFehler` wurde bislang nie gesetzt – die
+                // Fehlerzeile unten war toter Code. Dasselbe verzögerte Anzeigemuster wie in
+                // `ErfassungAnsicht`/`ErfassungDetailAnsicht` (Opus-Review-Befund B-19, P5).
+                .onChange(of: zustand.betragEingabe) { _, neuerText in
+                    betragFehlerVerzoegertAnzeigen(
+                        fuer: neuerText, bisherigeAufgabe: &zustand.betragFehlerAufgabe
+                    ) {
+                        zustand.betragFehler = $0
+                    }
+                }
             if let betragFehler = zustand.betragFehler {
                 Text(betragFehlermeldungsText(betragFehler))
                     .font(.caption)
@@ -48,6 +58,19 @@ struct VorlagenFelderAbschnitte: View {
                 }
             }
             .accessibilityIdentifier("regeln.formular.kategorie")
+            // Opus-Review-Befund B-2: Ohne dieses Nachladen blieb der Unterkategorie-Picker in
+            // `RegelAnlageAnsicht` nach jeder Kategoriewahl leer (F-13 über die UI unerreichbar), und
+            // in `RegelInhaltAendernAnsicht` konnte eine Vorlage mit einer zur neuen Kategorie nicht
+            // passenden `unterkategorieID` gespeichert werden – ein Zustand, den
+            // `ReferentielleValidierung.unterkategorieGehoertNichtZurKategorie` an anderer Stelle im
+            // Projekt bereits als Integritätsverletzung behandelt. Muster wie `ErfassungDetailAnsicht`.
+            .onChange(of: zustand.kategorieID) { _, _ in
+                zustand.unterkategorieID = nil
+                Task {
+                    try? await zustand.unterkategorienLaden(
+                        repositories: repositories, einschliesslichAktueller: nil)
+                }
+            }
 
             if !zustand.unterkategorien.isEmpty {
                 Picker("erfassung.detail.unterkategorie.titel", selection: $zustand.unterkategorieID) {

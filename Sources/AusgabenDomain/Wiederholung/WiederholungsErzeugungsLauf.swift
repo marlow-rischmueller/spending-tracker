@@ -39,7 +39,7 @@ import Foundation
 /// eigenen Schreibvorgang einen Lauf, der diesen Schreibvorgang garantiert sieht – ein reiner
 /// `heute`-Vergleich reicht dafür nicht: Ein bereits laufendes Segment mit identischem `heute` kann
 /// seinen Lesevorgang vor dem Commit des Schreibers begonnen haben und würde die soeben angelegte
-/// Serie/Version dann fälschlich nicht sehen, obwohl `heute` übereinstimmt. `generationVorSchreibenErmitteln()`
+/// Serie/Version dann fälschlich nicht sehen, obwohl `heute` übereinstimmt. `generationNachSchreibenErmitteln()`
 /// liefert dafür **nach** dem eigenen Schreibvorgang die Kennung, die ein danach registriertes Segment
 /// mindestens tragen wird; `durchfuehren(heute:mindestensGeneration:)` erzwingt bei Bedarf ein neu
 /// registriertes Segment, selbst wenn die aktuelle Kettenspitze `heute` bereits abdeckt. Die Lesung
@@ -96,7 +96,7 @@ public actor WiederholungsErzeugungsLauf {
     /// mindestens tragen wird. Aufrufer, die einen Lauf benötigen, der ihren eigenen, bereits
     /// abgeschlossenen Schreibvorgang garantiert sieht, lesen diesen Wert **nach** dem Schreibvorgang
     /// und übergeben ihn als `mindestensGeneration` an `durchfuehren(...)` (siehe Typdokumentation).
-    public func generationVorSchreibenErmitteln() -> Int {
+    public func generationNachSchreibenErmitteln() -> Int {
         naechsteSegmentKennung
     }
 
@@ -122,7 +122,7 @@ public actor WiederholungsErzeugungsLauf {
     /// Verkettet synchron, ohne Suspendierungspunkt, genau ein neues Segment an die aktuelle
     /// Kettenspitze (oder startet das allererste Segment, falls noch keine existiert). Die neue
     /// Kettenspitze-Kennung ist per Konstruktion höher als jede zuvor über
-    /// `generationVorSchreibenErmitteln()` gelesene Kennung (der Zähler steigt monoton und wurde zum
+    /// `generationNachSchreibenErmitteln()` gelesene Kennung (der Zähler steigt monoton und wurde zum
     /// Zeitpunkt jener Lesung noch nicht über den hier vergebenen Wert hinaus erhöht) – das neue
     /// Segment erfüllt deshalb strukturell jede `mindestensGeneration`, die einen Aufrufer hierher
     /// geführt hat, unabhängig davon, wessen Schreibvorgang tatsächlich zuletzt committet wurde.

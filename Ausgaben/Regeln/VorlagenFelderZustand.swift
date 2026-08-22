@@ -69,7 +69,7 @@ extension VorlagenFelderFehler: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .kategorieFehlt:
-            return "Bitte eine Kategorie auswählen."
+            return String(localized: "regeln.fehler.kategorie_fehlt")
         }
     }
 }

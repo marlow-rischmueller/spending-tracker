@@ -100,7 +100,7 @@ extension RegelTerminUeberspringenFehler: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .keineZustaendigeVersion:
-            return "Für dieses Datum wurde keine zuständige Regelversion gefunden."
+            return String(localized: "regeln.fehler.keine_zustaendige_version")
         }
     }
 }

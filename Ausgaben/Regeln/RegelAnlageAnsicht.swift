@@ -13,7 +13,12 @@ struct RegelAnlageAnsicht: View {
     private let uhr: any Uhr = SystemUhr()
 
     @State private var name = ""
-    @State private var startdatum = Date()
+    // Opus-Review-Befund B-3: `Date()` ist „jetzt" inklusive Uhrzeit, kein UTC-Kalendertag – zusammen
+    // mit der UTC-Zeitzonenumgebung des DatePickers unten führte das nahe Mitternacht je nach
+    // Zeitzone zu einem stillen Tagesversatz (`Kalendertag(ausUTCDatum:)` läse „gestern"/„morgen").
+    // `SystemUhr().heute().alsUTCDatum()` ist bereits das etablierte Muster dafür (siehe
+    // `ErfassungDetailAnsicht`, `RegelInhaltAendernAnsicht`, `RegelRhythmusAendernAnsicht`).
+    @State private var startdatum = SystemUhr().heute().alsUTCDatum()
     @State private var anzeigeEinheit: IntervallAnzeigeEinheit = .monate
     @State private var vielfaches = 1
     @State private var nacherzeugungsWahl: NacherzeugungsWahl?

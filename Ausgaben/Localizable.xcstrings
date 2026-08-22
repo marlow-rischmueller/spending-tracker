@@ -1629,6 +1629,39 @@
         }
       }
     },
+    "regeln.fehler.kategorie_fehlt": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte eine Kategorie auswählen."
+          }
+        }
+      }
+    },
+    "regeln.fehler.keine_zustaendige_version": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für dieses Datum wurde keine zuständige Regelversion gefunden."
+          }
+        }
+      }
+    },
+    "regeln.fehler.vorkommnis_nicht_gefunden": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diese Ausgabe wurde kein zugehöriges Vorkommnis der Regel gefunden."
+          }
+        }
+      }
+    },
     "regeln.formular.haendler.hinweis": {
       "extractionState": "manual",
       "localizations": {

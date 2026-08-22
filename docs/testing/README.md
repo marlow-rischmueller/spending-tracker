@@ -537,19 +537,27 @@ Prüfkontext: `docs/reviews/p8-akzeptanzmatrix.md`.
 |---|---|
 | `WiederholungRepositoriesPersistenzTests.swift` (erweitert) | `vorkommnis(ausgabeID:)` (P8-Akzeptanzmatrix Entscheidung 3 – Rückwärtssuche für F-14) findet das korrekte Vorkommnis über einen echten SwiftData-Rundlauf; liefert `nil` für eine unbekannte oder manuell erfasste `ausgabeID`. |
 
-**Ebene 3** – `AusgabenUITests/RegelnUITests.swift`, alle sieben F-11–F-16-Vorgänge über echte Bedienabläufe mit gespeicherten Zuständen:
+**Ebene 3** – `AusgabenUITests/RegelnUITests.swift`, alle sieben F-11–F-16-Vorgänge über echte Bedienabläufe mit gespeicherten Zuständen (Vorgänge 5 und „Vorgang 3" wurden im Rahmen der gezielten Nachbesserung zu Opus-Review-Befund B-4 nachträglich um einen echten Persistenz- bzw. Fälligkeits-Nachweis ergänzt):
 
 | Test | Schwerpunkt |
 |---|---|
 | `testRegelAnlegenAbHeuteOhneF16DialogErscheintAlsAktiv` | Vorgang 1: `startdatum >= heute` benötigt keine F-16-Auswahl, „Speichern" ist sofort nutzbar, die Regel erscheint unmittelbar in der Übersicht. |
 | `testRegelAnlegenMitVergangenemStartdatumErzwingtF16AuswahlMitWirkungsbeschreibung` | Vorgang 2: „Speichern" bleibt ohne getroffene F-16-Auswahl gesperrt; beide Optionen zeigen ihre eigene deutsche Wirkungsbeschreibung sichtbar, bevor „Speichern" aktivierbar wird (Entscheidung 15, Invariante 10). |
+| `testInhaltAendernAendertBetragUndLaesstFaelligkeitsdatenUnveraendert` | Vorgang 3: Eine reine Inhaltsänderung übernimmt den Betrag, lässt die erste Vorschau-Fälligkeit aber unverändert (ADR-005 §4.3 – `neuerZeitplan: nil`); der vorbelegte Stichtag ist bereits gültig (Opus-Review-Befund N-2). |
 | `testUebersichtTrenntAktivPausiertGekuendigt` | Legt eine Regel an, pausiert sie und prüft, dass sie danach im eigenen „Pausiert"-Abschnitt der Übersicht erscheint. |
+| `testPausierenGefolgtVonFortsetzenBleibtNachErneutemLadenLadefaehig` | Pausiert eine Regel und setzt sie über ein gültiges Fortsetzungsdatum fort; kein Fehleralert, und die Ansicht bleibt nach erneutem Laden fehlerfrei aufrufbar – Regressionsschutz für Opus-Review-Befund B-1 (`Wiederholungspause.fortgesetzt(ab:)` validiert `ab > von` nicht selbst; eine ungültig persistierte Pause hätte jeden künftigen Ladevorgang über den validierenden `WiederholungspauseMapping`-Init zum Absturz gebracht). |
 | `testRegelKuendigenErscheintInGekuendigtAbschnitt` | Vorgang 7 (Kündigen): Warnhinweis vor der Bestätigung sichtbar (Entscheidung 8/11); die Regel erscheint danach im „Gekündigt"-Abschnitt. |
 | `testRhythmusAendernZeigtErsteNeueFaelligkeitVorBestaetigung` | Vorgang 4: Die berechnete erste neue Fälligkeit ist sichtbar, bevor „Speichern" nutzbar wird (ADR-005 §4.3.1, Invariante 3). |
-| `testEinzelinstanzBearbeitenZeigtWiederkehrendHinweis` | Vorgang 5 (F-14): Eine wiederkehrend erzeugte Ausgabe zeigt beim Bearbeiten den dauerhaften Hinweis „stammt aus einer wiederkehrenden Regel" (Kapitel 4); die Bearbeitung speichert erfolgreich über `WiederholungsAusnahmeBearbeitung` statt des regulären Pfads. |
+| `testEinzelinstanzBearbeitenZeigtWiederkehrendHinweis` | Vorgang 5 (F-14): Eine wiederkehrend erzeugte Ausgabe zeigt beim Bearbeiten den dauerhaften Hinweis „stammt aus einer wiederkehrenden Regel" (Kapitel 4); der Persistenznachweis öffnet den Eintrag nach dem Speichern erneut über die Liste (frische Formularinstanz) und prüft die gespeicherte Notiz, statt nur das noch offene Formular zu lesen (Opus-Review-Befund B-4). |
 | `testKuenftigenTerminUeberspringenBleibtDauerhaftSichtbar` | Vorgang 6: Warnhinweis vor der Bestätigung; der übersprungene Termin bleibt **nach einem erneuten Laden** (Detailansicht verlassen und erneut geöffnet) weiterhin im Abschnitt „Übersprungene Termine" sichtbar – echter Persistenznachweis, nicht nur clientseitiger Zustand (Entscheidung 13). |
 | `testNichtNacherzeugteTermineWerdenAusgewiesen` | ADR-005 §4.2/Entscheidung 14: Eine mit `.nurAbHeute` und vergangenem Startdatum angelegte Regel zeigt den Abschnitt „Nicht nacherzeugte Termine". |
+| `testVergangeneTermineNacherzeugenErstelltTatsaechlichAusgabenInDerVergangenheit` | Entscheidung 15: Die Wahl „vergangene Termine nacherzeugen" erzeugt tatsächlich eine Ausgabe für den vergangenen fälligen Termin (Nachweis in der Ausgabenliste), nicht nur die Regel selbst (Opus-Review-Befund B-4). |
 | `testJetztAktualisierenZeigtErgebnis` | Entscheidung 9 (manuelle Auslösung): zeigt nach dem Antippen ein Ergebnis an. |
+
+`WiederholungsAusnahmeBearbeitung` wird durch die Ebene-1/2-Tests in „Regelverwaltung" (siehe oben,
+`WiederholungsAusnahmeBearbeitungTests.swift`/`WiederholungsAusnahmeBearbeitungPersistenzTests.swift`)
+und durch die Ebene-3-Persistenzprüfung von `testEinzelinstanzBearbeitenZeigtWiederkehrendHinweis`
+abgedeckt.
 
 Nutzt für die Vorgänge 5/6 (bereits fällige/erzeugte Instanz vorausgesetzt) den bestehenden
 `UI_TESTS_WIEDERHOLUNG_FAELLIGE_SERIE`-Seed-Mechanismus aus P7, statt eine neue Regel über mehrere

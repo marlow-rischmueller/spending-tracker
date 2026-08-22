@@ -14,7 +14,7 @@ import Foundation
 /// frühere Fassungen dieses Kommentars beschrieben hier noch eine offene Snapshot-Lücke):**
 ///
 /// Beide Methoden lesen nach dem eigenen Schreibvorgang über
-/// `lauf.generationVorSchreibenErmitteln()` eine Generationskennung und übergeben sie als
+/// `lauf.generationNachSchreibenErmitteln()` eine Generationskennung und übergeben sie als
 /// `mindestensGeneration` an `lauf.durchfuehren(heute:mindestensGeneration:)`. Das erzwingt in jedem
 /// Fall – unabhängig von `heute` – einen Lauf, dessen Segment erst **nach** diesem eigenen
 /// Schreibvorgang registriert wurde: Ein bereits laufendes oder bereits registriertes Segment, dessen
@@ -57,7 +57,7 @@ public struct WiederholungsRegelverwaltung: Sendable {
         )
         // Erst NACH dem Schreibvorgang lesen (siehe Typdokumentation): garantiert, dass ein dafür
         // erzwungenes Segment die soeben angelegte Serie/Version sieht.
-        let generation = await lauf.generationVorSchreibenErmitteln()
+        let generation = await lauf.generationNachSchreibenErmitteln()
         let ergebnis = try await lauf.durchfuehren(heute: heute, mindestensGeneration: generation)
         let neueAusgaben = ergebnis.neueAusgabenJeSerie[serie.metadaten.id] ?? []
         return (serie, version, neueAusgaben)
@@ -81,7 +81,7 @@ public struct WiederholungsRegelverwaltung: Sendable {
         )
         // Erst NACH dem Schreibvorgang lesen (siehe Typdokumentation): garantiert, dass ein dafür
         // erzwungenes Segment die soeben geänderte Version sieht.
-        let generation = await lauf.generationVorSchreibenErmitteln()
+        let generation = await lauf.generationNachSchreibenErmitteln()
         let ergebnis = try await lauf.durchfuehren(heute: heute, mindestensGeneration: generation)
         let neueAusgaben = ergebnis.neueAusgabenJeSerie[serieID] ?? []
         return (geschlossen, neu, neueAusgaben)
