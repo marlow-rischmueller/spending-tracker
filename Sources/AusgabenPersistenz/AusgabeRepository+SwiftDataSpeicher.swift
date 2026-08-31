@@ -106,21 +106,44 @@ extension SwiftDataSpeicher: AusgabeRepository {
         let geprueftesLimit = try AusgabenSuche.validiertesLimit(limit)
         guard geprueftesLimit != 0 else { return [] }
 
-        // Nur der Papierkorb-Filter wird als SQL-Prädikat formuliert: Er ist immer aktiv und
-        // halbiert die geladene Menge im Regelfall (aktive Ausgaben vs. Papierkorb). Alle übrigen
-        // Filterfelder werden danach in Swift angewendet, statt sie in ein einziges großes
-        // `#Predicate`-Prädikat zu verschachteln – ein Versuch, alle Felder in einem Ausdruck zu
-        // kombinieren, sprengt die Typprüfzeit des Makros bei dieser Anzahl optionaler Bedingungen
-        // (vom Compiler gemeldeter Zeitüberschreitungsfehler). Bei 25.000 Ausgaben bleibt das
-        // Nachfiltern eines bereits um den Papierkorb reduzierten Arrays in Swift klar innerhalb des
-        // K14-Zielwerts (gefilterte Listenabfrage unter 100 ms) – eine SQL-Vorfilterung je Feld ist
-        // eine mögliche spätere Optimierung (P9/P11), keine Voraussetzung für Korrektheit.
+        // Papierkorb- und Zeitraum-Filter werden gemeinsam als ein SQL-Prädikat formuliert (P9,
+        // K14-Nachbesserung): Der Papierkorb-Filter ist immer aktiv, der Zeitraum ist bei einer
+        // typischen Auswertungs-/Listenabfrage (ein Monat oder Jahr von mehreren Jahren Bestand) die
+        // mit Abstand wirksamste Eingrenzung, *bevor* SwiftData überhaupt Objekte materialisiert.
+        // Alle übrigen Filterfelder bleiben in Swift, statt sie ebenfalls ins `#Predicate`
+        // aufzunehmen – ein Versuch, alle Felder in einem Ausdruck zu kombinieren, sprengt die
+        // Typprüfzeit des Makros bei dieser Anzahl optionaler Bedingungen (vom Compiler gemeldeter
+        // Zeitüberschreitungsfehler); zwei Bedingungen (Papierkorb + Zeitraum) bleiben dagegen
+        // unproblematisch.
+        //
+        // Ohne diese Vorfilterung maß die K14-Leistungssuite (`AuswertungsPerformanceTests`) gegen den
+        // 25.000-Ausgaben-Referenzbestand einen Median von rund 790 ms für eine auf einen Monat und
+        // eine Kategorie eingeschränkte Abfrage sowie rund 1,3 s für ein Jahres-Auswertungsaggregat –
+        // beide deutlich über den K14-Zielwerten (100 ms bzw. 250 ms). Grund: `context.fetch(...)`
+        // materialisierte immer alle ~25.000 nicht gelöschten Zeilen als `SDAusgabe`-Objekte, bevor
+        // Swift danach filterte. Mit dem Zeitraum bereits im SQL-Prädikat materialisiert SwiftData nur
+        // die tatsächlich im Zeitraum liegenden Zeilen (bei einem Monat auf 5 Jahre Bestand ca. 1/60
+        // der Menge).
         let nurPapierkorb = filter.nurPapierkorb
-        var treffer = try context.fetch(
-            FetchDescriptor<SDAusgabe>(
-                predicate: #Predicate<SDAusgabe> { nurPapierkorb ? $0.geloeschtAm != nil : $0.geloeschtAm == nil }
+        var treffer: [SDAusgabe]
+        if let zeitraum = filter.zeitraum {
+            let start = zeitraum.start.alsUTCDatum()
+            let ende = zeitraum.ende.alsUTCDatum()
+            treffer = try context.fetch(
+                FetchDescriptor<SDAusgabe>(
+                    predicate: #Predicate<SDAusgabe> {
+                        (nurPapierkorb ? $0.geloeschtAm != nil : $0.geloeschtAm == nil) && $0.datum >= start
+                            && $0.datum <= ende
+                    }
+                )
             )
-        )
+        } else {
+            treffer = try context.fetch(
+                FetchDescriptor<SDAusgabe>(
+                    predicate: #Predicate<SDAusgabe> { nurPapierkorb ? $0.geloeschtAm != nil : $0.geloeschtAm == nil }
+                )
+            )
+        }
 
         if let kategorieID = filter.kategorieID {
             treffer = treffer.filter { $0.kategorieID == kategorieID }
@@ -133,11 +156,6 @@ extension SwiftDataSpeicher: AusgabeRepository {
         }
         if let zahlungsquelleID = filter.zahlungsquelleID {
             treffer = treffer.filter { $0.zahlungsquelleID == zahlungsquelleID }
-        }
-        if let zeitraum = filter.zeitraum {
-            let start = zeitraum.start.alsUTCDatum()
-            let ende = zeitraum.ende.alsUTCDatum()
-            treffer = treffer.filter { $0.datum >= start && $0.datum <= ende }
         }
         if let herkunft = filter.herkunft {
             let rohwert = rohwertHerkunft(herkunft)
@@ -162,7 +180,7 @@ extension SwiftDataSpeicher: AusgabeRepository {
         if let geprueftesLimit {
             treffer = Array(treffer.prefix(geprueftesLimit))
         }
-        return try treffer.map(domaene)
+        return try domaene(treffer)
     }
 
     /// Baut den Nachschlage-Index für die Volltextsuche. `uniquingKeysWith:` statt
@@ -189,19 +207,43 @@ private func rohwertHerkunft(_ herkunft: Herkunft) -> String {
 /// `id.uuidString` aufsteigend (`AusgabenSortierung`-Vertrag). Nach dem Laden in Swift statt über ein
 /// SwiftData-`SortDescriptor`, weil `UUID` keine `SortDescriptor`-taugliche `Comparable`-Konformität
 /// besitzt – der Tie-Break vergleicht stattdessen wie im Vertrag dokumentiert `id.uuidString`.
+/// Sortierschlüssel als reiner Werttyp – siehe `sortiereMitTieBreak(_:nach:)` für die Begründung.
+private struct Sortierschluessel {
+    let index: Int
+    let datum: Date
+    let betragCent: Int64
+    let idString: String
+}
+
+/// Sortiert `zeilen` nach `sortierung` inklusive stabilem UUID-Tie-Break (`AusgabenSortierung`-Vertrag,
+/// unverändert).
+///
+/// **P9, K14-Nachtrag (Akzeptanzmatrix Entscheidung 16):** Die Sortierschlüssel werden einmalig je
+/// Zeile in `Sortierschluessel`-Werte extrahiert; sortiert wird ausschließlich dieses Werttyp-Array,
+/// die ursprünglichen `SDAusgabe`-Zeilen werden anschließend per Permutation entsprechend neu
+/// angeordnet. Grund: Eine frühere Fassung sortierte direkt über einen Komparator, der bei jedem
+/// Vergleich auf `datum`/`betragCent`/`id.uuidString` der `@Model`-Objekte zugriff – eine gezielte
+/// Messung gegen den 25.000-Ausgaben-K14-Referenzbestand (`docs/reviews/p9-k14-variante-b-befund.md`
+/// Abschnitt 8.3) zeigte, dass genau dieser wiederholte `@Model`-Zugriff während der
+/// `O(n log n)`-Vergleiche eines vollständigen Sortiervorgangs die mit Abstand dominante Kostenstelle
+/// des Jahres-Auswertungsaggregats war (~230 von ~443 ms), nicht der vorgelagerte SwiftData-Fetch.
+/// Ein isolierter Prototyp (`docs/reviews/p9-k14-variante-e-befund.md`) belegte vor dieser Integration
+/// sowohl die fachliche Gleichheit zur bisherigen Sortierung (alle vier Fälle inklusive Tie-Break und
+/// `limit` an einer Tie-Grenze) als auch eine Reduktion der vollständigen Pipeline um rund 48 %.
 private func sortiereMitTieBreak(_ zeilen: inout [SDAusgabe], nach sortierung: AusgabenSortierung) {
+    let urspruenglich = zeilen
+    var schluessel = urspruenglich.enumerated().map { index, zeile in
+        Sortierschluessel(index: index, datum: zeile.datum, betragCent: zeile.betragCent, idString: zeile.id.uuidString)
+    }
     switch sortierung {
     case .datumAbsteigend:
-        zeilen.sort { $0.datum != $1.datum ? $0.datum > $1.datum : $0.id.uuidString < $1.id.uuidString }
+        schluessel.sort { $0.datum != $1.datum ? $0.datum > $1.datum : $0.idString < $1.idString }
     case .datumAufsteigend:
-        zeilen.sort { $0.datum != $1.datum ? $0.datum < $1.datum : $0.id.uuidString < $1.id.uuidString }
+        schluessel.sort { $0.datum != $1.datum ? $0.datum < $1.datum : $0.idString < $1.idString }
     case .betragAbsteigend:
-        zeilen.sort {
-            $0.betragCent != $1.betragCent ? $0.betragCent > $1.betragCent : $0.id.uuidString < $1.id.uuidString
-        }
+        schluessel.sort { $0.betragCent != $1.betragCent ? $0.betragCent > $1.betragCent : $0.idString < $1.idString }
     case .betragAufsteigend:
-        zeilen.sort {
-            $0.betragCent != $1.betragCent ? $0.betragCent < $1.betragCent : $0.id.uuidString < $1.id.uuidString
-        }
+        schluessel.sort { $0.betragCent != $1.betragCent ? $0.betragCent < $1.betragCent : $0.idString < $1.idString }
     }
+    zeilen = schluessel.map { urspruenglich[$0.index] }
 }

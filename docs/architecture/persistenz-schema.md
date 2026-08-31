@@ -430,12 +430,41 @@ innerhalb von `SwiftDataSpeicher`.
   Entscheidung 1 – F-10 gilt wortgetreu nur für Ausgaben).
 - Manuelles endgültiges Löschen einzelner Papierkorb-Einträge vor Ablauf der 30 Tage – F-10 sieht
   ausschließlich die automatische Bereinigung vor.
-- Leistungstests gegen den K14-Referenzbestand (25.000 Ausgaben) – `AusgabeRepository.suchen(...)`
-  filtert bislang nur den Papierkorb-Status auf SQL-Ebene vor, alle übrigen Filterfelder werden nach
-  dem Laden in Swift angewendet (ein einziges `#Predicate` mit allen optionalen Filterfeldern sprengt
-  die Typprüfzeit des Makros). Zusätzlich läuft `AusgabeMapping.domaene(_:)` – der JSON-Rundlauf, der
-  `Ausgabe`s Zukunftsprüfung für Bestandsdaten umgeht (siehe oben) – je Treffer einzeln, nicht nur
-  einmal je Aufruf. Beides ist für die in P3 geprüften kleinen Datenmengen unproblematisch; eine
-  SQL-Vorfilterung je Feld und/oder ein günstigerer Rekonstruktionsweg für `Ausgabe` bleiben mögliche
-  spätere Optimierungen, falls P9/P11 das K14-Zielwert (gefilterte Listenabfrage unter 100 ms bei
-  25.000 Ausgaben) nicht erreichen.
+- ~~Leistungstests gegen den K14-Referenzbestand (25.000 Ausgaben)~~ **erledigt in P9, siehe
+  Abschnitt „P9: K14-Leistungsnachweis" unten.**
+
+## P9: K14-Leistungsnachweis
+
+`docs/reviews/p9-akzeptanzmatrix.md` Version 1.2, Abschnitt 7. Referenzbestand: 25.000 Ausgaben, 5
+Jahre, 40 Kategorien, 300 Händler (`ReferenzbestandGenerator`, fester Seed), als dateibasierter
+SwiftData-Store unter `Tests/AusgabenPersistenzTests/Fixtures/Referenzbestand/`.
+
+**Ursprünglicher Befund:** `AusgabeRepository.suchen(...)` filterte nur den Papierkorb-Status auf
+SQL-Ebene vor; jeder Aufruf materialisierte praktisch immer den gesamten nicht gelöschten Bestand
+als `SDAusgabe`-Objekte. Zusätzlich lief `AusgabeMapping.domaene(_:)` über einen JSON-Encode-/
+Decode-Rundlauf je Treffer. Behoben durch: Zeitraum zusätzlich als SQL-Prädikat (gemeinsam mit dem
+Papierkorb-Status in einem `#Predicate`); JSON-Rundlauf ersetzt durch die direkte, nicht validierende
+Rekonstruktion `Ausgabe.ausBestandsdaten(...)` (dieselbe K10-Ausnahme wie `init(from: Decoder)`, ohne
+JSON). Eine gezielte Messung deckte danach eine weitere, ursprünglich falsch zugeordnete
+Kostenstelle auf: nicht der SwiftData-Fetch, sondern die anschließende In-Swift-Sortierung mit
+UUID-Tie-Break war mit ~230 von ~443 ms dominant (wiederholter Zugriff auf `@Model`-Eigenschaften
+während der Sortiervergleiche). Behoben durch eine Sortier-Vorextraktion in reine Werttypen
+(Akzeptanzmatrix Entscheidung 16) – vollständige Herleitung in `docs/reviews/p9-k14-replan.md` und
+`docs/reviews/p9-k14-variante-b-befund.md`/`p9-k14-variante-e-befund.md`.
+
+**Gemessene Werte gegen den echten `AusgabeRepository`-Aufruf** (nicht nur den isolierten Prototyp),
+Messmethode: ein ungestoppter Warm-up-Durchlauf, danach fünf gestoppte Durchläufe, bewertet wird der
+Median. Umgebung: macOS 26.6, Xcode 26.6 (Build 17F113), Swift 6.3.3, Apple M1 Pro, lokaler Mac-Host
+(`swift test --no-parallel`). Datum der Messung: 31. August 2026. Vier unabhängige Testprozess-Läufe:
+
+| Messung | Zielwert | Lauf 1 | Lauf 2 | Lauf 3 | Lauf 4 |
+|---|---|---|---|---|---|
+| Gefilterte Listenabfrage (Monat + Kategorie) | < 100 ms | Median 13,2 ms (Min 13,2 / Max 13,8) | 12,9 ms (12,9/13,2) | 13,1 ms (12,8/13,4) | 13,4 ms (13,1/14,4) |
+| Limit-begrenzte Abfrage (jüngste 20, Monat) | < 100 ms | 15,0 ms (14,9/15,2) | 15,1 ms (15,0/17,1) | 15,2 ms (14,8/16,2) | 15,3 ms (14,9/15,9) |
+| Auswertungsaggregat (Kalenderjahr, ~4.884 Treffer) | < 250 ms | 237,5 ms (236,1/237,8) | 243,0 ms (237,0/**257,5**) | 236,9 ms (233,2/240,3) | 235,6 ms (233,7/246,7) |
+
+**Marge beim Auswertungsaggregat ist real, aber nicht groß** (Median durchgehend 236–243 ms, ca.
+7–15 ms/3–6 % unter dem Zielwert; ein einzelner Maximalwert eines Laufs erreichte 257,5 ms, ohne den
+für den Zielwert maßgeblichen Median zu verfehlen). Sollte ein künftiges Paket (P11, größere
+Datenmengen oder zusätzliche Auswertungsfelder) diese Marge weiter aufzehren, ist das dokumentiert und
+kein überraschender Regressionsbefund.

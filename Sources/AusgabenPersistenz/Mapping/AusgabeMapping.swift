@@ -9,9 +9,32 @@ enum AusgabeMappingFehler: Error, Equatable, Sendable {
     case unbekannteWaehrung(String)
 }
 
-/// Spiegelbild der (privaten) `Ausgabe.CodingKeys` – dient ausschließlich als Encodable-Brücke zu
-/// `Ausgabe.init(from:)` (siehe unten).
-private struct AusgabeRohdaten: Encodable {
+/// Liest eine `Ausgabe` aus ihrer SwiftData-Abbildung.
+///
+/// `Ausgabe` hat bewusst keinen öffentlichen, validierenden Initialisierer, der ein Datum in der
+/// Zukunft zulässt: Die Zukunftsprüfung (F-02) darf laut K10 ausdrücklich **nicht rückwirkend für
+/// Bestandsdaten** gelten („Erzeugte Ausgaben werden nie automatisch entfernt … die Regel ‚kein
+/// Zukunftsdatum‘ gilt für Benutzereingaben, nicht rückwirkend für Bestandsdaten"). `Ausgabe
+/// .ausBestandsdaten(...)` ist genau für diesen Fall vorgesehen – dieselbe K10-Ausnahme, die
+/// `Ausgabe.init(from: Decoder)` für den JSON-Import-/Sicherungspfad nutzt, hier als direkte,
+/// JSON-freie Alternative (P9, K14-Nachbesserung: ein voller JSON-Encode-/Decode-Rundlauf je Zeile
+/// maß bei mehreren tausend Treffern – Auswertungsaggregat über ein Kalenderjahr auf dem
+/// 25.000-Ausgaben-Referenzbestand – einen spürbaren Anteil der Gesamtzeit, siehe
+/// `AuswertungsPerformanceTests`).
+func domaene(_ sd: SDAusgabe) throws -> Ausgabe {
+    try rohdaten(sd).alsAusgabe()
+}
+
+/// Bildet mehrere Zeilen ab. Keine eigene Bündelungslogik nötig – anders als beim vormaligen
+/// JSON-Rundlauf hat `ausBestandsdaten(...)` keinen Aufruf-Fixkosten-Anteil, den ein Bündeln in einen
+/// einzigen Aufruf amortisieren könnte.
+func domaene(_ zeilen: [SDAusgabe]) throws -> [Ausgabe] {
+    try zeilen.map(domaene)
+}
+
+/// Zwischenform der Fachfelder einer Zeile, bereits mit geprüfter Währung/Herkunft – Eingabe für
+/// `alsAusgabe()`. Kein `Encodable` mehr nötig (kein JSON-Rundlauf, siehe oben).
+private struct AusgabeRohdaten {
     let metadaten: EntitaetsMetadaten
     let betrag: Geldbetrag
     let datum: Kalendertag
@@ -22,21 +45,24 @@ private struct AusgabeRohdaten: Encodable {
     let notiz: String?
     let herkunft: Herkunft
     let geloeschtAm: Kalendertag?
+
+    func alsAusgabe() -> Ausgabe {
+        Ausgabe.ausBestandsdaten(
+            metadaten: metadaten,
+            betrag: betrag,
+            datum: datum,
+            kategorieID: kategorieID,
+            unterkategorieID: unterkategorieID,
+            haendlerID: haendlerID,
+            zahlungsquelleID: zahlungsquelleID,
+            notiz: notiz,
+            herkunft: herkunft,
+            geloeschtAm: geloeschtAm
+        )
+    }
 }
 
-/// Liest eine `Ausgabe` aus ihrer SwiftData-Abbildung.
-///
-/// `Ausgabe` hat bewusst keinen öffentlichen, nicht validierenden Initialisierer: Der validierende
-/// Initialisierer lehnt ein Datum in der Zukunft ab (F-02) – eine Prüfung, die laut K10 ausdrücklich
-/// **nicht rückwirkend für Bestandsdaten** gelten darf („Erzeugte Ausgaben werden nie automatisch
-/// entfernt … die Regel ‚kein Zukunftsdatum‘ gilt für Benutzereingaben, nicht rückwirkend für
-/// Bestandsdaten"). `Ausgabe.init(from decoder:)` verwendet intern bereits den nicht validierenden
-/// Pfad (siehe `Ausgabe.swift`), deshalb wird er hier über einen In-Prozess-JSON-Rundlauf
-/// wiederverwendet, statt die Zukunftsprüfung zu duplizieren oder – schlimmer – sie versehentlich auf
-/// alte Bestandsdaten anzuwenden. Derselbe Kunstgriff (eine zur Kodierungsform spiegelbildliche
-/// `Encodable`-Hilfsstruktur) verwenden bereits die Codable-Ablehnungstests in
-/// `AusgabenDomainTests` (siehe `docs/testing/README.md`).
-func domaene(_ sd: SDAusgabe) throws -> Ausgabe {
+private func rohdaten(_ sd: SDAusgabe) throws -> AusgabeRohdaten {
     guard sd.waehrungscode == Geldbetrag.waehrung else {
         throw AusgabeMappingFehler.unbekannteWaehrung(sd.waehrungscode)
     }
@@ -46,7 +72,7 @@ func domaene(_ sd: SDAusgabe) throws -> Ausgabe {
     case "wiederkehrend": herkunft = .wiederkehrend
     default: throw AusgabeMappingFehler.unbekannteHerkunft(sd.herkunft)
     }
-    let rohdaten = AusgabeRohdaten(
+    return AusgabeRohdaten(
         metadaten: try leseMetadaten(sd),
         betrag: try Geldbetrag(cent: sd.betragCent),
         datum: try Kalendertag(ausUTCDatum: sd.datum),
@@ -58,8 +84,6 @@ func domaene(_ sd: SDAusgabe) throws -> Ausgabe {
         herkunft: herkunft,
         geloeschtAm: try sd.geloeschtAm.map { try Kalendertag(ausUTCDatum: $0) }
     )
-    let kodiert = try JSONEncoder().encode(rohdaten)
-    return try JSONDecoder().decode(Ausgabe.self, from: kodiert)
 }
 
 /// Schreibt die Fachfelder von `ausgabe` in `sd`. Die persistierte Roh-Zeichenkette für `herkunft`

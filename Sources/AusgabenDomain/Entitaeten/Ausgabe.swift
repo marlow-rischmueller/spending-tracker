@@ -97,6 +97,42 @@ public struct Ausgabe: Equatable, Hashable, Sendable {
         self.geloeschtAm = geloeschtAm
     }
 
+    /// Rekonstruiert eine `Ausgabe` aus bereits gespeicherten Feldern, ohne die Zukunftsprüfung des
+    /// validierenden Initialisierers oben – dieselbe K10-Ausnahme, die `init(from: Decoder)` bereits
+    /// für den JSON-Import-/Sicherungspfad nutzt, hier als direkte, JSON-freie Alternative für
+    /// Repository-/Mapping-Schichten (`AusgabenPersistenz`), die eine bereits persistierte Zeile
+    /// zurückverwandeln. Ein voller JSON-Encode-/Decode-Rundlauf je Zeile maß bei mehreren tausend
+    /// Treffern (P9-K14-Referenzbestand, Auswertungsaggregat über ein Kalenderjahr) einen spürbaren
+    /// Anteil der Gesamtzeit – reine Feldzuweisung hat diesen Aufwand nicht.
+    ///
+    /// **Nicht für neue Benutzereingaben oder Regelerzeugung** – dafür bleibt der validierende
+    /// Initialisierer oben die einzige Stelle, an der ein Zukunftsdatum abgelehnt wird (F-02).
+    public static func ausBestandsdaten(
+        metadaten: EntitaetsMetadaten,
+        betrag: Geldbetrag,
+        datum: Kalendertag,
+        kategorieID: UUID,
+        unterkategorieID: UUID? = nil,
+        haendlerID: UUID? = nil,
+        zahlungsquelleID: UUID? = nil,
+        notiz: String? = nil,
+        herkunft: Herkunft = .manuell,
+        geloeschtAm: Kalendertag? = nil
+    ) -> Ausgabe {
+        Ausgabe(
+            geprueft: metadaten,
+            betrag: betrag,
+            datum: datum,
+            kategorieID: kategorieID,
+            unterkategorieID: unterkategorieID,
+            haendlerID: haendlerID,
+            zahlungsquelleID: zahlungsquelleID,
+            notiz: notiz,
+            herkunft: herkunft,
+            geloeschtAm: geloeschtAm
+        )
+    }
+
     /// Verschiebt die Ausgabe in den Papierkorb (F-10). Reine Wither-Methode auf bereits validierten
     /// Feldern – die Vergabe einer neuen Änderungskennung für diese fachliche Änderung ist beim
     /// nachfolgenden Speichern Aufgabe der Repository-Schicht (ADR-009 §4.3), nicht dieses Typs.

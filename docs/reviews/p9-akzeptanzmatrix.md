@@ -1,10 +1,20 @@
 # P9-Akzeptanzmatrix: Übersicht, Suche und Auswertungen
 
-- Version: 1.1 (Nachbesserung vor Implementierungsbeginn: Volltext-Normalisierung als konkreter Bug
-  benannt statt fälschlich als bereits erfüllt behauptet, Aggregationssignaturen für Monatsverlauf/
-  Tagesansicht präzisiert, abhängige Kategorie-/Unterkategorie-Filter strukturell abgesichert, K14 als
-  Ende-zu-Ende-Messung mit Messmethode definiert)
-- Status: Entwurf zur Prüfung. Kein Produktivcode in diesem Schritt.
+- Version: 1.2 (K14-Nachtrag nach REPLAN_REQUIRED: Entscheidung 16 – Sortier-Vorextraktion in
+  `AusgabeRepository.suchen(...)` als Ersatz der bisherigen direkten Sortierung auf `@Model`-Objekten,
+  Ursache und Ergebnis der K14-Messung ergänzt, fünf verpflichtende Sortier-/Limit-Regressionstests
+  aufgenommen. Korrigiert nebenbei eine Falschnummerierung im Replan-Dokument
+  `p9-k14-variante-e-befund.md`, das denselben Schritt versehentlich „Entscheidung 17“ nannte – die
+  Matrix selbst ist mit 16 die maßgebliche Nummerierung.)
+- Status: **IN_PROGRESS.** Version 1.1 war APPROVED; die K14-Messung (Abschnitt 7) verfehlte das
+  Auswertungsaggregat (Kalenderjahr) zunächst deutlich (443 ms statt < 250 ms), wodurch das Paket
+  laut Entscheidung 12 REPLAN_REQUIRED wurde (Ursachenanalyse: `docs/reviews/p9-k14-replan.md`,
+  verworfene Variante B: `docs/reviews/p9-k14-variante-b-befund.md`). Ein isolierter, vorab gemessener
+  Prototyp (`docs/reviews/p9-k14-variante-e-befund.md`, APPROVED) belegte, dass eine
+  Sortier-Vorextraktion (Entscheidung 16) den Zielwert komfortabel erreicht, ohne Filterung, Mapping,
+  `AusgabenSortierung` oder Repository-Verträge zu verändern. Diese Version 1.2 nimmt den Befund in die
+  Matrix auf; die zugehörige Umsetzung und Nachmessung gegen den echten Repository-Aufruf ist
+  Gegenstand dieses Arbeitsschritts (siehe Abschnitt 7 für die aktualisierten Zielwerte).
 - Basis-Commit: `6d53cd2` (P8 vollständig abgeschlossen, `APPROVED`, siehe `docs/reviews/p8-review.md`)
 - Bezug: F-17 bis F-20, Produktspezifikation Kapitel 4 „Übersicht und Auswertung“, UC-09,
   `docs/02_spezifikations_review_und_praezisierungen.md` K11/K14, ADR-006 (Uhr/Kalender-Injektion),
@@ -149,6 +159,29 @@
     ist eine Unterkategorie „eindeutig nur innerhalb der Elternkategorie“, ein solcher Filter kann also
     strukturell nie eine Ausgabe treffen und würde dem Nutzer einen unerklärten Leerzustand zeigen,
     statt dass die Oberfläche die Inkonsistenz von vornherein verhindert.
+16. **Sortier-Vorextraktion statt direkter Sortierung auf `@Model`-Objekten (K14-Nachtrag nach
+    REPLAN_REQUIRED).** `AusgabeRepository.suchen(...)` sortierte die geladenen `SDAusgabe`-Zeilen
+    bislang direkt über einen Komparator, der bei jedem Vergleich auf die `@Model`-Eigenschaften
+    `datum`/`betragCent`/`id.uuidString` zugreift. Eine gezielte Messung im Zuge der K14-Replan-Klärung
+    (`docs/reviews/p9-k14-variante-b-befund.md` Abschnitt 8.3) zeigte: Dieser Sortierschritt, nicht der
+    vorgelagerte SwiftData-Fetch, ist mit ~230 von ~443 ms die dominante Kostenstelle des
+    Jahres-Auswertungsaggregats gegen den 25.000-Ausgaben-Referenzbestand – wiederholter Zugriff auf
+    `@Model`-Eigenschaften während der `O(n log n)`-Vergleiche eines vollständigen Sortiervorgangs
+    trägt einen nicht vernachlässigbaren Overhead je Zugriff. **Entscheidung:** Die Sortierschlüssel
+    (`datum`, `betragCent`, `id.uuidString`) werden einmalig je Zeile in einen reinen Werttyp
+    extrahiert; **dieser** Werttyp-Array wird sortiert, die ursprünglichen `SDAusgabe`-Zeilen
+    anschließend per Permutation entsprechend neu angeordnet – kein wiederholter `@Model`-Zugriff
+    während der eigentlichen Vergleiche. Ein isolierter, vor der Integration gemessener Prototyp
+    (`docs/reviews/p9-k14-variante-e-befund.md`, APPROVED) belegt sowohl die fachliche Gleichheit zur
+    bisherigen Sortierung (alle vier `AusgabenSortierung`-Fälle mit Tie-Break, zusätzlich `limit` an
+    einer Tie-Grenze – siehe Invariante 14 und Pflicht-Tests) als auch eine Reduktion der vollständigen
+    Jahres-Pipeline (Fetch + Sortierung + Mapping + Auswertung) um rund 48 % (~418–428 ms auf
+    ~216–219 ms, über drei unabhängige Prototyp-Durchläufe stabil reproduziert). **Keine
+    Vertragsänderung:** `AusgabenSortierung` (Domänentyp), die Signatur von
+    `AusgabeRepository.suchen(...)`, der `#Predicate`-Filterpfad, das Mapping (`domaene(...)`) und der
+    `limit`-Vertrag bleiben unverändert – ausschließlich die interne Umsetzung des Sortierschritts in
+    `AusgabeRepository+SwiftDataSpeicher.swift` ändert sich. `SpeicherFake` (Test-Doppelgänger in
+    `AusgabenDomainTests`) ist nicht betroffen, da er bereits auf reinen Swift-Werten sortiert.
 
 ---
 
@@ -276,6 +309,11 @@ CLAUDE.md §13), da keine Anforderung eine bestimmte Bibliothek vorschreibt.
     `unterkategorieID` ohne gesetzte `kategorieID` – durchgesetzt durch `mitKategorie(...)`, nie durch
     direkte Feldmutation in der UI (Entscheidung 15). Gilt gleichermaßen für Drill-down und
     Drill-down-Rücksprung im Kreisdiagramm.
+14. Die Sortier-Vorextraktion (Entscheidung 16) liefert für jede der vier `AusgabenSortierung`-Fälle
+    exakt dieselbe Reihenfolge wie die bisherige direkte Sortierung – einschließlich des stabilen
+    UUID-Tie-Breaks bei Gleichstand im primären Schlüssel und einschließlich der Auswahl bei einem
+    `limit`, das mitten durch eine Gleichstandsgruppe schneidet. Filterung, Mapping-Reihenfolge und der
+    `limit`-Vertrag selbst bleiben davon unberührt.
 
 ## 6. Fehlerfälle (Pflicht)
 
@@ -332,6 +370,12 @@ Store aus Entscheidung 11):
   vollständige `Auswertung`-Berechnung (Gesamtsumme, Verteilung, Monatsverlauf, Tagesansicht,
   wiederkehrend/unregelmäßig, größte Einzel-Ausgaben), Median < 250 ms.
 
+**Erreicht mit Entscheidung 16.** Ohne die Sortier-Vorextraktion verfehlte das
+Auswertungsaggregat den Zielwert deutlich (Median ~443 ms); mit ihr wird er komfortabel erreicht.
+Die tatsächlich gemessenen Werte gegen den echten `AusgabeRepository`-Aufruf (nicht nur den isolierten
+Prototyp) sind im Abschlussstand dieses Pakets dokumentiert (siehe `docs/architecture/persistenz-schema.md`
+und `docs/testing/README.md`).
+
 **Dokumentationspflicht.** Die tatsächlich gemessenen Werte (Median/Minimum/Maximum je Messung, Datum,
 Ausführungsumgebung) werden im Abschlusscommit dieses Pakets festgehalten – nicht nur „Zielwert
 eingehalten“, sondern die konkreten Zahlen, damit eine spätere Regression sichtbar wird:
@@ -387,6 +431,14 @@ Entscheidung 14): ein Suchtext aus ausschließlich Leerzeichen liefert dasselbe 
   Messmethode.
 - Falls Entscheidung 13 (Zeitraum-Prädikat) umgesetzt wird: Regressionstest, dass Ergebnisse mit und
   ohne SQL-Vorfilterung identisch bleiben (gleiche Treffermenge, gleiche Sortierung).
+- **Fünf Pflicht-Regressionstests für die Sortier-Vorextraktion (Entscheidung 16), gegen den echten
+  `AusgabeRepository`-Aufruf** (nicht gegen eine isolierte Kopie der Sortierfunktion): je ein Fall für
+  `datumAbsteigend`, `datumAufsteigend`, `betragAbsteigend`, `betragAufsteigend` mit einer bewusst
+  konstruierten Gleichstandsgruppe (identisches Datum bzw. identischer Betrag, unterschiedliche IDs) –
+  erwartete Reihenfolge manuell anhand des dokumentierten UUID-Tie-Breaks vorausberechnet, nicht nur
+  gegen die vorherige Implementierung verglichen; sowie ein fünfter Fall mit `limit`, das mitten durch
+  eine Gleichstandsgruppe schneidet (Auswahl und Reihenfolge müssen exakt den erwarteten zwei
+  Gewinnern entsprechen).
 
 ### Ebene 3 – `AusgabenUITests`
 

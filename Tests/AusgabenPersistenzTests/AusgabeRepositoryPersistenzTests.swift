@@ -221,6 +221,124 @@ struct AusgabeRepositoryPersistenzTests {
         )
     }
 
+    // MARK: - P9, Entscheidung 16: Sortier-Vorextraktion – Regressionstests
+    //
+    // Übernommen aus dem isolierten Prototyp (`docs/reviews/p9-k14-variante-e-befund.md`), jetzt
+    // gegen den echten `AusgabeRepository`-Aufruf statt gegen eine isolierte Kopie der Sortierfunktion.
+    // Erwartete Reihenfolge manuell anhand des dokumentierten UUID-Tie-Breaks vorausberechnet, nicht
+    // nur gegen die vorherige Implementierung verglichen.
+
+    private func feststehendeID(_ zeichenkette: String) -> UUID {
+        UUID(uuidString: zeichenkette) ?? UUID()
+    }
+
+    private func ausgabeMitID(_ id: UUID, betrag cent: Int64 = 100, datum: Kalendertag, heute: Kalendertag) throws
+        -> Ausgabe
+    {
+        try Ausgabe(
+            metadaten: try testMetadaten(id: id, tag: heute),
+            betrag: try Geldbetrag(cent: cent),
+            datum: datum,
+            heute: heute,
+            kategorieID: UUID()
+        )
+    }
+
+    @Test("P9/Entscheidung 16: datumAbsteigend – Tie-Break exakt gegen vorausberechnete Reihenfolge")
+    func testEntscheidung16DatumAbsteigend() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let tag = try heute()
+        let spaet = tag
+        let frueh = tag.plus(tage: -1)
+        let tieNiedrig = feststehendeID("00000000-0000-0000-0000-0000000000E1")
+        let tieHoch = feststehendeID("00000000-0000-0000-0000-0000000000E2")
+        let einzelnFrueh = feststehendeID("00000000-0000-0000-0000-0000000000E3")
+
+        try await repo.speichern(ausgabeMitID(tieHoch, datum: spaet, heute: tag), heute: tag)
+        try await repo.speichern(ausgabeMitID(einzelnFrueh, datum: frueh, heute: tag), heute: tag)
+        try await repo.speichern(ausgabeMitID(tieNiedrig, datum: spaet, heute: tag), heute: tag)
+
+        let ergebnis = try await repo.suchen(AusgabenFilter(), sortierung: .datumAbsteigend)
+        #expect(ergebnis.map(\.metadaten.id) == [tieNiedrig, tieHoch, einzelnFrueh])
+    }
+
+    @Test("P9/Entscheidung 16: datumAufsteigend – Tie-Break exakt gegen vorausberechnete Reihenfolge")
+    func testEntscheidung16DatumAufsteigend() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let tag = try heute()
+        let spaet = tag
+        let frueh = tag.plus(tage: -1)
+        let tieNiedrig = feststehendeID("00000000-0000-0000-0000-0000000000E1")
+        let tieHoch = feststehendeID("00000000-0000-0000-0000-0000000000E2")
+        let einzelnFrueh = feststehendeID("00000000-0000-0000-0000-0000000000E3")
+
+        try await repo.speichern(ausgabeMitID(tieHoch, datum: spaet, heute: tag), heute: tag)
+        try await repo.speichern(ausgabeMitID(einzelnFrueh, datum: frueh, heute: tag), heute: tag)
+        try await repo.speichern(ausgabeMitID(tieNiedrig, datum: spaet, heute: tag), heute: tag)
+
+        let ergebnis = try await repo.suchen(AusgabenFilter(), sortierung: .datumAufsteigend)
+        #expect(ergebnis.map(\.metadaten.id) == [einzelnFrueh, tieNiedrig, tieHoch])
+    }
+
+    @Test("P9/Entscheidung 16: betragAbsteigend – Tie-Break exakt gegen vorausberechnete Reihenfolge")
+    func testEntscheidung16BetragAbsteigend() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let tag = try heute()
+        let tieNiedrig = feststehendeID("00000000-0000-0000-0000-0000000000F1")
+        let tieHoch = feststehendeID("00000000-0000-0000-0000-0000000000F2")
+        let einzelnHoeher = feststehendeID("00000000-0000-0000-0000-0000000000F3")
+
+        try await repo.speichern(ausgabeMitID(tieHoch, betrag: 500, datum: tag, heute: tag), heute: tag)
+        try await repo.speichern(ausgabeMitID(einzelnHoeher, betrag: 900, datum: tag, heute: tag), heute: tag)
+        try await repo.speichern(ausgabeMitID(tieNiedrig, betrag: 500, datum: tag, heute: tag), heute: tag)
+
+        let ergebnis = try await repo.suchen(AusgabenFilter(), sortierung: .betragAbsteigend)
+        #expect(ergebnis.map(\.metadaten.id) == [einzelnHoeher, tieNiedrig, tieHoch])
+    }
+
+    @Test("P9/Entscheidung 16: betragAufsteigend – Tie-Break exakt gegen vorausberechnete Reihenfolge")
+    func testEntscheidung16BetragAufsteigend() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let tag = try heute()
+        let tieNiedrig = feststehendeID("00000000-0000-0000-0000-0000000000F1")
+        let tieHoch = feststehendeID("00000000-0000-0000-0000-0000000000F2")
+        let einzelnHoeher = feststehendeID("00000000-0000-0000-0000-0000000000F3")
+
+        try await repo.speichern(ausgabeMitID(tieHoch, betrag: 500, datum: tag, heute: tag), heute: tag)
+        try await repo.speichern(ausgabeMitID(einzelnHoeher, betrag: 900, datum: tag, heute: tag), heute: tag)
+        try await repo.speichern(ausgabeMitID(tieNiedrig, betrag: 500, datum: tag, heute: tag), heute: tag)
+
+        let ergebnis = try await repo.suchen(AusgabenFilter(), sortierung: .betragAufsteigend)
+        #expect(ergebnis.map(\.metadaten.id) == [tieNiedrig, tieHoch, einzelnHoeher])
+    }
+
+    @Test("P9/Entscheidung 16: limit schneidet exakt gleich mitten durch eine Tie-Gruppe")
+    func testEntscheidung16LimitAnTieGrenze() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let tag = try heute()
+        let spaet = tag
+        let frueh = tag.plus(tage: -1)
+        let tie1 = feststehendeID("00000000-0000-0000-0000-0000000000A1")
+        let tie2 = feststehendeID("00000000-0000-0000-0000-0000000000A2")
+        let tie3 = feststehendeID("00000000-0000-0000-0000-0000000000A3")
+        let einzeln = feststehendeID("00000000-0000-0000-0000-0000000000A4")
+
+        try await repo.speichern(ausgabeMitID(tie3, datum: spaet, heute: tag), heute: tag)
+        try await repo.speichern(ausgabeMitID(tie1, datum: spaet, heute: tag), heute: tag)
+        try await repo.speichern(ausgabeMitID(einzeln, datum: frueh, heute: tag), heute: tag)
+        try await repo.speichern(ausgabeMitID(tie2, datum: spaet, heute: tag), heute: tag)
+
+        // Vollständige Reihenfolge wäre [tie1, tie2, tie3, einzeln]; limit: 2 muss exakt die beiden
+        // lexikografisch kleinsten Gewinner der Tie-Gruppe liefern, in derselben Reihenfolge.
+        let ergebnis = try await repo.suchen(AusgabenFilter(), sortierung: .datumAbsteigend, limit: 2)
+        #expect(ergebnis.map(\.metadaten.id) == [tie1, tie2])
+    }
+
     // MARK: - limit-Vertrag
 
     @Test("Ein negatives limit wirft AusgabenSuchfehler.ungueltigesLimit")

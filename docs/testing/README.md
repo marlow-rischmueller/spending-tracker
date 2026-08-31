@@ -584,6 +584,35 @@ Beide betreffen ausschließlich die Oberfläche bzw. deren Testbarkeit, nicht di
   bereits in P6 dokumentierte Fallstrick-Familie „Container-Identifier überschreibt Kind-Identifier"
   (dort: `VStack`, hier zusätzlich `Section`).
 
+## Testgruppen in P9 (bisher: Domänenfundament, Volltext-Fix, K14 – UI folgt)
+
+P9 („Übersicht, Suche und Auswertungen") ist zum Zeitpunkt dieses Eintrags mit dem
+Domänen-/Persistenzfundament (`docs/reviews/p9-akzeptanzmatrix.md` Version 1.2) begonnen, die
+Oberfläche (Übersicht/Ausgabenliste-Filter/Auswertungen) folgt als eigener Schritt.
+
+**Ebene 1** – neue Suiten unter `Tests/AusgabenDomainTests/Auswertung/`:
+
+| Datei | Suite | Schwerpunkt |
+|---|---|---|
+| `AuswertungsFilterkontextTests.swift` | „AuswertungsFilterkontext" | `aktuellerFilter`/`vorperiodeFilter` übernehmen identische Nicht-Zeitraum-Felder für alle sieben `Auswertungszeitraumart`-Fälle; `mitKategorie(...)` setzt eine nicht mehr passende Unterkategorie zurück, erzwingt `unterkategorieID == nil` ohne Hauptkategorie, gilt identisch für Drill-down und Rücksprung. |
+| `AuswertungTests.swift` | „Auswertung" | Gesamtsumme/Anzahl, Kategorie-/Unterkategorie-Verteilung (inkl. „ohne Unterkategorie"-Posten), wiederkehrend/unregelmäßig-Aufteilung; `monatsverlauf`/`tagesansicht` erhalten den Zeitraum als eigenes Argument und erzeugen Nullwert-Einträge für Monate/Tage ohne Ausgabe auch bei absichtlich lückenhaften Testdaten. |
+| `ReferenzbestandGeneratorTests.swift` | „ReferenzbestandGenerator" | Exakte Anzahl (25.000/40/300), Wertebereichsgrenzen, referentielle Konsistenz (Unterkategorie gehört zur referenzierten Hauptkategorie), Determinismus bei gleichem Seed. |
+| `AusgabenSucheTests.swift` (erweitert) | „AusgabenSuche" | `normalisierterVolltext(_:)`: `nil`/leer/reiner Whitespace werden zu `nil`, Rand-Whitespace wird getrimmt. |
+
+**Ebene 2** – `Tests/AusgabenPersistenzTests/`:
+
+| Datei/Bereich | Schwerpunkt |
+|---|---|
+| `AusgabeRepositoryPersistenzTests.swift` (erweitert) | Whitespace-Volltext verhält sich wie kein Filter (Entscheidung 14). **Fünf P9/Entscheidung-16-Regressionstests** (Sortier-Vorextraktion): je ein Fall für `datumAbsteigend`/`-aufsteigend`/`betragAbsteigend`/`-aufsteigend` mit einer bewusst konstruierten Gleichstandsgruppe, Reihenfolge gegen eine manuell vorausberechnete Erwartung geprüft (nicht nur gegen die vorherige Implementierung); ein fünfter Fall mit `limit`, das mitten durch eine Gleichstandsgruppe schneidet. |
+| `AusgabeMapping.swift` (Produktivcode, keine Tests hier) | `domaene(_:)`/`domaene([_:])` nutzen seit P9 `Ausgabe.ausBestandsdaten(...)` statt eines JSON-Encode-/Decode-Rundlaufs – Verhalten unverändert, siehe `AusgabeMappingFehlerTests.swift` (unverändert grün). |
+| `AuswertungsPerformanceTests.swift` (neu) | K14-Leistungsnachweis gegen den 25.000-Ausgaben-Referenzbestand (`Fixtures/Referenzbestand/`): drei Pflichtmessungen (gefilterte Listenabfrage, limit-begrenzte Abfrage, volles Jahres-Auswertungsaggregat), Warm-up + fünf Läufe + Median. Gemessene Rohwerte, Umgebung und Datum: `docs/architecture/persistenz-schema.md`, Abschnitt „P9: K14-Leistungsnachweis". |
+| `Testhilfen/ReferenzbestandFixtureDaten.swift` (neu) | Einmalige (nicht Teil der regulären Testausführung) Erzeugung des eingecheckten Fixture-Stores, analog `SchemaV1FixtureDaten.swift`. |
+
+**Herleitung der K14-Optimierungen** (Zeitraum-SQL-Prädikat, JSON-freies Mapping, Sortier-
+Vorextraktion) inklusive verworfener Alternativen (rohe SQL-Aggregation, native SwiftData-
+Attribut-Projektion, Schema-Split): `docs/reviews/p9-k14-replan.md`,
+`docs/reviews/p9-k14-variante-b-befund.md`, `docs/reviews/p9-k14-variante-e-befund.md`.
+
 ## Prüfkette stellt sicher
 
 Die lokale Prüfkette `scripts/pruefen.sh` erzwingt:
