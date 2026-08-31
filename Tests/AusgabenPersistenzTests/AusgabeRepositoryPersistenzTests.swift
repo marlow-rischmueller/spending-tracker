@@ -252,26 +252,54 @@ struct AusgabeRepositoryPersistenzTests {
         let nach1 = try await repo.speichern(ausgabe(datum: heute.plus(tage: -1), heute: heute), heute: heute)
         let nach2 = try await repo.speichern(ausgabe(datum: heute, heute: heute), heute: heute)
 
-        // Referenzmenge: ungekürzter Bestand, unabhängig vom Produktivcode in Swift nach Zeitraum
-        // gefiltert und nach dem in `AusgabenSortierung` dokumentierten Vertrag sortiert (primär
-        // absteigend nach Datum, bei Gleichstand aufsteigend nach `id.uuidString`).
-        let vollstaendigerBestand = [vor1, vor2, tieA, tieB, einzeln, nach1, nach2]
-        let erwartet =
+        // Papierkorb-Zweig: dieselbe Vor-/Innerhalb-/Nach-Struktur, diesmal mit `geloeschtAm` gesetzt,
+        // wieder mit einem Gleichstand innerhalb des Zeitraums.
+        let geloeschtVor = try await repo.speichern(
+            ausgabe(datum: heute.plus(tage: -9), heute: heute, geloeschtAm: heute), heute: heute)
+        let geloeschtTieA = try await repo.speichern(
+            ausgabe(datum: heute.plus(tage: -4), heute: heute, geloeschtAm: heute), heute: heute)
+        let geloeschtTieB = try await repo.speichern(
+            ausgabe(datum: heute.plus(tage: -4), heute: heute, geloeschtAm: heute), heute: heute)
+        let geloeschtNach = try await repo.speichern(
+            ausgabe(datum: heute.plus(tage: -1), heute: heute, geloeschtAm: heute), heute: heute)
+
+        // Referenzmengen: ungekürzter Bestand, unabhängig vom Produktivcode in Swift zuerst nach
+        // Papierkorb-Status, dann nach Zeitraum gefiltert und nach dem in `AusgabenSortierung`
+        // dokumentierten Vertrag sortiert (primär absteigend nach Datum, bei Gleichstand aufsteigend
+        // nach `id.uuidString`).
+        let vollstaendigerBestand = [
+            vor1, vor2, tieA, tieB, einzeln, nach1, nach2,
+            geloeschtVor, geloeschtTieA, geloeschtTieB, geloeschtNach,
+        ]
+
+        func referenzmenge(nurPapierkorb: Bool) -> [Ausgabe] {
             vollstaendigerBestand
-            .filter { zeitraum.enthaelt($0.datum) }
-            .sorted {
-                $0.datum != $1.datum
-                    ? $0.datum > $1.datum : $0.metadaten.id.uuidString < $1.metadaten.id.uuidString
-            }
-        // Absicherung gegen einen vakuosen Testerfolg: Die Referenzmenge selbst muss tatsächlich
-        // exakt die drei im Zeitraum liegenden Zeilen enthalten (weder mehr noch weniger), bevor sie
-        // als Erwartung für den Produktivpfad dient.
-        #expect(Set(erwartet.map(\.metadaten.id)) == Set([tieA, tieB, einzeln].map(\.metadaten.id)))
+                .filter { ($0.geloeschtAm != nil) == nurPapierkorb }
+                .filter { zeitraum.enthaelt($0.datum) }
+                .sorted {
+                    $0.datum != $1.datum
+                        ? $0.datum > $1.datum : $0.metadaten.id.uuidString < $1.metadaten.id.uuidString
+                }
+        }
 
-        // Tatsächliche Abfrage: heutiger Produktivpfad mit Zeitraum als SQL-Prädikat.
-        let tatsaechlich = try await repo.suchen(AusgabenFilter(zeitraum: zeitraum), sortierung: .datumAbsteigend)
+        let erwartetAktiv = referenzmenge(nurPapierkorb: false)
+        let erwartetPapierkorb = referenzmenge(nurPapierkorb: true)
 
-        #expect(tatsaechlich.map(\.metadaten.id) == erwartet.map(\.metadaten.id))
+        // Absicherung gegen einen vakuosen Testerfolg: Beide Referenzmengen müssen tatsächlich exakt
+        // die dafür vorgesehenen Zeilen enthalten (weder mehr noch weniger), bevor sie als Erwartung
+        // für den Produktivpfad dienen.
+        #expect(Set(erwartetAktiv.map(\.metadaten.id)) == Set([tieA, tieB, einzeln].map(\.metadaten.id)))
+        #expect(
+            Set(erwartetPapierkorb.map(\.metadaten.id)) == Set([geloeschtTieA, geloeschtTieB].map(\.metadaten.id)))
+
+        // Tatsächliche Abfragen: heutiger Produktivpfad mit Zeitraum als SQL-Prädikat, je einmal für
+        // den aktiven und einmal für den Papierkorb-Zweig.
+        let tatsaechlichAktiv = try await repo.suchen(AusgabenFilter(zeitraum: zeitraum), sortierung: .datumAbsteigend)
+        #expect(tatsaechlichAktiv.map(\.metadaten.id) == erwartetAktiv.map(\.metadaten.id))
+
+        let tatsaechlichPapierkorb = try await repo.suchen(
+            AusgabenFilter(zeitraum: zeitraum, nurPapierkorb: true), sortierung: .datumAbsteigend)
+        #expect(tatsaechlichPapierkorb.map(\.metadaten.id) == erwartetPapierkorb.map(\.metadaten.id))
     }
 
     // MARK: - P9, Entscheidung 16: Sortier-Vorextraktion – Regressionstests
