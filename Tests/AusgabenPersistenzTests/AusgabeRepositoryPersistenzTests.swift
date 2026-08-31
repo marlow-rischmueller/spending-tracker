@@ -221,6 +221,59 @@ struct AusgabeRepositoryPersistenzTests {
         )
     }
 
+    // MARK: - P9, Entscheidung 13: Zeitraum-SQL-Prädikat – Regressionstest
+    //
+    // In der P9-Akzeptanzmatrix Abschnitt 8 (Ebene 2) verpflichtend vorgesehen, aber zunächst
+    // versäumt: ein Beweis, dass `suchen(...)` mit dem seit Entscheidung 13 auf SQL-Ebene formulierten
+    // Zeitraum-Prädikat exakt dieselbe Reihenfolge liefert wie eine unabhängig berechnete
+    // Referenzmenge – nicht nur „stimmt mit der eigenen Produktivsortierung überein“, sondern gegen
+    // eine im Test selbst aus dem ungekürzten Bestand gefilterte und nach dem dokumentierten
+    // UUID-Tie-Break sortierte Menge.
+
+    @Test(
+        "Zeitraum-SQL-Prädikat liefert dieselbe Reihenfolge wie eine unabhängig in Swift gefilterte/sortierte Referenzmenge"
+    )
+    func testZeitraumPraedikatGegenUnabhaengigeReferenzmenge() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let heute = try heute()
+
+        let zeitraum = try Kalenderzeitraum(start: heute.plus(tage: -6), ende: heute.plus(tage: -2))
+
+        // Vor dem Zeitraum.
+        let vor1 = try await repo.speichern(ausgabe(datum: heute.plus(tage: -10), heute: heute), heute: heute)
+        let vor2 = try await repo.speichern(ausgabe(datum: heute.plus(tage: -8), heute: heute), heute: heute)
+        // Innerhalb des Zeitraums, zwei Zeilen mit identischem Datum (Gleichstand im Sortierschlüssel).
+        let tieA = try await repo.speichern(ausgabe(datum: heute.plus(tage: -5), heute: heute), heute: heute)
+        let tieB = try await repo.speichern(ausgabe(datum: heute.plus(tage: -5), heute: heute), heute: heute)
+        // Innerhalb des Zeitraums, eigenständiges Datum.
+        let einzeln = try await repo.speichern(ausgabe(datum: heute.plus(tage: -3), heute: heute), heute: heute)
+        // Nach dem Zeitraum (weiterhin nicht in der Zukunft, F-02).
+        let nach1 = try await repo.speichern(ausgabe(datum: heute.plus(tage: -1), heute: heute), heute: heute)
+        let nach2 = try await repo.speichern(ausgabe(datum: heute, heute: heute), heute: heute)
+
+        // Referenzmenge: ungekürzter Bestand, unabhängig vom Produktivcode in Swift nach Zeitraum
+        // gefiltert und nach dem in `AusgabenSortierung` dokumentierten Vertrag sortiert (primär
+        // absteigend nach Datum, bei Gleichstand aufsteigend nach `id.uuidString`).
+        let vollstaendigerBestand = [vor1, vor2, tieA, tieB, einzeln, nach1, nach2]
+        let erwartet =
+            vollstaendigerBestand
+            .filter { zeitraum.enthaelt($0.datum) }
+            .sorted {
+                $0.datum != $1.datum
+                    ? $0.datum > $1.datum : $0.metadaten.id.uuidString < $1.metadaten.id.uuidString
+            }
+        // Absicherung gegen einen vakuosen Testerfolg: Die Referenzmenge selbst muss tatsächlich
+        // exakt die drei im Zeitraum liegenden Zeilen enthalten (weder mehr noch weniger), bevor sie
+        // als Erwartung für den Produktivpfad dient.
+        #expect(Set(erwartet.map(\.metadaten.id)) == Set([tieA, tieB, einzeln].map(\.metadaten.id)))
+
+        // Tatsächliche Abfrage: heutiger Produktivpfad mit Zeitraum als SQL-Prädikat.
+        let tatsaechlich = try await repo.suchen(AusgabenFilter(zeitraum: zeitraum), sortierung: .datumAbsteigend)
+
+        #expect(tatsaechlich.map(\.metadaten.id) == erwartet.map(\.metadaten.id))
+    }
+
     // MARK: - P9, Entscheidung 16: Sortier-Vorextraktion – Regressionstests
     //
     // Übernommen aus dem isolierten Prototyp (`docs/reviews/p9-k14-variante-e-befund.md`), jetzt
