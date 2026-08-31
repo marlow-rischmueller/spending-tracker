@@ -69,6 +69,18 @@ public struct Geldbetrag: Equatable, Hashable, Sendable {
     /// von ganzen Cent in `Decimal` (Division durch 100) ist exakt, weil `Decimal` im Gegensatz zu
     /// `Double` Basis-10-Brüche verlustfrei darstellt.
     public func formatiert() -> String {
+        Self.formatiert(cent: cent)
+    }
+
+    /// Formatiert einen beliebigen Cent-Betrag im deutschen Euroformat, unabhängig von den
+    /// `Geldbetrag`-Gültigkeitsgrenzen (1...`maximumCent`).
+    ///
+    /// Für P9-Auswertungssummen (`Auswertung.swift`): Eine Summe über mehrere Ausgaben ist bei einem
+    /// leeren Zeitraum/Filter legitim `0` – ein Wert, den `Geldbetrag` selbst nicht darstellen darf
+    /// (F-03: 0 € ist als **einzelne Ausgabe** ungültig, eine **Summe** von null Ausgaben ist es
+    /// nicht). Diese statische Funktion trennt die reine Formatierung von der Geldbetrag-Gültigkeit,
+    /// ohne die Formatierungslogik ein zweites Mal zu implementieren.
+    public static func formatiert(cent: Int64) -> String {
         let betragAlsDecimal = Decimal(sign: .plus, exponent: -2, significand: Decimal(cent))
         return betragAlsDecimal.formatted(Self.waehrungsFormat)
     }
