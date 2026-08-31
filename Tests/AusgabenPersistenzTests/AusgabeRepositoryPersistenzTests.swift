@@ -286,6 +286,20 @@ struct AusgabeRepositoryPersistenzTests {
         #expect(ergebnis.count == 1)
     }
 
+    @Test("Ein Volltext aus ausschließlich Leerzeichen wirkt wie kein Textfilter")
+    func testNurLeerzeichenVolltextIstKeinFilter() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let tag = try heute()
+        try await repo.speichern(ausgabe(datum: tag, heute: tag, notiz: "Wocheneinkauf"), heute: tag)
+        try await repo.speichern(ausgabe(datum: tag, heute: tag, notiz: "Tanken"), heute: tag)
+
+        var filter = AusgabenFilter()
+        filter.volltext = "   "
+        let ergebnis = try await repo.suchen(filter)
+        #expect(ergebnis.count == 2)
+    }
+
     @Test("speichern lehnt einen dangling Fremdschlüssel nicht ab – Referenzprüfung ist Aufgabe von loeschen")
     func testDanglingFremdschluesselWirdGespeichert() async throws {
         let speicher = try neuerSpeicher()

@@ -134,6 +134,21 @@ struct AusgabeRepositoryVertragsTests {
         #expect(ergebnis.map(\.metadaten.id) == [treffer.metadaten.id])
     }
 
+    @Test("suchen mit ausschließlich Leerzeichen als Volltext liefert dasselbe Ergebnis wie ohne Volltextfilter")
+    func testSuchenMitNurLeerzeichenVolltextLiefertUngefiltert() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        let erste = try ausgabe(datum: tag, heute: tag, notiz: "Wocheneinkauf")
+        let zweite = try ausgabe(datum: tag, heute: tag, notiz: "Tanken")
+        _ = try await speicher.speichern(erste, heute: tag)
+        _ = try await speicher.speichern(zweite, heute: tag)
+
+        let ohneFilter = try await speicher.suchen(AusgabenFilter(), sortierung: .datumAbsteigend)
+        let mitWhitespace = try await speicher.suchen(
+            AusgabenFilter(volltext: "   "), sortierung: .datumAbsteigend)
+        #expect(mitWhitespace.map(\.metadaten.id) == ohneFilter.map(\.metadaten.id))
+    }
+
     // MARK: - Papierkorb
 
     @Test("suchen blendet Papierkorb-Einträge standardmäßig aus")

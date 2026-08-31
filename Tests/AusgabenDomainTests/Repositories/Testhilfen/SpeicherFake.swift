@@ -277,7 +277,7 @@ extension SpeicherFake: AusgabeRepository {
                     return false
                 }
                 if let herkunft = filter.herkunft, ausgabe.herkunft != herkunft { return false }
-                if let volltext = filter.volltext, !volltext.isEmpty {
+                if let volltext = AusgabenSuche.normalisierterVolltext(filter.volltext) {
                     let suchtext = volltext.lowercased()
                     let notizTrifft = ausgabe.notiz?.lowercased().contains(suchtext) ?? false
                     let haendlerTrifft =

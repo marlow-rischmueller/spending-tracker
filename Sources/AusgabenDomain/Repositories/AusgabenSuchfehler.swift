@@ -34,4 +34,22 @@ public enum AusgabenSuche {
         }
         return limit
     }
+
+    /// Normalisiert `AusgabenFilter.volltext` für `AusgabeRepository.suchen(...)` nach dem dort
+    /// dokumentierten Vertrag.
+    ///
+    /// Als eigenständige, reine Funktion statt einer Kopie derselben Prüfung in jeder
+    /// Repository-Implementierung – dieselbe Begründung wie bei `validiertesLimit(_:)`. Ohne sie prüft
+    /// jede Implementierung für sich nur `!volltext.isEmpty`: Ein Suchtext aus ausschließlich
+    /// Leerzeichen/Tabs/Zeilenumbrüchen besteht diese Prüfung, wird also aktiv als Filter angewendet,
+    /// trifft aber praktisch nie eine Notiz oder einen Händlernamen – aus Nutzersicht ein unerklärter
+    /// Leerzustand statt „kein Textfilter aktiv“.
+    ///
+    /// - Returns: Der um `.whitespacesAndNewlines` getrimmte Text, oder `nil`, wenn die Eingabe bereits
+    ///   `nil` war oder nach dem Trimmen leer ist.
+    public static func normalisierterVolltext(_ volltext: String?) -> String? {
+        guard let volltext else { return nil }
+        let getrimmt = volltext.trimmingCharacters(in: .whitespacesAndNewlines)
+        return getrimmt.isEmpty ? nil : getrimmt
+    }
 }

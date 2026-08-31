@@ -37,4 +37,29 @@ struct AusgabenSucheTests {
             _ = try AusgabenSuche.validiertesLimit(-100)
         }
     }
+
+    // MARK: - normalisierterVolltext
+
+    @Test("nil bleibt nil")
+    func testVolltextNilBleibtNil() {
+        #expect(AusgabenSuche.normalisierterVolltext(nil) == nil)
+    }
+
+    @Test("Ein leerer String wird zu nil")
+    func testVolltextLeererStringWirdNil() {
+        #expect(AusgabenSuche.normalisierterVolltext("") == nil)
+    }
+
+    @Test("Ein String aus ausschließlich Leerzeichen/Tabs/Zeilenumbrüchen wird zu nil")
+    func testVolltextNurWhitespaceWirdNil() {
+        #expect(AusgabenSuche.normalisierterVolltext("   ") == nil)
+        #expect(AusgabenSuche.normalisierterVolltext("\t\t") == nil)
+        #expect(AusgabenSuche.normalisierterVolltext("\n \n") == nil)
+    }
+
+    @Test("Rand-Whitespace wird getrimmt, der Kerntext bleibt unverändert")
+    func testVolltextRandWhitespaceWirdGetrimmt() {
+        #expect(AusgabenSuche.normalisierterVolltext("  edeka  ") == "edeka")
+        #expect(AusgabenSuche.normalisierterVolltext("\tSupermarkt\n") == "Supermarkt")
+    }
 }

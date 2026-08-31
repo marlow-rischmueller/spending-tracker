@@ -143,7 +143,7 @@ extension SwiftDataSpeicher: AusgabeRepository {
             let rohwert = rohwertHerkunft(herkunft)
             treffer = treffer.filter { $0.herkunft == rohwert }
         }
-        if let volltext = filter.volltext, !volltext.isEmpty {
+        if let volltext = AusgabenSuche.normalisierterVolltext(filter.volltext) {
             let suchtext = volltext.lowercased()
             let haendlerNamenNachID = try haendlerNamenNachID()
             treffer = treffer.filter { zeile in
