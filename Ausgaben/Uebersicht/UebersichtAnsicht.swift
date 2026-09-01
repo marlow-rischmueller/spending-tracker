@@ -1,17 +1,201 @@
+import AusgabenDomain
 import SwiftUI
 
+/// Kompakte Monatsübersicht (F-17): Gesamtausgaben, Anzahl, Kategorie-Verteilung, jüngste Ausgaben und
+/// Vergleich zur K11-Vorperiode – immer für den aktuellen Kalendermonat, ohne eigenen Zeitraum-Picker
+/// (P9-Akzeptanzmatrix Entscheidung 4: F-17 verlangt keinen, Kapitel 4 verlangt „kompakt“). Haupt-,
+/// Vorperioden- und Top-N-Fetch leiten ihren `AusgabenFilter` aus demselben
+/// `AuswertungsFilterkontext`-Wert ab (Entscheidung 3) – wie `AusgabenListeAnsicht` (F-20).
 struct UebersichtAnsicht: View {
+    @Environment(\.appRepositories) private var repositories
+
     var body: some View {
-        ContentUnavailableView {
-            Label("navigation.tab.uebersicht", systemImage: "house")
-        } description: {
-            Text("platzhalter.uebersicht.beschreibung")
+        if let repositories {
+            UebersichtInhaltAnsicht(repositories: repositories)
+        } else {
+            ContentUnavailableView {
+                Label("navigation.tab.uebersicht", systemImage: "house")
+            } description: {
+                Text("uebersicht.nicht_verfuegbar")
+            }
+            .accessibilityIdentifier("uebersicht.nicht_verfuegbar")
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("platzhalter.uebersicht")
     }
 }
 
 #Preview {
     UebersichtAnsicht()
+}
+
+private struct UebersichtInhaltAnsicht: View {
+    let repositories: AppRepositories
+    private let uhr: any Uhr = SystemUhr()
+
+    /// Fest auf den aktuellen Monat, kein Nutzer-Picker (Entscheidung 4) – dennoch derselbe
+    /// `AuswertungsFilterkontext`-Typ wie in Ausgabenliste/Auswertungen, damit alle drei
+    /// Repository-Aufrufe unten strukturell denselben Filter ableiten (Entscheidung 3, Invariante 1).
+    private let filterkontext = AuswertungsFilterkontext(zeitraumArt: .aktuellerMonat)
+    private let anzahlJuengsteAusgaben = 5
+
+    @State private var ausgaben: [Ausgabe] = []
+    @State private var vorperiodeAusgaben: [Ausgabe] = []
+    @State private var juengsteAusgaben: [Ausgabe] = []
+    @State private var kategorienNachID: [UUID: Kategorie] = [:]
+    @State private var fehlermeldung: String?
+    /// Serialisiert `laden()` gegen sich selbst – identisches Muster wie `AusgabenListeAnsicht`
+    /// (P8-Akzeptanzmatrix Abschnitt 3.4 Punkt 3): `.task` beim Erscheinen/Tab-Wechsel und
+    /// `.onReceive(wiederholungsErzeugungAbgeschlossen)` können eng benachbart auslösen.
+    @State private var ladekoordinator = Ladekoordinator()
+
+    private var gesamtsummeCent: Int64 { Auswertung.gesamtsummeCent(ausgaben) }
+    private var vorperiodeSummeCent: Int64 { Auswertung.gesamtsummeCent(vorperiodeAusgaben) }
+    private var kategorieVerteilung: [Auswertung.KategorieAnteil] { Auswertung.verteilungNachKategorie(ausgaben) }
+    private var vergleich: Vergleichswert {
+        Vergleichswert.berechnen(aktuellCent: gesamtsummeCent, vorperiodeCent: vorperiodeSummeCent)
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("uebersicht.kennzahlen.titel") {
+                    LabeledContent("uebersicht.gesamtausgaben.titel") {
+                        Text(Geldbetrag.formatiert(cent: gesamtsummeCent))
+                    }
+                    .accessibilityIdentifier("uebersicht.gesamtausgaben")
+
+                    LabeledContent("uebersicht.anzahl.titel") {
+                        Text(String(Auswertung.anzahl(ausgaben)))
+                    }
+                    .accessibilityIdentifier("uebersicht.anzahl")
+
+                    LabeledContent("uebersicht.vergleich.titel") {
+                        Text(vergleich.formatiertFuerAnzeige)
+                    }
+                    .accessibilityIdentifier("uebersicht.vergleich")
+                }
+
+                Section("uebersicht.kategorien.titel") {
+                    if kategorieVerteilung.isEmpty {
+                        Text("uebersicht.kategorien.leer")
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("uebersicht.kategorien.leer")
+                    } else {
+                        ForEach(kategorieVerteilung, id: \.kategorieID) { anteil in
+                            KategorieAnteilZeile(
+                                kategorie: kategorienNachID[anteil.kategorieID], summeCent: anteil.summeCent
+                            )
+                            .accessibilityIdentifier("uebersicht.kategorien.zeile")
+                        }
+                    }
+                }
+
+                Section("uebersicht.juengste.titel") {
+                    if juengsteAusgaben.isEmpty {
+                        Text("uebersicht.juengste.leer")
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("uebersicht.juengste.leer")
+                    } else {
+                        ForEach(juengsteAusgaben, id: \.metadaten.id) { ausgabe in
+                            LabeledContent {
+                                Text(ausgabe.betrag.formatiert())
+                            } label: {
+                                Text(kategorienNachID[ausgabe.kategorieID]?.name ?? "")
+                            }
+                            .accessibilityIdentifier("uebersicht.juengste.zeile")
+                        }
+                    }
+                }
+            }
+            .accessibilityIdentifier("uebersicht.ansicht")
+            .navigationTitle("navigation.tab.uebersicht")
+            .task { await laden() }
+            .onReceive(NotificationCenter.default.publisher(for: .wiederholungsErzeugungAbgeschlossen)) { _ in
+                Task { await laden() }
+            }
+            .alert(
+                "fehler.laden.titel",
+                isPresented: Binding(
+                    get: { fehlermeldung != nil },
+                    set: { istPraesentiert in
+                        if !istPraesentiert { fehlermeldung = nil }
+                    }
+                )
+            ) {
+                Button("allgemein.ok", role: .cancel) {}
+            } message: {
+                Text(fehlermeldung ?? "")
+            }
+        }
+    }
+
+    private func laden() async {
+        let (_, istAktuell) = ladekoordinator.neuerDurchlauf()
+        let heute = uhr.heute()
+
+        // `.aktuellerMonat` löst nie einen `AuswertungszeitraumFehler` aus (anders als ein
+        // benutzerdefinierter Zeitraum in der Ausgabenliste) – dennoch zur Verteidigung in der Tiefe
+        // behandelt statt erzwungen, analog `AusgabenListeAnsicht.laden()`. Vorherige Werte bleiben
+        // bei einem Fehler sichtbar (Fehlerfall-Vorgabe), statt durch einen leeren Zustand ersetzt zu
+        // werden.
+        let aktuellerFilter: AusgabenFilter
+        let vorperiodeFilter: AusgabenFilter
+        do {
+            aktuellerFilter = try filterkontext.aktuellerFilter(heute: heute)
+            vorperiodeFilter = try filterkontext.vorperiodeFilter(heute: heute)
+        } catch {
+            guard istAktuell() else { return }
+            fehlermeldung = error.localizedDescription
+            return
+        }
+
+        do {
+            async let hauptErgebnis = repositories.ausgaben.suchen(aktuellerFilter, sortierung: .datumAbsteigend)
+            async let vorperiodeErgebnis = repositories.ausgaben.suchen(vorperiodeFilter, sortierung: .datumAbsteigend)
+            async let juengsteErgebnis = repositories.ausgaben.suchen(
+                aktuellerFilter, sortierung: .datumAbsteigend, limit: anzahlJuengsteAusgaben)
+            async let kategorienErgebnis = repositories.kategorien.alle(einschliesslichArchivierter: true)
+
+            let hauptListe = try await hauptErgebnis
+            let vorperiodeListe = try await vorperiodeErgebnis
+            let juengsteListe = try await juengsteErgebnis
+            let kategorienListe = try await kategorienErgebnis
+
+            // Ein währenddessen gestarteter, neuerer Durchlauf hat bereits gewonnen – dieser hier
+            // verwirft sein eigenes, jetzt veraltetes Ergebnis.
+            guard istAktuell() else { return }
+
+            ausgaben = hauptListe
+            vorperiodeAusgaben = vorperiodeListe
+            juengsteAusgaben = juengsteListe
+            kategorienNachID = Dictionary(
+                kategorienListe.map { ($0.metadaten.id, $0) },
+                uniquingKeysWith: { erste, _ in erste }
+            )
+        } catch {
+            guard istAktuell() else { return }
+            fehlermeldung = error.localizedDescription
+        }
+    }
+}
+
+/// Eine Zeile der Kategorie-Verteilung: Symbol/Farbe und Name der Kategorie, Summe rechtsbündig.
+/// `kategorie == nil` (Stammdaten noch nicht geladen oder inzwischen gelöscht) zeigt einen leeren
+/// Namen statt abzustürzen – Farbe/Symbol sind laut Produktspezifikation nie alleiniger
+/// Bedeutungsträger.
+private struct KategorieAnteilZeile: View {
+    let kategorie: Kategorie?
+    let summeCent: Int64
+
+    var body: some View {
+        LabeledContent {
+            Text(Geldbetrag.formatiert(cent: summeCent))
+        } label: {
+            Label {
+                Text(kategorie?.name ?? "")
+            } icon: {
+                Image(systemName: kategorie?.symbol ?? "circle")
+                    .foregroundStyle(StammdatenAuswahl.farbe(fuerHex: kategorie?.farbe) ?? Color.accentColor)
+            }
+        }
+    }
 }

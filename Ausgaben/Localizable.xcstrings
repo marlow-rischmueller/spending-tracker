@@ -881,6 +881,17 @@
         }
       }
     },
+    "fehler.laden.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laden fehlgeschlagen"
+          }
+        }
+      }
+    },
     "fehler.stammdaten.titel": {
       "extractionState": "manual",
       "localizations": {
@@ -1317,17 +1328,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kennzahlen, Diagramme und Vergleichszeiträume folgen in Paket P9."
-          }
-        }
-      }
-    },
-    "platzhalter.uebersicht.beschreibung": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Übersicht mit Kennzahlen und jüngsten Ausgaben folgt in Paket P9."
           }
         }
       }
@@ -2538,6 +2538,116 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Kategorie „Sonstiges“ ist immer verfügbar und kann nicht archiviert werden."
+          }
+        }
+      }
+    },
+    "uebersicht.anzahl.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzahl Ausgaben"
+          }
+        }
+      }
+    },
+    "uebersicht.gesamtausgaben.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesamtausgaben"
+          }
+        }
+      }
+    },
+    "uebersicht.juengste.leer": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Ausgaben in diesem Monat."
+          }
+        }
+      }
+    },
+    "uebersicht.juengste.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jüngste Ausgaben"
+          }
+        }
+      }
+    },
+    "uebersicht.kategorien.leer": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Ausgaben in diesem Zeitraum."
+          }
+        }
+      }
+    },
+    "uebersicht.kategorien.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kategorien"
+          }
+        }
+      }
+    },
+    "uebersicht.kennzahlen.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Monat"
+          }
+        }
+      }
+    },
+    "uebersicht.nicht_verfuegbar": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Übersicht ist noch nicht verfügbar."
+          }
+        }
+      }
+    },
+    "uebersicht.vergleich.keine_daten": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Vergleichsdaten"
+          }
+        }
+      }
+    },
+    "uebersicht.vergleich.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergleich zum Vormonat"
           }
         }
       }

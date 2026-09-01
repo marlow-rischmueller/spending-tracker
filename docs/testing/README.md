@@ -584,12 +584,12 @@ Beide betreffen ausschließlich die Oberfläche bzw. deren Testbarkeit, nicht di
   bereits in P6 dokumentierte Fallstrick-Familie „Container-Identifier überschreibt Kind-Identifier"
   (dort: `VStack`, hier zusätzlich `Section`).
 
-## Testgruppen in P9 (bisher: Domänenfundament, Volltext-Fix, K14, F-20-Filterleiste – Übersicht/Auswertungen folgen)
+## Testgruppen in P9 (bisher: Domänenfundament, Volltext-Fix, K14, F-20-Filterleiste, F-17-Übersicht – Auswertungen folgen)
 
 P9 („Übersicht, Suche und Auswertungen") ist zum Zeitpunkt dieses Eintrags mit dem
-Domänen-/Persistenzfundament (`docs/reviews/p9-akzeptanzmatrix.md` Version 1.2) sowie der F-20-
-Filterleiste der Ausgabenliste begonnen; Übersicht (F-17) und Auswertungen (F-18/F-19) folgen als
-eigene Schritte.
+Domänen-/Persistenzfundament (`docs/reviews/p9-akzeptanzmatrix.md` Version 1.2), der F-20-
+Filterleiste der Ausgabenliste und der F-17-Übersicht begonnen; Auswertungen (F-18/F-19) folgen als
+eigener Schritt.
 
 **Ebene 1** – neue Suiten unter `Tests/AusgabenDomainTests/Auswertung/`:
 
@@ -639,6 +639,27 @@ Ausgabenliste – seit dem neuen Standardfilter „aktueller Monat" fällt sie d
 Standardansicht heraus. Der gemeinsame Hilfsmethoden-Parameter
 `ausserhalbDesAktuellenMonats` weitet den Zeitraumfilter in diesem Fall auf „Letzte 365 Tage", bevor
 die Zeile gesucht wird.
+
+**F-17-Übersicht (P9 Schritt 2):** `UebersichtAnsicht` ersetzt den Platzhalter. Eigener
+`AuswertungsFilterkontext` mit fest `.aktuellerMonat` (kein Picker, Entscheidung 4); Haupt-,
+Vorperioden- und Top-N-„jüngste Ausgaben"-Fetch leiten ihren `AusgabenFilter` aus demselben
+Kontextwert ab (Entscheidung 3). Neuer, app-target-lokaler Typ `Vergleichswert`
+(`Ausgaben/Uebersicht/Vergleichswert.swift`) berechnet den K11-Prozentvergleich zur Vorperiode – reine
+Formatierungslogik ohne Fachbezug, analog `Ladekoordinator` deshalb in `AusgabenTests`, nicht
+`AusgabenDomainTests`.
+
+| Datei | Suite/Test | Schwerpunkt |
+|---|---|---|
+| `AusgabenTests/VergleichswertTests.swift` (neu) | „Vergleichswert" | Vorperiode mit Summe 0 liefert `.keineVergleichsdaten` statt einer Division durch null (Invariante 11); Verdopplung/Halbierung/unveränderter Betrag/leere aktuelle Periode liefern die erwarteten Prozentanteile; formatierte Anzeige enthält Vorzeichen, Wert und „%" bzw. den deutschen Hinweistext ohne Vergleichsdaten. |
+| `AusgabenUITests/UebersichtUITests.swift` (neu) | `testUebersichtZeigtGesamtsummeAnzahlUndJuengsteAusgaben` | Zwei über die Schnellerfassung persistierte Ausgaben im aktuellen Monat: Gesamtsumme (69,12 €) und Anzahl (2) stimmen, beide Beträge erscheinen unter „Jüngste Ausgaben". |
+| | `testUebersichtOhneVorperiodeAusgabenZeigtKeineVergleichsdaten` | Ohne Ausgaben im Vormonat zeigt der Vergleich „Keine Vergleichsdaten" statt einer falschen Prozentzahl, auch wenn der aktuelle Monat Ausgaben enthält. |
+| | `testUebersichtVergleichZeigtProzentualeVeraenderungGegenueberVormonat` | Eine Ausgabe im aktuellen Monat (100,00 €) gegenüber einer per Bearbeiten-Formular auf den Vormonat verschobenen Ausgabe (50,00 €) ergibt einen tatsächlich über die Oberfläche beobachteten Vergleichswert von „+100,0 %" – belegt, dass der K11-Vergleich mit echten Daten verdrahtet ist, nicht nur der Leerfall. |
+
+**Bestehender Test angepasst:** `AusgabenUITests.testJederBereichZeigtNachAntippenGenauSeinenEigenenInhalt`
+identifiziert „Übersicht" seit F-17 über `uebersicht.ansicht` (die äußere `List`, analog
+`verwaltung.liste`) statt über den entfernten Platzhalter-Identifier `platzhalter.uebersicht` – die
+Übersicht ist auch ohne jede Ausgabe strukturiert sichtbar (Gesamtsumme 0 €, Anzahl 0), anders als
+die Ausgabenliste, die dafür einen echten Leerzustand zeigt.
 
 ## Prüfkette stellt sicher
 

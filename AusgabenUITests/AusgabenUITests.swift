@@ -10,16 +10,20 @@ import XCTest
 final class AusgabenUITests: XCTestCase {
 
     /// Tab-Beschriftung (deutsch, aus Localizable.xcstrings) und der stabile Accessibility-Identifier
-    /// des zugehörigen Bereichsinhalts – unabhängig vom angezeigten Text prüfbar. „Ausgaben“ zeigt
-    /// nach einem frischen Start ohne Ausgaben den Leerzustand (`ausgabenliste.leer`), seit P5 kein
-    /// Platzhalter mehr; „Erfassung“ zeigt seit P5 die echte Schnellerfassung – identifiziert über das
-    /// Betragsfeld (`erfassung.betrag`), nicht über einen Identifier auf dem umgebenden `VStack`: Ein
-    /// `.accessibilityIdentifier(...)` auf einem `VStack`-Container überschreibt dort die Identifier
-    /// mehrerer Kindelemente (u. a. TextField und Button), anders als bei einem `List`/`Form`-Container
-    /// (z. B. `einrichtung.ansicht`), dessen Zeilen eigene, unabhängige Accessibility-Elemente bleiben
-    /// (per `app.debugDescription` verifiziert).
+    /// des zugehörigen Bereichsinhalts – unabhängig vom angezeigten Text prüfbar. „Übersicht“ zeigt
+    /// seit P9 die echte Monatsübersicht, identifiziert über die äußere Liste (`uebersicht.ansicht`,
+    /// analog `verwaltung.liste`), nicht über einen Leerzustand – anders als „Ausgaben“ ist die
+    /// Übersicht auch bei fehlenden Daten (Gesamtsumme 0 €, Anzahl 0) sichtbar strukturiert statt
+    /// leer. „Ausgaben“ zeigt nach einem frischen Start ohne Ausgaben den Leerzustand
+    /// (`ausgabenliste.leer`), seit P5 kein Platzhalter mehr; „Erfassung“ zeigt seit P5 die echte
+    /// Schnellerfassung – identifiziert über das Betragsfeld (`erfassung.betrag`), nicht über einen
+    /// Identifier auf dem umgebenden `VStack`: Ein `.accessibilityIdentifier(...)` auf einem
+    /// `VStack`-Container überschreibt dort die Identifier mehrerer Kindelemente (u. a. TextField und
+    /// Button), anders als bei einem `List`/`Form`-Container (z. B. `einrichtung.ansicht`), dessen
+    /// Zeilen eigene, unabhängige Accessibility-Elemente bleiben (per `app.debugDescription`
+    /// verifiziert).
     private let bereiche: [(tabTitel: String, platzhalterIdentifier: String)] = [
-        ("Übersicht", "platzhalter.uebersicht"),
+        ("Übersicht", "uebersicht.ansicht"),
         ("Ausgaben", "ausgabenliste.leer"),
         ("Erfassung", "erfassung.betrag"),
         ("Auswertungen", "platzhalter.auswertungen"),
