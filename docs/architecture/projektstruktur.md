@@ -12,7 +12,8 @@ app_coding_test/
 ├── Sources/
 │   ├── AusgabenDomain/             # Wertetypen, Entitäten, Fachlogik, Repositories/ (Protokolle),
 │   │                               # Einrichtung/ (Standarddaten, ab P4)
-│   └── AusgabenPersistenz/         # SwiftData-Umsetzung der Repository-Protokolle (ab P3)
+│   ├── AusgabenPersistenz/         # SwiftData-Umsetzung der Repository-Protokolle (ab P3)
+│   └── AusgabenTestunterstuetzung/ # Test-Fixtures für beide Testtargets, kein Bibliotheksprodukt (ab P9)
 ├── Tests/
 │   ├── AusgabenDomainTests/        # Unit-Tests (Swift Testing)
 │   └── AusgabenPersistenzTests/    # Persistenz-/Integrationstests + Migrationstests (ab P3)
@@ -96,6 +97,20 @@ XCUITest gegen die echte Oberfläche, iOS-26-Simulator erforderlich. Seit P2: Er
 - **Ausführung:** `swift test --no-parallel` auf dem Mac-Host, kein Simulator erforderlich –
   `--no-parallel` ist erforderlich, siehe „Bekannte Einschränkungen" unten und
   [`persistenz-schema.md`](persistenz-schema.md)
+
+### AusgabenTestunterstuetzung (Paket-Target, seit P9, Opus-Review-Befund I-11)
+
+- **Inhalt:** `ReferenzbestandGenerator` – der deterministische 25.000-Ausgaben-Referenzbestand für die
+  K14-Leistungstests (P9-Akzeptanzmatrix Entscheidung 10/11)
+- **Abhängigkeiten:** AusgabenDomain
+- **Bewusst kein Bibliotheksprodukt:** Anders als `AusgabenDomain`/`AusgabenPersistenz` erscheint dieses
+  Target **nicht** unter `products:` in `Package.swift`. Nur `AusgabenDomainTests` und
+  `AusgabenPersistenzTests` hängen davon ab; weder `AusgabenDomain` noch `AusgabenPersistenz` noch das
+  App-Target verweisen darauf. Ein reiner Ordner-Move von `ReferenzbestandGenerator.swift` unterhalb von
+  `Sources/AusgabenDomain/` hätte daran nichts geändert – SwiftPM zieht Targetgrenzen am
+  Top-Level-Verzeichnis unter `Sources/`, nicht an Unterordnern. Erst ein eigenes Target stellt sicher,
+  dass der Generator nicht in das ausgelieferte `AusgabenDomain`-Produkt (und damit ins App-Binary)
+  gelinkt wird. Keine Änderung an ADR-010 oder den beiden öffentlichen Paketprodukten selbst.
 
 ## Plattformböden und ihre Begründung
 

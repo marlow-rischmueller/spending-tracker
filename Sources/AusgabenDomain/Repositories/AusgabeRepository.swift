@@ -52,6 +52,21 @@ public protocol AusgabeRepository: Sendable {
         sortierung: AusgabenSortierung,
         limit: Int?
     ) async throws -> [Ausgabe]
+
+    /// Liefert `true`, sobald irgendeine nicht im Papierkorb befindliche Ausgabe existiert –
+    /// unabhängig von jedem `AusgabenFilter` (F-20, Opus-Review-Befund N-1/I-1, P9-Nachbesserung
+    /// Runde 2). Eine reine, vom Filter losgelöste Existenzfrage für den gefilterten-vs-echten
+    /// Leerzustandstext einer Liste: „gibt es überhaupt eine aktive Ausgabe, unabhängig davon, ob sie
+    /// in den aktuellen Filter fällt".
+    ///
+    /// Bewusst **kein** `suchen(AusgabenFilter(), limit: 1)`: `suchen(...)` liefert `[Ausgabe]`
+    /// (Mapping, stabile Sortierung), aber der `limit`-Vertrag begrenzt erst *nach* vollständigem
+    /// Fetch und vollständiger Sortierung (Entscheidung 16 sortiert bewusst vorab extrahierte
+    /// Schlüssel aller Treffer, nicht nur der ersten `limit`) – für eine reine Existenzfrage ohne
+    /// jede Sortier-/Mapping-Anforderung wäre das eine vollständige Tabellenmaterialisierung nur für
+    /// eine Ja/Nein-Antwort. `gibtEsAktiveAusgabe()` ist deshalb ein eigener, engerer Vertrag: höchstens
+    /// eine Zeile wird materialisiert, es wird nicht sortiert und nicht auf `Ausgabe` gemappt.
+    func gibtEsAktiveAusgabe() async throws -> Bool
 }
 
 extension AusgabeRepository {

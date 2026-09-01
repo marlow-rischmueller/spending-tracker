@@ -48,7 +48,6 @@ private struct AuswertungenInhaltAnsicht: View {
     @State private var ausgaben: [Ausgabe] = []
     @State private var vorperiodeAusgaben: [Ausgabe] = []
     @State private var groessteAusgaben: [Ausgabe] = []
-    @State private var alleKategorien: [Kategorie] = []
     @State private var kategorienNachID: [UUID: Kategorie] = [:]
     @State private var unterkategorienNachID: [UUID: Unterkategorie] = [:]
     /// Der zum Ladezeitpunkt tatsächlich aufgelöste Zeitraum (aus `AusgabenFilter.zeitraum` des
@@ -59,6 +58,15 @@ private struct AuswertungenInhaltAnsicht: View {
     /// Serialisiert `laden()` gegen sich selbst – identisches Muster wie `AusgabenListeAnsicht`/
     /// `UebersichtAnsicht` (P8-Akzeptanzmatrix Abschnitt 3.4 Punkt 3).
     @State private var ladekoordinator = Ladekoordinator()
+    /// Schützt `drillDown(in:)` gegen veraltete Ergebnisse (Opus-Review-Befund I-13, Runde 2, P9):
+    /// `drillDown(in:)` lädt die gültigen Unterkategorien der Zielkategorie asynchron, bevor es
+    /// `filterkontext.mitKategorie(...)` anwendet. Ohne Generationsprüfung könnte ein für eine ältere
+    /// Kategorie gestarteter, aber erst danach abgeschlossener Aufruf einen inzwischen durch einen
+    /// neueren Kategorie-Tap, einen Zeitraumwechsel oder den Rücksprung „alle Kategorien" gesetzten
+    /// Zustand wieder überschreiben. `kategorieZuruecksetzen()` und `drillDown(in:)` teilen sich diese
+    /// eine Instanz, damit **jede** konkurrierende Zustandsänderung eine noch laufende Kategorie-Anfrage
+    /// invalidiert – unabhängig davon, wo sie ausgelöst wurde.
+    @State private var drillDownLadekoordinator = Ladekoordinator()
 
     @State private var zeigeMonatsauswahl = false
     @State private var zeigeBenutzerdefiniertenZeitraum = false
@@ -114,12 +122,25 @@ private struct AuswertungenInhaltAnsicht: View {
                 Task { await laden() }
             }
             .sheet(isPresented: $zeigeMonatsauswahl) {
-                AuswertungenGewaehlterMonatAuswahl(heute: uhr.heute()) { jahr, monat in
+                AuswertungenGewaehlterMonatAuswahl(heute: uhr.heute(), bestehenderWert: filterkontext.zeitraumArt) {
+                    jahr, monat in
+                    // Zeitraumwechsel setzt immer auch die Kategorie-Auswahl zurück (Entscheidung 15) –
+                    // wie die fünf übrigen Zeitraumarten unten in `zeitraumOptionAuswahl`
+                    // (Opus-Review-Befund I-5, P9: vor dieser Nachbesserung fehlte der Reset für genau
+                    // diese beiden Sheet-Fälle, weil der eigentliche Zeitraumwechsel erst hier im
+                    // `onUebernehmen`-Callback stattfindet, nicht schon im `Picker`-Setter).
+                    // `kategorieZuruecksetzen()` statt direktem `mitKategorie(...)` invalidiert dabei
+                    // auch einen eventuell noch laufenden Drill-down-Ladevorgang (I-13, Runde 2).
+                    kategorieZuruecksetzen()
                     filterkontext.zeitraumArt = .gewaehlterMonat(jahr: jahr, monat: monat)
                 }
             }
             .sheet(isPresented: $zeigeBenutzerdefiniertenZeitraum) {
-                AuswertungenBenutzerdefinierterZeitraumAuswahl(heute: uhr.heute()) { start, ende in
+                AuswertungenBenutzerdefinierterZeitraumAuswahl(
+                    heute: uhr.heute(), bestehenderWert: filterkontext.zeitraumArt
+                ) {
+                    start, ende in
+                    kategorieZuruecksetzen()
                     filterkontext.zeitraumArt = .benutzerdefiniert(start: start, ende: ende)
                 }
             }
@@ -184,7 +205,7 @@ private struct AuswertungenInhaltAnsicht: View {
         Section("auswertungen.kategorien.titel") {
             if let ausgewaehlteKategorieID = filterkontext.kategorieID {
                 Button("auswertungen.kategorien.zurueck") {
-                    filterkontext = filterkontext.mitKategorie(nil, gueltigeUnterkategorienIDs: [])
+                    kategorieZuruecksetzen()
                 }
                 .accessibilityIdentifier("auswertungen.kategorien.zurueck")
 
@@ -237,7 +258,7 @@ private struct AuswertungenInhaltAnsicht: View {
 
                 ForEach(kategorieVerteilung, id: \.kategorieID) { anteil in
                     Button {
-                        filterkontext = filterkontext.mitKategorie(anteil.kategorieID, gueltigeUnterkategorienIDs: [])
+                        drillDown(in: anteil.kategorieID)
                     } label: {
                         KategorieAnteilZeile(
                             kategorie: kategorienNachID[anteil.kategorieID], summeCent: anteil.summeCent)
@@ -348,21 +369,23 @@ private struct AuswertungenInhaltAnsicht: View {
                 // Ein Zeitraumwechsel setzt immer auch die Kategorie-Auswahl zurück (Entscheidung 15):
                 // Ein Drill-down aus einem vorherigen Zeitraum bliebe sonst für einen fachlich neuen
                 // Zeitraum stehen, obwohl seine Unterkategorie-Verteilung sich auf die alten Daten bezog.
+                // `kategorieZuruecksetzen()` invalidiert dabei auch einen eventuell noch laufenden
+                // Drill-down-Ladevorgang (I-13, Runde 2).
                 switch neueOption {
                 case .aktuellerMonat:
-                    filterkontext = filterkontext.mitKategorie(nil, gueltigeUnterkategorienIDs: [])
+                    kategorieZuruecksetzen()
                     filterkontext.zeitraumArt = .aktuellerMonat
                 case .kalenderjahr:
-                    filterkontext = filterkontext.mitKategorie(nil, gueltigeUnterkategorienIDs: [])
+                    kategorieZuruecksetzen()
                     filterkontext.zeitraumArt = .kalenderjahr
                 case .letztesKalenderjahr:
-                    filterkontext = filterkontext.mitKategorie(nil, gueltigeUnterkategorienIDs: [])
+                    kategorieZuruecksetzen()
                     filterkontext.zeitraumArt = .letztesKalenderjahr
                 case .yearToDate:
-                    filterkontext = filterkontext.mitKategorie(nil, gueltigeUnterkategorienIDs: [])
+                    kategorieZuruecksetzen()
                     filterkontext.zeitraumArt = .yearToDate
                 case .letzte365Tage:
-                    filterkontext = filterkontext.mitKategorie(nil, gueltigeUnterkategorienIDs: [])
+                    kategorieZuruecksetzen()
                     filterkontext.zeitraumArt = .letzte365Tage
                 case .gewaehlterMonat:
                     zeigeMonatsauswahl = true
@@ -418,6 +441,45 @@ private struct AuswertungenInhaltAnsicht: View {
         return tag.alsUTCDatum().formatted(monatKurzFormat)
     }
 
+    // MARK: - Kreisdiagramm-Drill-down
+
+    /// Setzt die Hauptkategorie für den Kreisdiagramm-Drill-down (Entscheidung 7). Lädt dafür zuerst
+    /// die tatsächlichen Unterkategorien der neu gewählten `kategorieID`, statt wie zuvor stets ein
+    /// leeres Set zu übergeben (Opus-Review-Befund I-13, P9, Entscheidung 15): `unterkategorieID` wird
+    /// in dieser Ansicht nie über einen eigenen Picker gesetzt, sondern ausschließlich durch
+    /// `mitKategorie(...)` selbst – ein leeres Set war deshalb bislang folgenlos, entsprach aber nicht
+    /// dem in Entscheidung 15 vorgesehenen Vertrag „echte, geladene Stammdaten des Aufrufers“.
+    private func drillDown(in kategorieID: UUID) {
+        let (_, istAktuell) = drillDownLadekoordinator.neuerDurchlauf()
+        Task {
+            let gueltigeUnterkategorienIDs: Set<UUID>
+            if let unterkategorien = try? await repositories.unterkategorien.fuerKategorie(
+                kategorieID, einschliesslichArchivierter: true)
+            {
+                gueltigeUnterkategorienIDs = Set(unterkategorien.map(\.metadaten.id))
+            } else {
+                gueltigeUnterkategorienIDs = []
+            }
+            // Eine währenddessen gestartete neuere Kategorie-Anfrage oder ein währenddessen erfolgter
+            // Rücksprung/Zeitraumwechsel (`kategorieZuruecksetzen()`) hat bereits gewonnen – dieser
+            // Durchlauf verwirft sein eigenes, jetzt veraltetes Ergebnis (I-13, Runde 2).
+            guard istAktuell() else { return }
+            filterkontext = filterkontext.mitKategorie(
+                kategorieID, gueltigeUnterkategorienIDs: gueltigeUnterkategorienIDs)
+        }
+    }
+
+    /// Setzt die Kategorie-Auswahl auf „alle Kategorien" zurück und invalidiert dabei einen eventuell
+    /// noch laufenden `drillDown(in:)`-Ladevorgang (I-13, Runde 2) – ohne diese Invalidierung könnte
+    /// ein für eine ältere Kategorie gestarteter, aber erst danach abgeschlossener Aufruf genau diesen
+    /// Rücksprung wieder überschreiben. Gemeinsamer Rückweg für den „Zurück"-Button, alle fünf direkten
+    /// Zeitraumarten und die beiden Zeitraum-Sheets – dieselbe Stelle, die schon vor dieser
+    /// Nachbesserung `mitKategorie(nil, …)` aufrief (Entscheidung 15/I-5).
+    private func kategorieZuruecksetzen() {
+        _ = drillDownLadekoordinator.neuerDurchlauf()
+        filterkontext = filterkontext.mitKategorie(nil, gueltigeUnterkategorienIDs: [])
+    }
+
     // MARK: - Laden
 
     private func laden() async {
@@ -467,7 +529,6 @@ private struct AuswertungenInhaltAnsicht: View {
             vorperiodeAusgaben = vorperiodeListe
             groessteAusgaben = groessteListe
             geladenerZeitraum = aktuellerFilter.zeitraum
-            alleKategorien = kategorienListe
             kategorienNachID = Dictionary(
                 kategorienListe.map { ($0.metadaten.id, $0) }, uniquingKeysWith: { erste, _ in erste })
             unterkategorienNachID = Dictionary(
@@ -513,11 +574,20 @@ private struct AuswertungenGewaehlterMonatAuswahl: View {
     @State private var jahr: Int
     @State private var monat: Int
 
-    init(heute: Kalendertag, onUebernehmen: @escaping (Int, Int) -> Void) {
+    /// `bestehenderWert` (Opus-Review-Befund I-6, P9, am Simulator verifiziert): War der Zeitraum
+    /// bereits auf `.gewaehlterMonat` gesetzt, öffnet dieses Sheet erneut mit genau diesem Jahr/Monat
+    /// statt – wie vor der Nachbesserung – stets mit „heute". Nur wenn zuvor eine andere Zeitraumart
+    /// galt (erste Auswahl von „Anderer Monat"), bleibt „heute" der sinnvolle Startwert.
+    init(heute: Kalendertag, bestehenderWert: Auswertungszeitraumart, onUebernehmen: @escaping (Int, Int) -> Void) {
         self.heute = heute
         self.onUebernehmen = onUebernehmen
-        _jahr = State(initialValue: heute.jahr)
-        _monat = State(initialValue: heute.monat)
+        if case .gewaehlterMonat(let jahr, let monat) = bestehenderWert {
+            _jahr = State(initialValue: jahr)
+            _monat = State(initialValue: monat)
+        } else {
+            _jahr = State(initialValue: heute.jahr)
+            _monat = State(initialValue: heute.monat)
+        }
     }
 
     private var jahre: [Int] { Array((heute.jahr - 10)...heute.jahr) }
@@ -564,11 +634,22 @@ private struct AuswertungenBenutzerdefinierterZeitraumAuswahl: View {
     @State private var ende: Date
     @State private var fehlermeldung: String?
 
-    init(heute: Kalendertag, onUebernehmen: @escaping (Kalendertag, Kalendertag) -> Void) {
+    /// `bestehenderWert` (Opus-Review-Befund I-6, P9, am Simulator verifiziert): War der Zeitraum
+    /// bereits auf `.benutzerdefiniert` gesetzt, öffnet dieses Sheet erneut mit genau diesem
+    /// Start-/Enddatum statt stets mit „heute" für beide Felder.
+    init(
+        heute: Kalendertag, bestehenderWert: Auswertungszeitraumart,
+        onUebernehmen: @escaping (Kalendertag, Kalendertag) -> Void
+    ) {
         self.heute = heute
         self.onUebernehmen = onUebernehmen
-        _start = State(initialValue: heute.alsUTCDatum())
-        _ende = State(initialValue: heute.alsUTCDatum())
+        if case .benutzerdefiniert(let start, let ende) = bestehenderWert {
+            _start = State(initialValue: start.alsUTCDatum())
+            _ende = State(initialValue: ende.alsUTCDatum())
+        } else {
+            _start = State(initialValue: heute.alsUTCDatum())
+            _ende = State(initialValue: heute.alsUTCDatum())
+        }
     }
 
     var body: some View {

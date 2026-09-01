@@ -48,10 +48,14 @@ Weitere Abbildungsentscheidungen:
   von `Herkunft` – siehe `AusgabeMapping.swift`.
 - `Ausgabe` hat keinen öffentlichen, nicht validierenden Initialisierer (der validierende
   Initialisierer lehnt ein Datum in der Zukunft ab, F-02). Da diese Prüfung laut K10 **nicht**
-  rückwirkend für Bestandsdaten gelten darf, nutzt `AusgabeMapping.domaene(_:)` einen
-  In-Prozess-JSON-Rundlauf über `Ausgabe`s bestehende `Codable`-Konformität (die intern bereits den
-  nicht validierenden Pfad verwendet) – derselbe Kunstgriff, den die Codable-Ablehnungstests in
-  `AusgabenDomainTests` bereits verwenden.
+  rückwirkend für Bestandsdaten gelten darf, nutzt `AusgabeMapping.domaene(_:)` die direkte, nicht
+  validierende Rekonstruktion `Ausgabe.ausBestandsdaten(...)` (dieselbe K10-Ausnahme wie
+  `init(from: Decoder)`, siehe Abschnitt „P9: K14-Leistungsnachweis" unten). Bis P9 lief diese
+  Rekonstruktion stattdessen über einen In-Prozess-JSON-Rundlauf über `Ausgabe`s `Codable`-Konformität
+  – seit `44be275` (P9, K14) durch `ausBestandsdaten(...)` ersetzt, weil der JSON-Rundlauf je Treffer
+  spürbar zur Kostenstelle des Auswertungsaggregats beitrug (Opus-Review-Befund I-9, P9: dieser
+  Abschnitt beschrieb bis zur Nachbesserung noch den entfernten JSON-Rundlauf, im Widerspruch zum
+  eigenen P9-Abschnitt).
 
 **CloudKit-Tauglichkeit ab Schemaversion 1** (ADR-004 §4): kein `@Attribute(.unique)`, jedes
 Attribut trägt einen Vorgabewert, keine `@Relationship` und damit keine `.deny`-Löschregeln. Dies
@@ -435,7 +439,7 @@ innerhalb von `SwiftDataSpeicher`.
 
 ## P9: K14-Leistungsnachweis
 
-`docs/reviews/p9-akzeptanzmatrix.md` Version 1.2, Abschnitt 7. Referenzbestand: 25.000 Ausgaben, 5
+`docs/reviews/p9-akzeptanzmatrix.md` Version 1.3, Abschnitt 7. Referenzbestand: 25.000 Ausgaben, 5
 Jahre, 40 Kategorien, 300 Händler (`ReferenzbestandGenerator`, fester Seed), als dateibasierter
 SwiftData-Store unter `Tests/AusgabenPersistenzTests/Fixtures/Referenzbestand/`.
 
@@ -468,3 +472,48 @@ Median. Umgebung: macOS 26.6, Xcode 26.6 (Build 17F113), Swift 6.3.3, Apple M1 P
 für den Zielwert maßgeblichen Median zu verfehlen). Sollte ein künftiges Paket (P11, größere
 Datenmengen oder zusätzliche Auswertungsfelder) diese Marge weiter aufzehren, ist das dokumentiert und
 kein überraschender Regressionsbefund.
+
+**Marge und CI-Flakiness-Risiko, präzisiert (Opus-Review-Befund T-3, P9 v1.3).** Der unabhängig vom
+Hauptagenten nachgemessene Wertebereich des Auswertungsaggregats lag mit 235,9–245,9 ms geringfügig
+höher als die oben dokumentierten 235,6–243,0 ms – der engste beobachtete Median lag damit nur rund
+1,6 % unter dem 250-ms-Zielwert, nicht bei den optimistischeren „3–6 %" oben. Beide Messreihen stammen
+vom selben Mac-Debug-Build-Verfahren (Abschnitt „Messmethode" oben) und widersprechen sich nicht
+grundsätzlich, zeigen aber: Die Marge ist knapp genug, dass eine langsamere CI-Maschine oder gleichzeitige
+Systemhintergrundlast den Median über 250 ms drücken könnte, ohne dass sich an Code oder Datenbestand
+etwas ändert. Kein Blocker für P9 (der Test bleibt korrekt: Er schlägt in diesem Fall zu Recht fehl,
+statt eine Regression zu verschleiern) – aber eine explizit zu benennende CI-Flakiness-Quelle für
+`AuswertungsPerformanceTests.testAuswertungsaggregat`, falls sie künftig auf einer langsameren oder
+stärker ausgelasteten Maschine als diesem lokalen Mac-Host läuft.
+
+**Bekannte Einschränkung: Bildschirmaufbau bei Mehrmonatszeiträumen (Opus-Review-Befund I-2(ii), P9
+v1.3).** `AuswertungenInhaltAnsicht.laden()` setzt vier Repository-Aufrufe ab (Haupt-, Vorperioden-,
+Top-N- und Kategorien-Fetch als `async let`), die auf dem gemeinsamen `SwiftDataSpeicher`-Actor
+**seriell** laufen – weder `suchen(...)` noch `alle(...)` enthalten einen inneren
+`await`-Suspensionspunkt, und Swifts Default-Actor-Executor ist seriell, nicht präemptiv (empirisch
+durch den Opus-Reviewer belegt: eine `async let`-Variante und eine strikt sequentielle `await`-Variante
+lagen innerhalb der Messstreuung, 0,2–1,7 % Abweichung über drei Läufe). Das ist **kein
+K14-Vertragsbruch** – Matrix §7 verlangt für die dritte Pflichtmessung wörtlich nur `suchen(...)` plus
+`Auswertung`-Berechnung, weder Vorperioden- noch Top-N-Fetch. Es bedeutet aber: Im Standardzeitraum
+`.aktuellerMonat` (Default beim Öffnen der Auswertungen) ist der vollständige Bildschirmaufbau in
+~62 ms fertig; bei bewusster Wahl eines mehrmonatigen Zeitraums (Kalenderjahr, YTD, 365 Tage,
+mehrmonatig benutzerdefiniert) dauert er stattdessen ~620 ms, weil die vier Aufrufe sich addieren statt
+sich zu überlappen. Kein automatisierter Test deckt diesen Bildschirmaufbau als Ganzes ab (nur die
+einzelnen Pflichtmessungen aus Matrix §7). Zurückgestellte, über den K14-Vertrag hinausgehende
+Optimierung (aus I-2 abgeleitet, siehe `docs/reviews/p9-review.md`, Abschnitt „Disposition je Befund"):
+`monatsverlauf`/`tagesansicht` von O(Monate/Tage × n) auf einen einzelnen Gruppierungsdurchlauf
+umzustellen, statt (oder zusätzlich zu) einer echten Parallelisierung der vier Fetches.
+
+**Verbleibendes Risiko: `Ausgabe.ausBestandsdaten(...)` ist ein öffentlicher, validierungsfreier
+Konstruktionsweg (Opus-Review-Befund I-12, P9 v1.3).** Anders als der reguläre, validierende
+`Ausgabe`-Initialisierer lehnt `ausBestandsdaten(...)` (siehe oben, eingeführt für P9-K14) kein
+Zukunftsdatum ab (F-02) – Schutz vor Fehlgebrauch besteht ausschließlich durch den Doc-Kommentar
+„Nicht für neue Benutzereingaben oder Regelerzeugung", nicht durch den Zugriffsmodifizierer: Die
+Methode ist `public`, damit `AusgabenPersistenz` sie über die Modulgrenze aufrufen kann, und ist damit
+technisch auch von jedem anderen Aufrufer innerhalb von `AusgabenDomain`/`AusgabenPersistenz`/der App
+erreichbar. Aktuell gibt es keinen fehlerhaften Aufruf – die einzige Verwendung ist
+`AusgabeMapping.domaene(_:)` beim Rücklesen einer bereits validiert gespeicherten Zeile, ein
+sachlich korrekter Anwendungsfall. Kein Code-Fix, da eine engere Sichtbarkeit (z. B. ein eigenes
+`@_spi`- oder Paket-internes Zugriffsniveau) über die SwiftPM-Modulgrenze zwischen `AusgabenDomain`
+und `AusgabenPersistenz` hinweg keine einfache, verlässliche Eingrenzung böte, ohne die Zwei-Paket-
+Struktur (ADR-010) selbst anzufassen – rein dokumentiertes Risiko, zu beachten bei jeder künftigen
+Erweiterung, die `ausBestandsdaten(...)` an einer neuen Stelle aufruft.

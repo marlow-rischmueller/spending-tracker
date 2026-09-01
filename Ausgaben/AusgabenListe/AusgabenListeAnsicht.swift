@@ -59,6 +59,19 @@ private struct AusgabenListeInhaltAnsicht: View {
     @State private var bearbeitenAuswahl: BearbeitenAuswahl?
     @State private var fehlermeldung: String?
     @State private var rueckgaengig = RueckgaengigZustand()
+    /// Präsentationszustand der beiden Zeitraum-Sheets, hier statt in `AusgabenListeFilterleiste`
+    /// gehalten und direkt auf dieser `List` präsentiert (Fix eines in Runde 2 gemeldeten Befunds: Die
+    /// beiden Sheets präsentierten sich nie, solange Zustand und `.sheet(isPresented:)` auf dem
+    /// verschachtelten Kindview-`Group` von `AusgabenListeFilterleiste` lagen – strukturell identisch
+    /// zum bereits funktionierenden `AuswertungenAnsicht`, das seine Sheets ebenfalls direkt auf der
+    /// `List` präsentiert, nicht auf einem eingebetteten Kindview).
+    @State private var zeigeMonatsauswahl = false
+    @State private var zeigeBenutzerdefiniertenZeitraum = false
+    /// Ob es unabhängig vom aktuellen `filterkontext` überhaupt eine aktive Ausgabe gibt – entscheidet
+    /// über den Leerzustandstext (siehe `zeigeGefilterterLeerzustand` unten). Startwert `true`, damit der erste
+    /// Bildschirmaufbau vor Abschluss von `laden()` nicht kurz fälschlich „Noch keine Ausgabe erfasst"
+    /// zeigt.
+    @State private var gibtEsUeberhauptAusgaben = true
     /// Serialisiert `laden()` gegen sich selbst (P8-Akzeptanzmatrix Abschnitt 3.4 Punkt 3, schließt
     /// den vormals als Opus-Review-Befund R-2 dokumentierten Befund): `laden()` kann sowohl aus dem
     /// `.task` beim Erscheinen als auch aus `.onReceive(wiederholungsErzeugungAbgeschlossen)` eng
@@ -75,20 +88,19 @@ private struct AusgabenListeInhaltAnsicht: View {
         alleKategorien.filter { !$0.archiviert }
     }
 
-    /// Ob mindestens ein Filterfeld vom Standard (`aktuellerMonat`, sonst keine Einschränkung)
-    /// abweicht – unterscheidet den echten Leerzustand „noch keine Ausgabe erfasst“ vom Leerzustand
-    /// „diese Filterkombination hat keine Treffer“ (Matrix Abschnitt 6, Fehlerfälle).
+    /// Unterscheidet den echten Leerzustand „noch keine Ausgabe erfasst“ vom Leerzustand „diese
+    /// Filterkombination hat keine Treffer“ (Matrix Abschnitt 6, Fehlerfälle).
     ///
-    /// Der Volltext wird dafür über `AusgabenSuche.normalisierterVolltext(_:)` beurteilt, nicht über
-    /// den rohen `AuswertungsFilterkontext.volltext`-Wert: Ein Suchtext aus ausschließlich Whitespace
-    /// ist laut Entscheidung 14 identisch zu „kein Textfilter“ – ohne diese Normalisierung würde ein
-    /// solcher Text hier fälschlich als aktiver Filter gelten und den Leerzustand „diese
-    /// Filterkombination hat keine Treffer“ statt „noch keine Ausgabe erfasst“ zeigen, obwohl der
-    /// Repository-Aufruf selbst denselben Text bereits wie `nil` behandelt.
-    private var filterIstAktiv: Bool {
-        var normalisiert = filterkontext
-        normalisiert.volltext = AusgabenSuche.normalisierterVolltext(filterkontext.volltext)
-        return normalisiert != AuswertungsFilterkontext(zeitraumArt: .aktuellerMonat)
+    /// Opus-Review-Befund I-1 (P9): Vor dieser Nachbesserung verglich dieser Wert `filterkontext` gegen
+    /// den Standardfilter (`aktuellerMonat`, sonst keine Einschränkung). Seit F-20 der Standardzeitraum
+    /// selbst `aktuellerMonat` ist – und damit bereits eine echte Einschränkung –, lieferte das bei
+    /// unverändertem Standardfilter immer `false`: Ein Nutzer mit Ausgaben ausschließlich in früheren
+    /// Monaten sah „Noch keine Ausgabe erfasst“ (`ausgabenliste.leer`), obwohl Ausgaben existieren, nur
+    /// eben außerhalb des aktuellen Monats. Maßgeblich ist deshalb nicht mehr, ob `filterkontext` vom
+    /// Standard abweicht, sondern ob überhaupt irgendeine aktive Ausgabe existiert
+    /// (`gibtEsUeberhauptAusgaben`, unabhängig vom `filterkontext` in `laden()` ermittelt).
+    private var zeigeGefilterterLeerzustand: Bool {
+        gibtEsUeberhauptAusgaben
     }
 
     var body: some View {
@@ -102,7 +114,9 @@ private struct AusgabenListeInhaltAnsicht: View {
                         haendler: alleHaendler,
                         zahlungsquellen: alleZahlungsquellen,
                         heute: uhr.heute(),
-                        onFehler: { fehlermeldung = $0 }
+                        onFehler: { fehlermeldung = $0 },
+                        zeigeMonatsauswahl: $zeigeMonatsauswahl,
+                        zeigeBenutzerdefiniertenZeitraum: $zeigeBenutzerdefiniertenZeitraum
                     )
                 }
 
@@ -111,9 +125,10 @@ private struct AusgabenListeInhaltAnsicht: View {
                         ContentUnavailableView {
                             Label("navigation.tab.ausgaben", systemImage: "list.bullet.rectangle")
                         } description: {
-                            Text(filterIstAktiv ? "ausgabenliste.leer_gefiltert" : "ausgabenliste.leer")
+                            Text(zeigeGefilterterLeerzustand ? "ausgabenliste.leer_gefiltert" : "ausgabenliste.leer")
                         }
-                        .accessibilityIdentifier(filterIstAktiv ? "ausgabenliste.leer_gefiltert" : "ausgabenliste.leer")
+                        .accessibilityIdentifier(
+                            zeigeGefilterterLeerzustand ? "ausgabenliste.leer_gefiltert" : "ausgabenliste.leer")
                     }
                 } else {
                     Section {
@@ -158,6 +173,18 @@ private struct AusgabenListeInhaltAnsicht: View {
             .animation(.default, value: rueckgaengig.sichtbar)
             .sheet(item: $bearbeitenAuswahl) { auswahl in
                 bearbeitenFormular(fuer: auswahl)
+            }
+            .sheet(isPresented: $zeigeMonatsauswahl) {
+                GewaehlterMonatAuswahl(heute: uhr.heute(), bestehenderWert: filterkontext.zeitraumArt) {
+                    jahr, monat in
+                    filterkontext.zeitraumArt = .gewaehlterMonat(jahr: jahr, monat: monat)
+                }
+            }
+            .sheet(isPresented: $zeigeBenutzerdefiniertenZeitraum) {
+                BenutzerdefinierterZeitraumAuswahl(heute: uhr.heute(), bestehenderWert: filterkontext.zeitraumArt) {
+                    start, ende in
+                    filterkontext.zeitraumArt = .benutzerdefiniert(start: start, ende: ende)
+                }
             }
             .alert(
                 "fehler.stammdaten.titel",
@@ -225,12 +252,30 @@ private struct AusgabenListeInhaltAnsicht: View {
             let haendlerListe = try await geladeneHaendler
             let zahlungsquellenListe = try await geladeneZahlungsquellen
 
+            // Für den Leerzustandstext (I-1): völlig unabhängig von `filterkontext`, ob überhaupt eine
+            // aktive Ausgabe existiert. Opus-Review-Befund N-1 (P9-Nachbesserung Runde 2): Diese
+            // Existenzfrage darf nur gestellt werden, wenn das gefilterte Ergebnis tatsächlich leer
+            // ist – bei einem nichtleeren `ausgabenErgebnis` ist bereits bewiesen, dass mindestens
+            // eine aktive Ausgabe existiert, eine zusätzliche Abfrage wäre reiner Mehraufwand und war
+            // vor dieser Nachbesserung genau die auf jedem Bildschirmaufbau und jedem Tastendruck der
+            // Volltextsuche wiederholte Kostenstelle (Volltabellen-Fetch, ~790 ms auf dem
+            // 25.000-Ausgaben-Referenzbestand), die K14/Entscheidung 13 eigentlich beseitigen sollte.
+            let existiertAktiveAusgabe: Bool
+            if ausgabenErgebnis.isEmpty {
+                existiertAktiveAusgabe = try await repositories.ausgaben.gibtEsAktiveAusgabe()
+            } else {
+                existiertAktiveAusgabe = true
+            }
+
             // Ein währenddessen gestarteter, neuerer Durchlauf hat bereits gewonnen (oder wird es
             // gleich tun) – dieser hier verwirft sein eigenes, jetzt veraltetes Ergebnis, statt die
-            // bereits aktuelleren `@State`-Werte zu überschreiben.
+            // bereits aktuelleren `@State`-Werte zu überschreiben. Erfasst auch einen veralteten
+            // `gibtEsAktiveAusgabe()`-Aufruf, der wegen des Guards oben zeitlich nach den vier übrigen
+            // Ergebnissen liegen kann.
             guard istAktuell() else { return }
 
             ausgaben = ausgabenErgebnis
+            gibtEsUeberhauptAusgaben = existiertAktiveAusgabe
             alleKategorien = kategorienErgebnis
             kategorienNachID = Dictionary(
                 alleKategorien.map { ($0.metadaten.id, $0) },

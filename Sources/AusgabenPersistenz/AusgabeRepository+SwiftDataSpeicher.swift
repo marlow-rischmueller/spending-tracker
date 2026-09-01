@@ -183,6 +183,22 @@ extension SwiftDataSpeicher: AusgabeRepository {
         return try domaene(treffer)
     }
 
+    // MARK: - Existenzprüfung (F-20, Opus-Review-Befund N-1/I-1, P9-Nachbesserung Runde 2)
+
+    /// SQL-eingegrenzter Existenzpfad statt `suchen(AusgabenFilter(), limit: 1)`: `fetchLimit = 1` auf
+    /// dem `FetchDescriptor` selbst (nicht ein nachträgliches Swift-`prefix(1)` nach vollständigem
+    /// Fetch wie in `suchen(...)`) übersetzt SwiftData in ein echtes SQL `LIMIT 1` – es wird höchstens
+    /// eine Zeile materialisiert, ohne `SortDescriptor` sortiert SwiftData überhaupt nicht, und ohne
+    /// `domaene(_:)`-Aufruf wird nicht auf `Ausgabe` gemappt. Ersetzt den zuvor hier verwendeten Aufruf
+    /// `suchen(AusgabenFilter(), sortierung: .datumAbsteigend, limit: 1)`, der auf dem
+    /// 25.000-Ausgaben-Referenzbestand einen Median von ~790 ms maß (voller Tabellen-Fetch plus volle
+    /// Sortierung vor der nachträglichen `limit`-Kürzung) statt < 100 ms für diesen Fall.
+    public func gibtEsAktiveAusgabe() async throws -> Bool {
+        var deskriptor = FetchDescriptor<SDAusgabe>(predicate: #Predicate<SDAusgabe> { $0.geloeschtAm == nil })
+        deskriptor.fetchLimit = 1
+        return try !context.fetch(deskriptor).isEmpty
+    }
+
     /// Baut den Nachschlage-Index für die Volltextsuche. `uniquingKeysWith:` statt
     /// `uniqueKeysWithValues:`, weil das Schema absichtlich keine `@Attribute(.unique)`-Zusicherung
     /// auf `id` trägt (ADR-004 §4, CloudKit-Tauglichkeit) – eine doppelte ID darf hier höchstens zu

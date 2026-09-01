@@ -20,10 +20,26 @@ struct AusgabenListeFilterleiste: View {
     let zahlungsquellen: [Zahlungsquelle]
     let heute: Kalendertag
     let onFehler: (String) -> Void
+    /// Opus-Review-Befund (Runde 2, P9): Die beiden Sheets wurden ursprünglich mit lokalem `@State`
+    /// direkt auf dem `Group` dieser Ansicht präsentiert (`.sheet(isPresented:)` auf einer als
+    /// `List`/`Section`-Inhalt eingebetteten Kindview). Das präsentierte dort reproduzierbar **nie**
+    /// ein Sheet – der Picker-Tap wurde zugestellt, `zeigeMonatsauswahl`/`zeigeBenutzerdefiniertenZeitraum`
+    /// wurden nachweislich `true`, aber SwiftUI zeigte keine der beiden Sheets an. Behoben durch
+    /// Auslagerung von Zustand und Präsentation in den Aufrufer (`AusgabenListeAnsicht`), der die
+    /// Sheets – wie im strukturell identischen, bereits funktionierenden `AuswertungenAnsicht` –
+    /// direkt auf der äußeren `List` präsentiert statt auf einem verschachtelten Kindview-`Group`.
+    @Binding var zeigeMonatsauswahl: Bool
+    @Binding var zeigeBenutzerdefiniertenZeitraum: Bool
 
     @State private var unterkategorienDerGewaehltenKategorie: [Unterkategorie] = []
-    @State private var zeigeMonatsauswahl = false
-    @State private var zeigeBenutzerdefiniertenZeitraum = false
+    /// Schützt `unterkategorienLaden(fuer:)` gegen veraltete Ergebnisse bei schnellem Kategoriewechsel
+    /// (Opus-Review-Befund I-3, P9): Ohne Generationsprüfung könnte bei A→B→C ein für A gestarteter,
+    /// aber erst nach C abgeschlossener Ladevorgang `unterkategorienDerGewaehltenKategorie` noch
+    /// überschreiben, obwohl `filterkontext.kategorieID` inzwischen C ist – die Picker-Liste zeigte
+    /// dann A's Unterkategorien für eine tatsächlich auf C gesetzte Hauptkategorie. Gleiches Muster wie
+    /// `Ladekoordinator` (`Infrastruktur/Ladekoordinator.swift`), hier als eigene Instanz, weil dieser
+    /// Ladevorgang unabhängig vom Haupt-Ladevorgang der Ansicht (`AusgabenListeAnsicht.laden()`) läuft.
+    @State private var unterkategorienLadekoordinator = Ladekoordinator()
 
     private var kategorieAuswahl: Binding<UUID?> {
         Binding(
@@ -37,6 +53,15 @@ struct AusgabenListeFilterleiste: View {
 
     private var volltextEingabe: Binding<String> {
         Binding(get: { filterkontext.volltext ?? "" }, set: { filterkontext.volltext = $0 })
+    }
+
+    /// Über `mitUnterkategorie(...)` statt einer direkten Bindung an `$filterkontext.unterkategorieID`
+    /// (Opus-Review-Befund I-3, P9, Invariante 13) – siehe dort für die Begründung.
+    private var unterkategorieAuswahl: Binding<UUID?> {
+        Binding(
+            get: { filterkontext.unterkategorieID },
+            set: { filterkontext = filterkontext.mitUnterkategorie($0) }
+        )
     }
 
     /// Auswahlwerte des Zeitraum-`Picker`s. Getrennt von `Auswertungszeitraumart` selbst, weil zwei
@@ -124,7 +149,7 @@ struct AusgabenListeFilterleiste: View {
             .accessibilityIdentifier("ausgabenliste.filter.kategorie")
 
             if !unterkategorienDerGewaehltenKategorie.isEmpty {
-                Picker("ausgabenliste.filter.unterkategorie.titel", selection: $filterkontext.unterkategorieID) {
+                Picker("ausgabenliste.filter.unterkategorie.titel", selection: unterkategorieAuswahl) {
                     Text("ausgabenliste.filter.unterkategorie.alle").tag(UUID?.none)
                     ForEach(unterkategorienDerGewaehltenKategorie, id: \.metadaten.id) { unterkategorie in
                         Text(unterkategorie.name).tag(Optional(unterkategorie.metadaten.id))
@@ -161,27 +186,23 @@ struct AusgabenListeFilterleiste: View {
                 .accessibilityIdentifier("ausgabenliste.filter.volltext")
         }
         .task { await unterkategorienLaden(fuer: filterkontext.kategorieID) }
-        .sheet(isPresented: $zeigeMonatsauswahl) {
-            GewaehlterMonatAuswahl(heute: heute) { jahr, monat in
-                filterkontext.zeitraumArt = .gewaehlterMonat(jahr: jahr, monat: monat)
-            }
-        }
-        .sheet(isPresented: $zeigeBenutzerdefiniertenZeitraum) {
-            BenutzerdefinierterZeitraumAuswahl(heute: heute) { start, ende in
-                filterkontext.zeitraumArt = .benutzerdefiniert(start: start, ende: ende)
-            }
-        }
     }
 
     private func unterkategorienLaden(fuer kategorieID: UUID?) async {
+        let (_, istAktuell) = unterkategorienLadekoordinator.neuerDurchlauf()
+
         guard let kategorieID else {
+            guard istAktuell() else { return }
             unterkategorienDerGewaehltenKategorie = []
             return
         }
         do {
-            unterkategorienDerGewaehltenKategorie = try await repositories.unterkategorien.fuerKategorie(
+            let ergebnis = try await repositories.unterkategorien.fuerKategorie(
                 kategorieID, einschliesslichArchivierter: true)
+            guard istAktuell() else { return }
+            unterkategorienDerGewaehltenKategorie = ergebnis
         } catch {
+            guard istAktuell() else { return }
             unterkategorienDerGewaehltenKategorie = []
             onFehler(error.localizedDescription)
         }
@@ -202,7 +223,7 @@ struct AusgabenListeFilterleiste: View {
 }
 
 /// Sheet zur Auswahl eines beliebigen Kalendermonats (`Auswertungszeitraumart.gewaehlterMonat`).
-private struct GewaehlterMonatAuswahl: View {
+struct GewaehlterMonatAuswahl: View {
     let heute: Kalendertag
     let onUebernehmen: (Int, Int) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -210,11 +231,20 @@ private struct GewaehlterMonatAuswahl: View {
     @State private var jahr: Int
     @State private var monat: Int
 
-    init(heute: Kalendertag, onUebernehmen: @escaping (Int, Int) -> Void) {
+    /// `bestehenderWert` (Opus-Review-Befund I-6, P9, am Simulator verifiziert): War der Zeitraum
+    /// bereits auf `.gewaehlterMonat` gesetzt, öffnet dieses Sheet erneut mit genau diesem Jahr/Monat
+    /// statt – wie vor der Nachbesserung – stets mit „heute". Nur wenn zuvor eine andere Zeitraumart
+    /// galt (erste Auswahl von „Anderer Monat"), bleibt „heute" der sinnvolle Startwert.
+    init(heute: Kalendertag, bestehenderWert: Auswertungszeitraumart, onUebernehmen: @escaping (Int, Int) -> Void) {
         self.heute = heute
         self.onUebernehmen = onUebernehmen
-        _jahr = State(initialValue: heute.jahr)
-        _monat = State(initialValue: heute.monat)
+        if case .gewaehlterMonat(let jahr, let monat) = bestehenderWert {
+            _jahr = State(initialValue: jahr)
+            _monat = State(initialValue: monat)
+        } else {
+            _jahr = State(initialValue: heute.jahr)
+            _monat = State(initialValue: heute.monat)
+        }
     }
 
     private var jahre: [Int] { Array((heute.jahr - 10)...heute.jahr) }
@@ -255,7 +285,7 @@ private struct GewaehlterMonatAuswahl: View {
 /// Filterkontext übernommen wird (Invariante 9): Ein ungültiger Zeitraum (Ende vor Start, länger als
 /// ein Jahr) löst dadurch nie einen Ladevorgang mit einem später scheiternden `AusgabenFilter` aus,
 /// sondern bleibt bereits im Sheet mit einer deutschen Fehlermeldung stehen.
-private struct BenutzerdefinierterZeitraumAuswahl: View {
+struct BenutzerdefinierterZeitraumAuswahl: View {
     let heute: Kalendertag
     let onUebernehmen: (Kalendertag, Kalendertag) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -264,11 +294,22 @@ private struct BenutzerdefinierterZeitraumAuswahl: View {
     @State private var ende: Date
     @State private var fehlermeldung: String?
 
-    init(heute: Kalendertag, onUebernehmen: @escaping (Kalendertag, Kalendertag) -> Void) {
+    /// `bestehenderWert` (Opus-Review-Befund I-6, P9, am Simulator verifiziert): War der Zeitraum
+    /// bereits auf `.benutzerdefiniert` gesetzt, öffnet dieses Sheet erneut mit genau diesem
+    /// Start-/Enddatum statt stets mit „heute" für beide Felder.
+    init(
+        heute: Kalendertag, bestehenderWert: Auswertungszeitraumart,
+        onUebernehmen: @escaping (Kalendertag, Kalendertag) -> Void
+    ) {
         self.heute = heute
         self.onUebernehmen = onUebernehmen
-        _start = State(initialValue: heute.alsUTCDatum())
-        _ende = State(initialValue: heute.alsUTCDatum())
+        if case .benutzerdefiniert(let start, let ende) = bestehenderWert {
+            _start = State(initialValue: start.alsUTCDatum())
+            _ende = State(initialValue: ende.alsUTCDatum())
+        } else {
+            _start = State(initialValue: heute.alsUTCDatum())
+            _ende = State(initialValue: heute.alsUTCDatum())
+        }
     }
 
     var body: some View {

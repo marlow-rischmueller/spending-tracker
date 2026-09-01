@@ -86,4 +86,16 @@ public struct AuswertungsFilterkontext: Equatable, Hashable, Sendable {
         }
         return kopie
     }
+
+    /// Setzt eine neue Unterkategorie-Auswahl unterhalb der bereits gewählten Hauptkategorie
+    /// (Opus-Review-Befund I-3, P9). Ersetzt eine direkte Feldzuweisung an `unterkategorieID` durch
+    /// den Aufrufer (Invariante 13): Der Aufrufer wählt zwingend aus der zu `kategorieID` bereits
+    /// geladenen Unterkategorienliste aus (siehe `AusgabenListeFilterleiste`), ein hier übergebener
+    /// Wert gehört also strukturell bereits zur aktuellen Hauptkategorie – anders als bei
+    /// `mitKategorie(...)` gibt es deshalb keine eigene, erneute Prüfung gegen eine Menge gültiger IDs.
+    public func mitUnterkategorie(_ unterkategorieID: UUID?) -> AuswertungsFilterkontext {
+        var kopie = self
+        kopie.unterkategorieID = unterkategorieID
+        return kopie
+    }
 }

@@ -52,6 +52,20 @@ final class AuswertungenUITests: XCTestCase {
         auswertungenTab.tap()
     }
 
+    /// Sucht `element`, scrollt bei Bedarf mehrfach nach oben (in der Liste also nach unten) – Ausweich
+    /// gegen den dokumentierten Fallstrick „Lists sind lazy" (`docs/testing/README.md`), wenn die genaue
+    /// Scrollposition vom Testaufbau abhängt (z. B. eine zweite Kategorie-Zeile mit kleinerer Summe,
+    /// die je nach Bildschirmgröße erst unterhalb des sichtbaren Bereichs liegt).
+    @MainActor
+    @discardableResult
+    private func scrolleBisSichtbar(_ element: XCUIElement, in app: XCUIApplication, maxVersuche: Int = 4) -> Bool {
+        for _ in 0..<maxVersuche {
+            if element.waitForExistence(timeout: 1) { return true }
+            app.swipeUp()
+        }
+        return element.waitForExistence(timeout: 1)
+    }
+
     /// Öffnet über die Ausgabenliste das Bearbeiten-Formular der Zeile, deren Beschriftung `betrag`
     /// enthält (eindeutig, solange sich `betrag` von allen übrigen sichtbaren Zeilen unterscheidet).
     @MainActor
@@ -209,6 +223,318 @@ final class AuswertungenUITests: XCTestCase {
         )
     }
 
+    // MARK: - Drill-down-Wettlaufsicherheit (Opus-Review-Befund I-13, Runde 2)
+
+    /// `drillDown(in:)` lädt die gültigen Unterkategorien der Zielkategorie asynchron, bevor es den
+    /// Filterkontext setzt. Regressionstest: Ein schneller Wechsel von „Lebensmittel" zu „Wohnen" darf
+    /// nie mit einem veralteten Ergebnis für „Lebensmittel" enden, unabhängig davon, ob der erste Tap
+    /// zum Zeitpunkt des zweiten bereits vollständig verarbeitet ist (Drill-down-Ansicht sichtbar) oder
+    /// nicht (noch die ungefilterte Kategorienliste) – beide Fälle werden explizit behandelt, damit der
+    /// Test unabhängig von der tatsächlichen Ausführungsgeschwindigkeit deterministisch bleibt.
+    @MainActor
+    func testSchnellerKategorienwechselZeigtNurZuletztGewaehlteKategorie() throws {
+        let app = starteAppNachEinrichtung()
+        erfasseSchnellAusgabe(betrag: "70,00", kategorie: "Lebensmittel", in: app)
+        erfasseSchnellAusgabe(betrag: "80,00", kategorie: "Wohnen", in: app)
+        oeffneAuswertungen(app)
+
+        let lebensmittelZeile = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Lebensmittel"))
+            .firstMatch
+        let wohnenZeile = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Wohnen")).firstMatch
+        let zurueckButton = app.descendants(matching: .any)["auswertungen.kategorien.zurueck"]
+
+        // „Lebensmittel" hat die kleinere Summe, steht deshalb nach „Wohnen" in der sortierten
+        // Verteilung und liegt je nach Bildschirmgröße außerhalb des initial sichtbaren Bereichs.
+        XCTAssertTrue(scrolleBisSichtbar(lebensmittelZeile, in: app))
+        lebensmittelZeile.tap()
+        if wohnenZeile.waitForExistence(timeout: 1) {
+            wohnenZeile.tap()
+        } else {
+            // Der Drill-down für „Lebensmittel" ist bereits angewendet; das verschiebt den
+            // Scrollversatz der `List` (dokumentierter Fallstrick „Lists sind lazy") – zurück, dann
+            // erneut zu „Wohnen".
+            app.swipeDown()
+            app.swipeDown()
+            XCTAssertTrue(zurueckButton.waitForExistence(timeout: 3))
+            zurueckButton.tap()
+            XCTAssertTrue(wohnenZeile.waitForExistence(timeout: 3))
+            wohnenZeile.tap()
+        }
+
+        app.swipeDown()
+        app.swipeDown()
+        XCTAssertTrue(zurueckButton.waitForExistence(timeout: 3))
+        XCTAssertTrue(
+            app.element(dasEnthaelt: "80,00").waitForExistence(timeout: 3),
+            "Nach dem Wechsel zu „Wohnen“ muss dessen Ausgabe in der Unterkategorie-Auflistung erscheinen."
+        )
+        XCTAssertFalse(
+            app.element(dasEnthaelt: "70,00").exists,
+            "Ein veraltetes Ergebnis für „Lebensmittel“ darf die zuletzt gewählte Kategorie „Wohnen“ nicht überschreiben."
+        )
+    }
+
+    /// Ein Zeitraumwechsel direkt nach dem Antippen einer Kategorie (ohne auf den Abschluss des
+    /// Drill-downs zu warten) muss gewinnen: Der Zeitraum-Picker liegt in einer eigenen, vom
+    /// Drill-down-Inhalt unabhängigen Section und bleibt deshalb unabhängig vom
+    /// Verarbeitungsfortschritt des Kategorie-Ladevorgangs erreichbar.
+    @MainActor
+    func testZeitraumwechselDirektNachKategorieTapSetztDrillDownZurueck() throws {
+        let app = starteAppNachEinrichtung()
+        erfasseSchnellAusgabe(betrag: "90,00", kategorie: "Lebensmittel", in: app)
+        oeffneAuswertungen(app)
+
+        let lebensmittelZeile = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Lebensmittel"))
+            .firstMatch
+        let zeitraumPicker = app.descendants(matching: .any)["auswertungen.zeitraum"]
+        let zurueckButton = app.descendants(matching: .any)["auswertungen.kategorien.zurueck"]
+
+        XCTAssertTrue(lebensmittelZeile.waitForExistence(timeout: 3))
+        lebensmittelZeile.tap()
+        // Ist der Drill-down zu diesem Zeitpunkt bereits angewendet, hat sich der Scrollversatz der
+        // `List` bereits verschoben (dokumentierter Fallstrick „Lists sind lazy") und die
+        // Zeitraum-Section liegt kurzzeitig außerhalb des sichtbaren Bereichs.
+        if !zeitraumPicker.waitForExistence(timeout: 1) {
+            app.swipeDown()
+            app.swipeDown()
+        }
+        XCTAssertTrue(zeitraumPicker.waitForExistence(timeout: 3))
+        zeitraumPicker.tap()
+        app.element(mitText: "Kalenderjahr").tap()
+
+        XCTAssertTrue(
+            zurueckButton.waitForNonExistence(timeout: 3),
+            "Nach dem Zeitraumwechsel darf kein Drill-down mehr aktiv sein, auch wenn der zugehörige "
+                + "Kategorie-Ladevorgang zum Zeitpunkt des Wechsels noch lief."
+        )
+    }
+
+    /// Regressionstest zum Rücksprung „alle Kategorien": Der `auswertungen.kategorien.zurueck`-Button
+    /// existiert erst, nachdem ein Drill-down tatsächlich angewendet wurde – „vor Abschluss zurück" ist
+    /// für die Rücksprung-Aktion selbst UI-strukturell nicht erreichbar. Stattdessen prüft dieser Test
+    /// die nächstliegende, tatsächlich erreichbare Variante: Rücksprung, unmittelbar gefolgt von einem
+    /// erneuten Drill-down in dieselbe Kategorie, ohne auf die Verarbeitung des Rücksprungs zu warten –
+    /// der gemeinsame Koordinator muss auch diese schnelle Abfolge korrekt auflösen.
+    @MainActor
+    func testRuecksprungGefolgtVonSofortigemErneutenDrillDown() throws {
+        let app = starteAppNachEinrichtung()
+        erfasseSchnellAusgabe(betrag: "15,00", kategorie: "Lebensmittel", in: app)
+        oeffneAuswertungen(app)
+
+        let lebensmittelZeile = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Lebensmittel"))
+            .firstMatch
+        let zurueckButton = app.descendants(matching: .any)["auswertungen.kategorien.zurueck"]
+
+        XCTAssertTrue(lebensmittelZeile.waitForExistence(timeout: 3))
+        lebensmittelZeile.tap()
+        XCTAssertTrue(zurueckButton.waitForExistence(timeout: 3))
+        zurueckButton.tap()
+        XCTAssertTrue(lebensmittelZeile.waitForExistence(timeout: 3))
+        lebensmittelZeile.tap()
+
+        XCTAssertTrue(
+            zurueckButton.waitForExistence(timeout: 3),
+            "Der erneute Drill-down muss trotz der unmittelbar vorangegangenen Rücksprung-Aktion zuverlässig greifen."
+        )
+        XCTAssertTrue(
+            app.element(dasEnthaelt: "15,00").waitForExistence(timeout: 3),
+            "Nach dem erneuten Drill-down muss die Ausgabe wieder in der Unterkategorie-Auflistung erscheinen."
+        )
+    }
+
+    /// Regressionstest zu Opus-Review-Befund I-5 (P9): Ein Zeitraumwechsel auf „Anderer Monat“ oder
+    /// „Benutzerdefiniert“ muss den Kreisdiagramm-Drill-down ebenso zurücksetzen wie die fünf übrigen
+    /// Zeitraumarten – vor der Nachbesserung fehlte der Reset genau für diese beiden Fälle, weil der
+    /// eigentliche Zeitraumwechsel dort erst im `onUebernehmen`-Callback des jeweiligen Sheets
+    /// stattfindet, nicht schon im `Picker`-Setter, der den Reset für die übrigen fünf Fälle auslöst.
+    @MainActor
+    func testZeitraumwechselAufAnderenMonatUndBenutzerdefiniertSetztDrillDownZurueck() throws {
+        let app = starteAppNachEinrichtung()
+        legeUnterkategorieAn("Supermarkt", unter: "Lebensmittel", in: app)
+
+        let erfassungTabNachAnlage = app.tabBars.buttons["Erfassung"]
+        XCTAssertTrue(erfassungTabNachAnlage.waitForExistence(timeout: 2))
+        erfassungTabNachAnlage.tap()
+        erfasseSchnellAusgabe(betrag: "20,00", kategorie: "Lebensmittel", in: app)
+
+        oeffneAuswertungen(app)
+        let kategorieZeile = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Lebensmittel"))
+            .firstMatch
+        let zurueckButton = app.descendants(matching: .any)["auswertungen.kategorien.zurueck"]
+        let zeitraumPicker = app.descendants(matching: .any)["auswertungen.zeitraum"]
+
+        // Fall 1: „Anderer Monat“. Der Drill-down-Tap ändert die Höhe der Kategorien-Section spürbar
+        // (kleines Kreisdiagramm → größeres Unterkategorien-Diagramm plus Rücksprung-Button); UIKit
+        // verschiebt dabei den `List`-Scrollversatz, um die angetippte Zeile optisch an derselben
+        // Position zu halten – die oberhalb liegende Zeitraum-Section ist danach nicht mehr sichtbar
+        // (dokumentierter Fallstrick „Lists sind lazy", siehe `docs/testing/README.md`; ein bloßer
+        // Tab-Wechsel setzt den Scrollversatz nachweislich NICHT zurück). Ein `swipeDown()` scrollt an
+        // den Anfang der Liste zurück.
+        XCTAssertTrue(kategorieZeile.waitForExistence(timeout: 3))
+        kategorieZeile.tap()
+        XCTAssertTrue(zurueckButton.waitForExistence(timeout: 3))
+        app.swipeDown()
+        app.swipeDown()
+
+        XCTAssertTrue(zeitraumPicker.waitForExistence(timeout: 3))
+        zeitraumPicker.tap()
+        app.element(mitText: "Anderer Monat …").tap()
+        let monatPicker = app.descendants(matching: .any)["auswertungen.zeitraum.monat_sheet.monat"]
+        XCTAssertTrue(monatPicker.waitForExistence(timeout: 3))
+        monatPicker.tap()
+        // Der aktuelle Kalendermonat, nicht ein fest gewählter – die erfasste Ausgabe liegt auf
+        // „heute" und muss nach der Übernahme weiterhin in der Kategorien-Verteilung erscheinen, sonst
+        // ließe sich der Reset unten (`kategorieZeile.waitForExistence`) nicht von einem echten
+        // Leerzustand unterscheiden.
+        let heuteMonat = Calendar(identifier: .gregorian).component(.month, from: Date())
+        app.element(mitText: String(heuteMonat)).tap()
+        app.buttons["auswertungen.zeitraum.monat_sheet.uebernehmen"].tap()
+
+        XCTAssertTrue(
+            zurueckButton.waitForNonExistence(timeout: 3),
+            "Der Wechsel zu „Anderer Monat“ muss den Kreisdiagramm-Drill-down zurücksetzen."
+        )
+        XCTAssertTrue(
+            kategorieZeile.waitForExistence(timeout: 3),
+            "Nach dem Reset muss wieder die vollständige Kategorien-Verteilung sichtbar sein."
+        )
+
+        // Fall 2: „Benutzerdefiniert“ – erneuter Drill-down, dann Wechsel, mit demselben
+        // Scroll-Rücksetzen wie oben.
+        XCTAssertTrue(kategorieZeile.waitForExistence(timeout: 3))
+        kategorieZeile.tap()
+        XCTAssertTrue(zurueckButton.waitForExistence(timeout: 3))
+        app.swipeDown()
+        app.swipeDown()
+
+        XCTAssertTrue(zeitraumPicker.waitForExistence(timeout: 3))
+        zeitraumPicker.tap()
+        app.element(mitText: "Benutzerdefiniert …").tap()
+        app.buttons["auswertungen.zeitraum.benutzerdefiniert_sheet.uebernehmen"].tap()
+
+        XCTAssertTrue(
+            zurueckButton.waitForNonExistence(timeout: 3),
+            "Der Wechsel zu „Benutzerdefiniert“ muss den Kreisdiagramm-Drill-down ebenfalls zurücksetzen."
+        )
+    }
+
+    // MARK: - Erneute Auswahl und Initialisierung der Zeitraum-Sheets (Opus-Review-Befund I-6)
+
+    /// Regressionstest zu Opus-Review-Befund I-6 (P9), Zeitraumart „Anderer Monat": Der Picker muss
+    /// sich erneut öffnen lassen, nachdem dieselbe Zeitraumart bereits einmal gewählt wurde, und das
+    /// Sheet muss dabei mit dem zuvor übernommenen Monat vorbelegt sein – nicht mit „heute" (am
+    /// Simulator verifiziert: Vor der Nachbesserung zeigte das Sheet beim erneuten Öffnen den aktuellen
+    /// Kalendermonat statt des zuvor gewählten).
+    @MainActor
+    func testAndererMonatErneuteAuswahlUndInitialisierungMitBestehendemWert() throws {
+        let app = starteAppNachEinrichtung()
+        oeffneAuswertungen(app)
+
+        let zeitraumPicker = app.descendants(matching: .any)["auswertungen.zeitraum"]
+        XCTAssertTrue(zeitraumPicker.waitForExistence(timeout: 2))
+        zeitraumPicker.tap()
+        app.element(mitText: "Anderer Monat …").tap()
+
+        let monatPicker = app.descendants(matching: .any)["auswertungen.zeitraum.monat_sheet.monat"]
+        XCTAssertTrue(monatPicker.waitForExistence(timeout: 2))
+        monatPicker.tap()
+        app.element(mitText: "3").tap()
+        app.buttons["auswertungen.zeitraum.monat_sheet.uebernehmen"].tap()
+
+        let anzeige = app.descendants(matching: .any)["auswertungen.zeitraum.anzeige"]
+        XCTAssertTrue(anzeige.waitForExistence(timeout: 2))
+        XCTAssertTrue(anzeige.label.contains("März"), "Anzeige nach erster Übernahme: \(anzeige.label)")
+
+        // Erneute Auswahl derselben Zeitraumart.
+        zeitraumPicker.tap()
+        let andererMonatErneut = app.element(mitText: "Anderer Monat …")
+        XCTAssertTrue(
+            andererMonatErneut.waitForExistence(timeout: 2),
+            "Der Zeitraum-Picker muss sich auch nach bereits gewählter Zeitraumart erneut öffnen."
+        )
+        andererMonatErneut.tap()
+
+        let monatPickerErneut = app.descendants(matching: .any)["auswertungen.zeitraum.monat_sheet.monat"]
+        XCTAssertTrue(
+            monatPickerErneut.waitForExistence(timeout: 3),
+            "Das Sheet muss sich bei erneuter Auswahl derselben Zeitraumart erneut öffnen."
+        )
+        monatPickerErneut.tap()
+
+        let heuteMonat = Calendar(identifier: .gregorian).component(.month, from: Date())
+        if heuteMonat != 3 {
+            XCTAssertFalse(
+                app.element(mitText: String(heuteMonat)).isSelected,
+                "Das Sheet darf beim erneuten Öffnen nicht den aktuellen Kalendermonat vorauswählen."
+            )
+        }
+        XCTAssertTrue(
+            app.element(mitText: "3").isSelected,
+            "Das Sheet muss beim erneuten Öffnen mit dem zuvor übernommenen Monat (3) vorbelegt sein."
+        )
+    }
+
+    /// Regressionstest zu Opus-Review-Befund I-6 (P9), Zeitraumart „Benutzerdefiniert": Analog zu
+    /// „Anderer Monat" muss auch dieses Sheet bei erneuter Auswahl mit dem zuvor übernommenen
+    /// Startdatum vorbelegt sein statt mit „heute".
+    @MainActor
+    func testBenutzerdefiniertErneuteAuswahlUndInitialisierungMitBestehendemWert() throws {
+        let app = starteAppNachEinrichtung()
+        oeffneAuswertungen(app)
+
+        let zeitraumPicker = app.descendants(matching: .any)["auswertungen.zeitraum"]
+        XCTAssertTrue(zeitraumPicker.waitForExistence(timeout: 2))
+        zeitraumPicker.tap()
+        app.element(mitText: "Benutzerdefiniert …").tap()
+
+        let startKnopf = app.buttons.matching(identifier: "Datumsauswahl").element(boundBy: 0)
+        XCTAssertTrue(startKnopf.waitForExistence(timeout: 3))
+        startKnopf.tap()
+        let vorherigerMonat = app.buttons["DatePicker.PreviousMonth"]
+        XCTAssertTrue(vorherigerMonat.waitForExistence(timeout: 2))
+        vorherigerMonat.tap()
+        let tag15 = app.staticTexts["15"]
+        XCTAssertTrue(tag15.waitForExistence(timeout: 2))
+        tag15.tap()
+        app.buttons["PopoverDismissRegion"].tap()
+
+        app.buttons["auswertungen.zeitraum.benutzerdefiniert_sheet.uebernehmen"].tap()
+
+        let anzeige = app.descendants(matching: .any)["auswertungen.zeitraum.anzeige"]
+        XCTAssertTrue(anzeige.waitForExistence(timeout: 2))
+        XCTAssertTrue(anzeige.label.contains("15."), "Anzeige nach erster Übernahme: \(anzeige.label)")
+
+        // Erneute Auswahl derselben Zeitraumart.
+        zeitraumPicker.tap()
+        let benutzerdefiniertErneut = app.element(mitText: "Benutzerdefiniert …")
+        XCTAssertTrue(
+            benutzerdefiniertErneut.waitForExistence(timeout: 2),
+            "Der Zeitraum-Picker muss sich auch nach bereits gewählter Zeitraumart erneut öffnen."
+        )
+        benutzerdefiniertErneut.tap()
+
+        // Der kompakte `DatePicker`-Knopf trägt das gewählte Datum nicht in seinem
+        // Accessibility-Label (nur „Datumsauswahl", unabhängig vom Wert) – deshalb wird die
+        // Initialisierung stattdessen über das tatsächlich beobachtbare Verhalten geprüft: Direktes
+        // Übernehmen ohne weitere Eingabe muss den zuvor gewählten Tag 15 unverändert erneut anzeigen.
+        // Würde das Sheet stattdessen mit „heute" initialisieren, veränderte sich die Anzeige auf das
+        // heutige Datum (außer zufällig am 15. eines Monats).
+        let startKnopfErneut = app.buttons.matching(identifier: "Datumsauswahl").element(boundBy: 0)
+        XCTAssertTrue(
+            startKnopfErneut.waitForExistence(timeout: 3),
+            "Das Sheet muss sich bei erneuter Auswahl derselben Zeitraumart erneut öffnen."
+        )
+        app.buttons["auswertungen.zeitraum.benutzerdefiniert_sheet.uebernehmen"].tap()
+
+        XCTAssertTrue(anzeige.waitForExistence(timeout: 2))
+        XCTAssertTrue(
+            anzeige.label.contains("15."),
+            "Das Sheet muss beim erneuten Öffnen mit dem zuvor übernommenen Startdatum (Tag 15) "
+                + "vorbelegt sein – nach direktem erneuten Übernehmen ohne Eingabe zeigt die Anzeige "
+                + "sonst ein anderes (heutiges) Datum, tatsächlich: \(anzeige.label)"
+        )
+    }
+
     // MARK: - Vergleichszeitraum (K11)
 
     /// Eine Ausgabe im aktuellen Monat (100,00 €) und eine auf den Vormonat verschobene Ausgabe
@@ -246,6 +572,12 @@ final class AuswertungenUITests: XCTestCase {
     func testVergleichszeitraumBeiJahreswechselIstKorrekt() throws {
         let app = starteAppNachEinrichtung()
 
+        // T-10 (Opus-Review-Befund, P9): Beide Werte sind für jeden möglichen `aktuellerMonat`
+        // (1…12) korrekt, auch für den zuvor unausgesprochenen Grenzfall Januar
+        // (`aktuellerMonat == 1`): `tapsZuJanuar` wird dann `0` – die Ausgabe bleibt im bereits
+        // geöffneten aktuellen Monat (Januar), ohne einen einzigen „Vorheriger Monat“-Tap, was
+        // `waehleTag15VorMonaten(0, ...)` bereits unterstützt. `tapsZuDezemberVorjahr` wird dann `1`
+        // und trifft exakt Dezember des Vorjahres.
         let aktuellerMonat = Calendar(identifier: .gregorian).component(.month, from: Date())
         let tapsZuJanuar = aktuellerMonat - 1
         let tapsZuDezemberVorjahr = aktuellerMonat
@@ -277,9 +609,18 @@ final class AuswertungenUITests: XCTestCase {
         let monatPicker = app.descendants(matching: .any)["auswertungen.zeitraum.monat_sheet.monat"]
         XCTAssertTrue(monatPicker.waitForExistence(timeout: 2))
         monatPicker.tap()
-        let januarOption = app.element(mitText: "1")
-        XCTAssertTrue(januarOption.waitForExistence(timeout: 2))
-        januarOption.tap()
+        // T-10 (Opus-Review-Befund, P9): Statt des generischen `element(mitText:)` (matcht den ersten
+        // Treffer über *alle* Elementtypen) wird die Eindeutigkeit von „1“ auf dem aktuell sichtbaren
+        // Bildschirm hier ausdrücklich geprüft – schlägt dieser Test künftig durch eine mehrdeutige
+        // Textselektion fehl (z. B. durch ein SwiftUI-Layout, das „1“ zusätzlich an anderer Stelle
+        // zeigt), fällt das laut, statt eine falsche Option lautlos zu treffen.
+        let januarKandidaten = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "1"))
+        XCTAssertTrue(januarKandidaten.firstMatch.waitForExistence(timeout: 2))
+        XCTAssertEqual(
+            januarKandidaten.count, 1,
+            "Die Beschriftung „1“ (Januar) muss auf diesem Bildschirm eindeutig sein."
+        )
+        januarKandidaten.firstMatch.tap()
 
         let uebernehmen = app.buttons["auswertungen.zeitraum.monat_sheet.uebernehmen"]
         XCTAssertTrue(uebernehmen.waitForExistence(timeout: 2))

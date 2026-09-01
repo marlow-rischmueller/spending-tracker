@@ -1,11 +1,27 @@
 # P9-Akzeptanzmatrix: Übersicht, Suche und Auswertungen
 
-- Version: 1.2 (K14-Nachtrag nach REPLAN_REQUIRED: Entscheidung 16 – Sortier-Vorextraktion in
-  `AusgabeRepository.suchen(...)` als Ersatz der bisherigen direkten Sortierung auf `@Model`-Objekten,
-  Ursache und Ergebnis der K14-Messung ergänzt, fünf verpflichtende Sortier-/Limit-Regressionstests
-  aufgenommen. Korrigiert nebenbei eine Falschnummerierung im Replan-Dokument
-  `p9-k14-variante-e-befund.md`, das denselben Schritt versehentlich „Entscheidung 17“ nannte – die
-  Matrix selbst ist mit 16 die maßgebliche Nummerierung.)
+- Version: 1.4 (Gebündelte Nachbesserung nach gezielter Opus-Nachprüfung Runde 2,
+  `docs/reviews/p9-review.md` Abschnitt „Runde 2 – gezielte Opus-Nachprüfung", Befund N-1/N-2: Der in
+  Runde 1 zur Behebung von I-1 eingeführte Existenz-Fetch über `suchen(AusgabenFilter(), limit: 1)`
+  materialisierte auf dem 25.000-Ausgaben-Referenzbestand den gesamten nicht gelöschten Bestand, bevor
+  er auf eine Zeile gekürzt wurde (Median ~790 ms) – genau die Kostenstelle, die K14/Entscheidung 13
+  eigentlich beseitigen sollte. Ersetzt durch den eigenen, SQL-eingegrenzten Vertrag
+  `AusgabeRepository.gibtEsAktiveAusgabe()` (Median ~0,13 ms), der nur noch aufgerufen wird, wenn das
+  gefilterte Ergebnis leer ist. Invariante 1 unten um eine eng gefasste, geprüfte Ausnahme für genau
+  diese eine filterunabhängige Existenzfrage ergänzt (N-2) – keine allgemeine Aufweichung von UC-09.
+  N-3 bis N-10 aus derselben Nachprüfung sind laut CLAUDE.md §8 keine Blocker (kein Datenverlust, kein
+  Sicherheitsrisiko, kein Architekturbruch, kein Scope-Bruch, keine unerfüllte explizite Anforderung)
+  und bleiben dokumentierte Folgearbeit, siehe `docs/reviews/p9-review.md`. Die vorherige
+  Version-1.3-Historie (Abschnitt 7 bereinigt – „größte Einzel-Ausgaben" gehört laut Entscheidung 6 zum
+  zweiten Pflichtbudget, nicht in die dritte Messung (Befund I-2(i)); Nachtrag 4a zu Entscheidung 4
+  dokumentiert den bereits umgesetzten Standard-Zeitraumwechsel der Ausgabenliste auf `aktuellerMonat`
+  (Befund I-1)) bleibt unverändert gültig; die davor liegende Version-1.2-Historie (K14-Nachtrag
+  nach REPLAN_REQUIRED: Entscheidung 16 – Sortier-Vorextraktion in `AusgabeRepository.suchen(...)` als
+  Ersatz der bisherigen direkten Sortierung auf `@Model`-Objekten, Ursache und Ergebnis der
+  K14-Messung ergänzt, fünf verpflichtende Sortier-/Limit-Regressionstests aufgenommen; Korrektur einer
+  Falschnummerierung im Replan-Dokument `p9-k14-variante-e-befund.md`, das denselben Schritt
+  versehentlich „Entscheidung 17“ nannte – die Matrix selbst ist mit 16 die maßgebliche Nummerierung)
+  bleibt unverändert gültig.)
 - Status: **IN_PROGRESS.** Version 1.1 war APPROVED; die K14-Messung (Abschnitt 7) verfehlte das
   Auswertungsaggregat (Kalenderjahr) zunächst deutlich (443 ms statt < 250 ms), wodurch das Paket
   laut Entscheidung 12 REPLAN_REQUIRED wurde (Ursachenanalyse: `docs/reviews/p9-k14-replan.md`,
@@ -56,6 +72,15 @@
    einen Zeitraum“, ohne einen Default oder eine Auswahl zu fordern; Kapitel 4 verlangt ausdrücklich
    „kompakt“. Ein Zeitraumwechsel gehört fachlich zu den Auswertungen (F-18), nicht zur Übersicht.
    Reversible, kleine UX-Entscheidung (CLAUDE.md §13).
+4a. **Nachtrag (Opus-Review-Befund I-1, P9 v1.3): Auch die Ausgabenliste (F-20) startet mit dem
+    expliziten Standardzeitraum `aktuellerMonat`, nicht mehr mit „alle aktiven Ausgaben“ (P5/F-09).**
+    Übersicht, Ausgabenliste und Auswertungen teilen damit dieselbe Grunderwartung „ohne Auswahl zeigt
+    der Bildschirm den aktuellen Monat“ (Konsistenz mit Punkt 4 oben). Dieser Wechsel war bereits vor
+    Runde 1 im Code umgesetzt und im Testdokument nachgereicht, aber – der eigentliche Befund I-1 –
+    nie hier in der Matrix als eigene Entscheidung festgehalten; der zugehörige Leerzustandstext-Fehler
+    (`filterIstAktiv` verglich weiterhin gegen diesen neuen Default als „kein Filter aktiv“) ist im
+    selben Nachbesserungs-Commit behoben. Reversible, kleine UX-Entscheidung (CLAUDE.md §13), keine
+    neue Anforderung.
 5. **Einheitliche, reine Aggregationsfunktionen in `Auswertung.swift`** (`Sources/AusgabenDomain/Auswertung/`)
    berechnen aus einer bereits geladenen `[Ausgabe]`-Menge: Gesamtsumme, Anzahl, Verteilung nach
    Hauptkategorie, Verteilung nach Unterkategorie einer gewählten Hauptkategorie (Ausgaben ohne
@@ -271,6 +296,17 @@ CLAUDE.md §13), da keine Anforderung eine bestimmte Bibliothek vorschreibt.
 1. Jeder Repository-Aufruf einer Ansicht (Haupt-Fetch, Top-N-Fetch, Vorperioden-Fetch) leitet seinen
    `AusgabenFilter` aus genau einem `AuswertungsFilterkontext`-Wert der jeweiligen Ansicht ab – kein
    Aufruf konstruiert Filterfelder unabhängig davon (UC-09, Entscheidung 3).
+
+   **Eng gefasste Ausnahme (Opus-Review-Befund N-2, P9-Nachbesserung Runde 2, Matrix v1.4):** Der
+   Aufruf von `AusgabeRepository.gibtEsAktiveAusgabe()` in `AusgabenListeAnsicht.laden()` ist bewusst
+   **kein** aus `AuswertungsFilterkontext` abgeleiteter `AusgabenFilter`-Aufruf und keine
+   `AusgabenFilter`-Konstruktion – er trägt gar keinen `AusgabenFilter`. Er beantwortet eine einzige,
+   strukturell andere Frage: „gibt es überhaupt eine aktive Ausgabe, unabhängig vom aktuellen Filter"
+   (für den gefilterten-vs-echten Leerzustandstext, F-20/Befund I-1). Diese Ausnahme ist auf genau
+   diese eine, rein lesende Existenzfrage begrenzt – sie erlaubt **keiner** Kennzahl, keinem Diagramm
+   und keiner Liste, ihre tatsächlich angezeigten Daten unabhängig vom Filterkontext zu beziehen; UC-09
+   bleibt dafür uneingeschränkt in Kraft. Vertrag: `docs/architecture/repository-vertraege.md`,
+   Abschnitt „Abfragen für `Ausgabe`".
 2. Der Vergleichszeitraum wird ausschließlich über `AuswertungsFilterkontext.vorperiodeFilter(heute:)`
    ermittelt, nie durch eine an zweiter Stelle im UI-Code manuell kopierte Zeitraumberechnung (K11,
    Entscheidung 2).
@@ -368,7 +404,10 @@ Store aus Entscheidung 11):
 - `limit`-begrenzte „jüngste/größte Ausgaben“-Abfrage: `suchen(...)` inklusive Mapping, Median < 100 ms.
 - volles Auswertungsaggregat eines Kalenderjahres: `suchen(...)` ohne `limit` inklusive Mapping **plus**
   vollständige `Auswertung`-Berechnung (Gesamtsumme, Verteilung, Monatsverlauf, Tagesansicht,
-  wiederkehrend/unregelmäßig, größte Einzel-Ausgaben), Median < 250 ms.
+  wiederkehrend/unregelmäßig), Median < 250 ms. „Größte Einzel-Ausgaben" gehört **nicht** hierher –
+  Entscheidung 6 stellt diese Abfrage bereits unter das eigene, zweite Pflichtbudget oben
+  (`limit`-begrenzte Abfrage); die dritte Messung darf sie nicht doppelt beanspruchen (Nachbesserung
+  zu Opus-Review-Befund I-2(i), P9 v1.3).
 
 **Erreicht mit Entscheidung 16.** Ohne die Sortier-Vorextraktion verfehlte das
 Auswertungsaggregat den Zielwert deutlich (Median ~443 ms); mit ihr wird er komfortabel erreicht.

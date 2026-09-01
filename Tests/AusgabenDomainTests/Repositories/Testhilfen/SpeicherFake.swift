@@ -323,6 +323,10 @@ extension SpeicherFake: AusgabeRepository {
         return treffer
     }
 
+    func gibtEsAktiveAusgabe() async throws -> Bool {
+        ausgaben.values.contains { $0.geloeschtAm == nil }
+    }
+
     @discardableResult
     func endgueltigLoeschen(ausgabeID: UUID, heute: Kalendertag) async throws -> Grabstein {
         guard let ausgabe = ausgaben[ausgabeID] else {

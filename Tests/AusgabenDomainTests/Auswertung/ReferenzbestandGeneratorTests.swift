@@ -1,4 +1,5 @@
 import AusgabenDomain
+import AusgabenTestunterstuetzung
 import Foundation
 import Testing
 
@@ -41,6 +42,11 @@ struct ReferenzbestandGeneratorTests {
         }
     }
 
+    /// T-9 (Opus-Review-Befund, P9): Vor dieser Nachbesserung prüfte dieser Test nur `id`/`betrag`/
+    /// `datum` – eine Verschiebung nur der Kategorie-, Unterkategorie-, Händler- oder
+    /// Herkunft-Zuordnung zwischen zwei Aufrufen desselben Seeds wäre unentdeckt geblieben und hätte
+    /// den eingecheckten Fixture-Store (der nur einmalig erzeugt und danach gegen einen erneuten Aufruf
+    /// verglichen wird, siehe T-1) still von `ReferenzbestandGenerator.erzeugen()` entkoppelt.
     @Test("Zwei Aufrufe mit demselben Seed liefern ein identisches Ergebnis")
     func testDeterminismus() throws {
         let erster = try ReferenzbestandGenerator.erzeugen(seed: 7)
@@ -48,10 +54,16 @@ struct ReferenzbestandGeneratorTests {
 
         #expect(erster.kategorien.map(\.metadaten.id) == zweiter.kategorien.map(\.metadaten.id))
         #expect(erster.unterkategorien.map(\.metadaten.id) == zweiter.unterkategorien.map(\.metadaten.id))
+        #expect(erster.unterkategorien.map(\.elternKategorieID) == zweiter.unterkategorien.map(\.elternKategorieID))
         #expect(erster.haendler.map(\.metadaten.id) == zweiter.haendler.map(\.metadaten.id))
         #expect(erster.ausgaben.map(\.metadaten.id) == zweiter.ausgaben.map(\.metadaten.id))
         #expect(erster.ausgaben.map(\.betrag) == zweiter.ausgaben.map(\.betrag))
         #expect(erster.ausgaben.map(\.datum) == zweiter.ausgaben.map(\.datum))
+        #expect(erster.ausgaben.map(\.kategorieID) == zweiter.ausgaben.map(\.kategorieID))
+        #expect(erster.ausgaben.map(\.unterkategorieID) == zweiter.ausgaben.map(\.unterkategorieID))
+        #expect(erster.ausgaben.map(\.haendlerID) == zweiter.ausgaben.map(\.haendlerID))
+        #expect(erster.ausgaben.map(\.herkunft) == zweiter.ausgaben.map(\.herkunft))
+        #expect(erster.ausgaben.map(\.notiz) == zweiter.ausgaben.map(\.notiz))
     }
 
     @Test("Zwei unterschiedliche Seeds liefern unterschiedliche IDs")

@@ -1,5 +1,6 @@
 import AusgabenDomain
 import AusgabenPersistenz
+import AusgabenTestunterstuetzung
 import Foundation
 import Testing
 
@@ -22,28 +23,6 @@ struct AuswertungsPerformanceTests {
         )
     }
 
-    /// Führt `arbeit` einmal ungestoppt aus (Warm-up, Ergebnis verworfen), danach `wiederholungen`
-    /// gestoppte, unabhängige Durchläufe. Liefert Median, Minimum und Maximum.
-    private func gemesseneDauern(
-        wiederholungen: Int = 5,
-        _ arbeit: () async throws -> Void
-    ) async throws -> (median: Duration, minimum: Duration, maximum: Duration) {
-        try await arbeit()
-
-        var dauern: [Duration] = []
-        for _ in 0..<wiederholungen {
-            let start = ContinuousClock.now
-            try await arbeit()
-            dauern.append(ContinuousClock.now - start)
-        }
-        dauern.sort()
-        return (median: dauern[dauern.count / 2], minimum: dauern[0], maximum: dauern[dauern.count - 1])
-    }
-
-    private func protokolliere(_ name: String, median: Duration, minimum: Duration, maximum: Duration) {
-        print("K14-Messung „\(name)“: Median \(median), Minimum \(minimum), Maximum \(maximum)")
-    }
-
     @Test("Gefilterte Listenabfrage (ein Monat + eine Kategorie) liegt im Median unter 100 ms")
     func testGefilterteListenabfrage() async throws {
         let speicher = try fixtureSpeicher()
@@ -56,10 +35,25 @@ struct AuswertungsPerformanceTests {
         )
         let filter = AusgabenFilter(zeitraum: monat, kategorieID: kategorieID)
 
+        // T-1 (Opus-Review-Befund, P9): erwartete Trefferzahl unabhängig von `suchen(...)` selbst per
+        // reiner Swift-`filter` aus dem Referenzbestand vorausberechnet – nicht über das
+        // SQL-`#Predicate` von `SwiftDataSpeicher`, gegen das gerade geprüft wird. Ein
+        // Regressionsfehler im Zeitraum- oder Kategorie-Prädikat (z. B. 0 Treffer) lässt diesen Test
+        // dadurch fehlschlagen, statt die Suite nur schneller und grün zu machen.
+        let erwarteteTrefferzahl = bestand.ausgaben.filter {
+            $0.kategorieID == kategorieID && monat.enthaelt($0.datum)
+        }.count
+        #expect(
+            erwarteteTrefferzahl > 0,
+            "Testaufbau: Der Referenzbestand muss für diese Kombination echte Treffer enthalten."
+        )
+        let tatsaechlicheTreffer = try await repo.suchen(filter, sortierung: .datumAbsteigend)
+        #expect(tatsaechlicheTreffer.count == erwarteteTrefferzahl)
+
         let (median, minimum, maximum) = try await gemesseneDauern {
             _ = try await repo.suchen(filter, sortierung: .datumAbsteigend)
         }
-        protokolliere("Gefilterte Listenabfrage", median: median, minimum: minimum, maximum: maximum)
+        protokolliereMessung("Gefilterte Listenabfrage", median: median, minimum: minimum, maximum: maximum)
 
         #expect(median < .milliseconds(100))
     }
@@ -72,16 +66,29 @@ struct AuswertungsPerformanceTests {
     func testLimitBegrenzteAbfrage() async throws {
         let speicher = try fixtureSpeicher()
         let repo: any AusgabeRepository = speicher
+        let bestand = try ReferenzbestandGenerator.erzeugen()
         let monat = try Kalenderzeitraum(
             start: Kalendertag(jahr: 2029, monat: 6, tag: 1),
             ende: Kalendertag(jahr: 2029, monat: 6, tag: 30)
         )
         let filter = AusgabenFilter(zeitraum: monat)
 
+        // T-1 (Opus-Review-Befund, P9): Die unbegrenzte Trefferzahl muss echt über 20 liegen, sonst
+        // würde `limit: 20` unten nichts abschneiden und der Test bestünde auch bei einem kaputten
+        // `limit`-Vertrag. Erwartete Trefferzahl wieder per reiner Swift-`filter`, unabhängig vom
+        // geprüften Repository-Code.
+        let gesamttrefferOhneLimit = bestand.ausgaben.filter { monat.enthaelt($0.datum) }.count
+        #expect(
+            gesamttrefferOhneLimit > 20,
+            "Testaufbau: Der Monat muss mehr als 20 Treffer enthalten, sonst prüft `limit: 20` nichts."
+        )
+        let tatsaechlicheTreffer = try await repo.suchen(filter, sortierung: .datumAbsteigend, limit: 20)
+        #expect(tatsaechlicheTreffer.count == 20)
+
         let (median, minimum, maximum) = try await gemesseneDauern {
             _ = try await repo.suchen(filter, sortierung: .datumAbsteigend, limit: 20)
         }
-        protokolliere("Limit-begrenzte Abfrage", median: median, minimum: minimum, maximum: maximum)
+        protokolliereMessung("Limit-begrenzte Abfrage", median: median, minimum: minimum, maximum: maximum)
 
         #expect(median < .milliseconds(100))
     }
@@ -90,6 +97,7 @@ struct AuswertungsPerformanceTests {
     func testAuswertungsaggregat() async throws {
         let speicher = try fixtureSpeicher()
         let repo: any AusgabeRepository = speicher
+        let bestand = try ReferenzbestandGenerator.erzeugen()
         let jahr = try Kalenderzeitraum(
             start: Kalendertag(jahr: 2029, monat: 1, tag: 1),
             ende: Kalendertag(jahr: 2029, monat: 12, tag: 31)
@@ -100,6 +108,13 @@ struct AuswertungsPerformanceTests {
         )
         let filter = AusgabenFilter(zeitraum: jahr)
 
+        // T-1 (Opus-Review-Befund, P9): erwartete Jahres-Trefferzahl unabhängig aus dem
+        // Referenzbestand vorausberechnet, analog den beiden Tests oben.
+        let erwarteteTrefferzahl = bestand.ausgaben.filter { jahr.enthaelt($0.datum) }.count
+        #expect(erwarteteTrefferzahl > 0, "Testaufbau: Das Jahr muss echte Treffer im Referenzbestand enthalten.")
+        let tatsaechlicheTreffer = try await repo.suchen(filter, sortierung: .datumAbsteigend)
+        #expect(tatsaechlicheTreffer.count == erwarteteTrefferzahl)
+
         let (median, minimum, maximum) = try await gemesseneDauern {
             let ausgaben = try await repo.suchen(filter, sortierung: .datumAbsteigend)
             _ = Auswertung.gesamtsummeCent(ausgaben)
@@ -109,7 +124,7 @@ struct AuswertungsPerformanceTests {
             _ = Auswertung.tagesansicht(ausgaben: ausgaben.filter { juni.enthaelt($0.datum) }, monat: juni)
             _ = Auswertung.herkunftAufteilung(ausgaben)
         }
-        protokolliere("Auswertungsaggregat (Kalenderjahr)", median: median, minimum: minimum, maximum: maximum)
+        protokolliereMessung("Auswertungsaggregat (Kalenderjahr)", median: median, minimum: minimum, maximum: maximum)
 
         #expect(median < .milliseconds(250))
     }

@@ -515,4 +515,44 @@ struct AusgabeRepositoryPersistenzTests {
         let gefunden = try #require(await repo.finden(id: gespeichert.metadaten.id))
         #expect(gefunden.kategorieID == unbekannteKategorieID)
     }
+
+    // MARK: - Existenzprüfung (F-20, Opus-Review-Befund N-1/I-1, P9-Nachbesserung Runde 2)
+
+    @Test("gibtEsAktiveAusgabe liefert false für einen völlig leeren Bestand")
+    func testGibtEsAktiveAusgabeBeiLeeremBestand() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        #expect(try await repo.gibtEsAktiveAusgabe() == false)
+    }
+
+    @Test("gibtEsAktiveAusgabe liefert true, sobald mindestens eine aktive Ausgabe existiert")
+    func testGibtEsAktiveAusgabeBeiAktiverAusgabe() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let tag = try heute()
+        _ = try await repo.speichern(ausgabe(datum: tag, heute: tag), heute: tag)
+
+        #expect(try await repo.gibtEsAktiveAusgabe() == true)
+    }
+
+    @Test("gibtEsAktiveAusgabe ignoriert Papierkorb-Einträge – ein Bestand ausschließlich im Papierkorb liefert false")
+    func testGibtEsAktiveAusgabeIgnoriertPapierkorb() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let tag = try heute()
+        _ = try await repo.speichern(ausgabe(datum: tag, heute: tag).geloescht(am: tag), heute: tag)
+
+        #expect(try await repo.gibtEsAktiveAusgabe() == false)
+    }
+
+    @Test("gibtEsAktiveAusgabe liefert true, wenn neben Papierkorb-Einträgen auch eine aktive Ausgabe existiert")
+    func testGibtEsAktiveAusgabeBeiGemischtemBestand() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let tag = try heute()
+        _ = try await repo.speichern(ausgabe(datum: tag, heute: tag).geloescht(am: tag), heute: tag)
+        _ = try await repo.speichern(ausgabe(datum: tag, heute: tag), heute: tag)
+
+        #expect(try await repo.gibtEsAktiveAusgabe() == true)
+    }
 }

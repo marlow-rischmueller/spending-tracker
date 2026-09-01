@@ -1,3 +1,4 @@
+import AusgabenDomain
 import Foundation
 
 /// Ein deterministisch erzeugter Referenzbestand für die K14-Leistungsmessung
@@ -24,10 +25,21 @@ public enum ReferenzbestandGenerator {
     public static let anzahlHaendler = 300
     public static let jahreZeitraum = 5
 
-    /// Fester Bezugstag: „heute“ für die Zukunftsprüfung von `Ausgabe` und das Ende des
+    /// Fester Bezugstag: „heute” für die Zukunftsprüfung von `Ausgabe` und das Ende des
     /// 5-Jahres-Fensters. Ein Literal statt einer injizierten `Uhr`, weil der Referenzbestand
     /// unabhängig vom tatsächlichen Ausführungstag immer identisch sein muss.
-    public static let heute = Kalendertag(geprueft: 2031, 12, 31)
+    ///
+    /// Über die öffentliche, validierende `Kalendertag`-Schnittstelle statt des modulinternen
+    /// `init(geprueft:_:_:)` (Opus-Review-Befund I-11, P9): Dieser Typ liegt seit der Nachbesserung in
+    /// einem eigenen SwiftPM-Target und hat auf den internen Initialisierer keinen Zugriff mehr. Kein
+    /// `try!` (von `NeverUseForceTry` verboten) – `guard`/`preconditionFailure` statt Force-Try/-Unwrap
+    /// für denselben, offensichtlich gültigen Literalwert.
+    public static let heute: Kalendertag = {
+        guard let heute = try? Kalendertag(jahr: 2031, monat: 12, tag: 31) else {
+            preconditionFailure("2031-12-31 ist ein gültiges Kalenderdatum")
+        }
+        return heute
+    }()
 
     /// Feste Installations-ID für alle erzeugten Entitäten – der Referenzbestand simuliert eine
     /// einzelne Installation, keine Synchronisation zwischen mehreren Geräten.

@@ -69,6 +69,15 @@ final class AusgabenListeFilterUITests: XCTestCase {
         schliessen.tap()
     }
 
+    /// Monat und Jahr des Kalendermonats vor „heute“ – unabhängig vom Ausführungstag, inklusive
+    /// Jahreswechsel im Januar. Testcode, nicht `Sources/` – ADR-006 gilt nur für die Fachlogik selbst.
+    private func vormonatJahrUndMonat() -> (jahr: Int, monat: Int) {
+        let calendar = Calendar(identifier: .gregorian)
+        let vormonatDatum = calendar.date(byAdding: .month, value: -1, to: Date()) ?? Date()
+        let komponenten = calendar.dateComponents([.year, .month], from: vormonatDatum)
+        return (komponenten.year ?? 2026, komponenten.month ?? 1)
+    }
+
     @MainActor
     private func setzeHaendler(_ text: String, in app: XCUIApplication) {
         let haendlerFeld = app.textFields["erfassung.detail.haendler"]
@@ -182,6 +191,32 @@ final class AusgabenListeFilterUITests: XCTestCase {
         )
     }
 
+    // MARK: - Leerzustandstext bei Ausgaben außerhalb des Standardzeitraums (Opus-Review-Befund I-1)
+
+    /// Der Standardzeitraum der Ausgabenliste ist seit F-20 selbst `aktuellerMonat` – eine Ausgabe, die
+    /// (durch Verschieben ins Vormonat) außerhalb dieses Zeitraums liegt, darf trotz vorhandener Daten
+    /// nicht den echten Leerzustand „Noch keine Ausgabe erfasst“ zeigen, sondern den gefilterten
+    /// Leerzustand „Keine Ausgaben für diese Filterauswahl“ (vor der Nachbesserung verglich der
+    /// Leerzustandstext `filterkontext` gegen sich selbst als Standardwert und war dadurch nie in der
+    /// Lage, diesen Fall zu erkennen).
+    @MainActor
+    func testAusgabenlisteZeigtGefiltertenLeerzustandBeiAusgabeAusserhalbDesStandardzeitraums() throws {
+        let app = starteAppNachEinrichtung()
+
+        erfasseSchnellAusgabe(betrag: "88,88", kategorie: "Lebensmittel", in: app)
+        oeffneAusgabenliste(app)
+        oeffneBearbeitenFormular(fuerZeileMit: "88,88", in: app)
+        waehleTag15DesVormonats(in: app)
+        speichern(in: app)
+
+        XCTAssertTrue(
+            app.descendants(matching: .any)["ausgabenliste.leer_gefiltert"].waitForExistence(timeout: 3),
+            "Es existiert eine Ausgabe (nur außerhalb des Standardzeitraums) – der Leerzustand muss den "
+                + "gefilterten Text zeigen, nicht „Noch keine Ausgabe erfasst“."
+        )
+        XCTAssertFalse(app.descendants(matching: .any)["ausgabenliste.leer"].exists)
+    }
+
     // MARK: - Volltextsuche
 
     /// Ausgabe X trägt einen eindeutigen Händlernamen, Ausgabe Y eine eindeutige Notiz. Die
@@ -254,9 +289,9 @@ final class AusgabenListeFilterUITests: XCTestCase {
 
     /// Auf leerer Datenbasis (noch keine einzige Ausgabe erfasst) muss ein Suchtext aus
     /// ausschließlich Leerzeichen weiterhin den echten Leerzustand „noch keine Ausgabe erfasst“
-    /// zeigen, nicht den Leerzustand „diese Filterkombination hat keine Treffer“ – ein solcher Text
-    /// ist laut Entscheidung 14 identisch zu „kein Textfilter“, darf `filterIstAktiv` also nicht
-    /// fälschlich aktivieren.
+    /// zeigen, nicht den Leerzustand „diese Filterkombination hat keine Treffer“ – der Leerzustand
+    /// hängt seit Opus-Review-Befund I-1 (P9) nicht mehr von `filterkontext` ab, sondern davon, ob
+    /// überhaupt eine aktive Ausgabe existiert (`AusgabenListeAnsicht.gibtEsUeberhauptAusgaben`).
     @MainActor
     func testAusgabenlisteVolltextsucheMitNurLeerzeichenAufLeererDatenbasisZeigtEchtenLeerzustand() throws {
         let app = starteAppNachEinrichtung()
@@ -310,6 +345,198 @@ final class AusgabenListeFilterUITests: XCTestCase {
         XCTAssertTrue(
             unterkategoriePicker.waitForNonExistence(timeout: 3),
             "Nach dem Wechsel zu „Sonstiges“ (ohne Unterkategorien) darf keine Unterkategorie-Auswahl mehr sichtbar sein."
+        )
+    }
+
+    /// Regressionstest zu Opus-Review-Befund I-3 (P9): Ein schneller Wechsel zwischen zwei Kategorien,
+    /// die beide eigene Unterkategorien besitzen (Lebensmittel→Wohnen→Lebensmittel, ohne zwischen den
+    /// Wechseln auf das asynchrone Nachladen zu warten), darf die Unterkategorie-Auswahl niemals mit
+    /// den Unterkategorien einer zuvor gewählten, inzwischen wieder verlassenen Kategorie belassen.
+    @MainActor
+    func testSchnellerKategoriewechselZwischenZweiKategorienMitEigenenUnterkategorienZeigtNurPassendeUnterkategorien() throws {
+        let app = starteAppNachEinrichtung()
+        legeUnterkategorieAn("Supermarkt", unter: "Lebensmittel", in: app)
+        legeUnterkategorieAn("Miete", unter: "Wohnen", in: app)
+        oeffneAusgabenliste(app)
+
+        let kategoriePicker = app.descendants(matching: .any)["ausgabenliste.filter.kategorie"]
+        XCTAssertTrue(kategoriePicker.waitForExistence(timeout: 3))
+
+        // Schneller Wechsel ohne Wartezeit zwischen den einzelnen Kategoriewechseln.
+        kategoriePicker.tap()
+        app.element(mitText: "Lebensmittel").tap()
+        kategoriePicker.tap()
+        app.element(mitText: "Wohnen").tap()
+        kategoriePicker.tap()
+        app.element(mitText: "Lebensmittel").tap()
+
+        let unterkategoriePicker = app.descendants(matching: .any)["ausgabenliste.filter.unterkategorie"]
+        XCTAssertTrue(unterkategoriePicker.waitForExistence(timeout: 3))
+        unterkategoriePicker.tap()
+
+        XCTAssertTrue(
+            app.element(mitText: "Supermarkt").waitForExistence(timeout: 2),
+            "Nach dem Rückwechsel zu „Lebensmittel“ muss dessen eigene Unterkategorie „Supermarkt“ angeboten werden."
+        )
+        XCTAssertFalse(
+            app.element(mitText: "Miete").exists,
+            "Die Unterkategorie „Miete“ gehört zu „Wohnen“ und darf nach dem Wechsel zu „Lebensmittel“ nicht mehr angeboten werden."
+        )
+    }
+
+    // MARK: - Zeitraum-Sheets „Anderer Monat“/„Benutzerdefiniert“ (Opus-Review Runde 2)
+
+    /// Regressionstest zu einem in Runde 2 gemeldeten Befund: Die Sheets für „Anderer Monat“ und
+    /// „Benutzerdefiniert“ präsentierten sich in der Ausgabenliste reproduzierbar **nie** – Zustand und
+    /// `.sheet(isPresented:)` lagen auf dem verschachtelten Kindview-`Group` von
+    /// `AusgabenListeFilterleiste`, nicht auf der äußeren `List` wie im strukturell identischen,
+    /// bereits funktionierenden `AuswertungenAnsicht`. Behoben durch Auslagerung von Zustand und
+    /// Präsentation in `AusgabenListeAnsicht`. Deckt für „Anderer Monat“ den vollständigen Ablauf ab:
+    /// erstmaliges Öffnen, Übernehmen, tatsächliche Filterwirkung, erneutes Öffnen, Initialisierung mit
+    /// dem bestehenden Wert.
+    @MainActor
+    func testAndererMonatSheetPraesentiertUebernimmtUndFiltertKorrekt() throws {
+        let app = starteAppNachEinrichtung()
+
+        erfasseSchnellAusgabe(betrag: "31,00", kategorie: "Lebensmittel", in: app)
+        erfasseSchnellAusgabe(betrag: "42,00", kategorie: "Wohnen", in: app)
+        oeffneAusgabenliste(app)
+        oeffneBearbeitenFormular(fuerZeileMit: "42,00", in: app)
+        waehleTag15DesVormonats(in: app)
+        speichern(in: app)
+
+        // Standardfilter (aktueller Monat): nur die Ausgabe im aktuellen Monat ist sichtbar.
+        XCTAssertTrue(app.element(dasEnthaelt: "31,00").waitForExistence(timeout: 3))
+        XCTAssertFalse(app.element(dasEnthaelt: "42,00").exists)
+
+        let zeitraumPicker = app.descendants(matching: .any)["ausgabenliste.filter.zeitraum"]
+        XCTAssertTrue(zeitraumPicker.waitForExistence(timeout: 3))
+        zeitraumPicker.tap()
+        app.element(mitText: "Anderer Monat …").tap()
+
+        // Erstmaliges Öffnen: Das Sheet muss tatsächlich erscheinen.
+        let jahrPicker = app.descendants(matching: .any)["ausgabenliste.filter.zeitraum.monat_sheet.jahr"]
+        XCTAssertTrue(
+            jahrPicker.waitForExistence(timeout: 3),
+            "Das Anderer-Monat-Sheet muss sich beim erstmaligen Öffnen präsentieren."
+        )
+        let vormonat = vormonatJahrUndMonat()
+        jahrPicker.tap()
+        app.element(mitText: String(vormonat.jahr)).tap()
+        let monatPicker = app.descendants(matching: .any)["ausgabenliste.filter.zeitraum.monat_sheet.monat"]
+        XCTAssertTrue(monatPicker.waitForExistence(timeout: 2))
+        monatPicker.tap()
+        app.element(mitText: String(vormonat.monat)).tap()
+        // Übernehmen eines Werts.
+        app.buttons["ausgabenliste.filter.zeitraum.monat_sheet.uebernehmen"].tap()
+
+        // Tatsächliche Änderung der Zeitraumanzeige und Filterwirkung.
+        let anzeige = app.descendants(matching: .any)["ausgabenliste.filter.zeitraum.anzeige"]
+        XCTAssertTrue(anzeige.waitForExistence(timeout: 3))
+        XCTAssertTrue(
+            app.element(dasEnthaelt: "42,00").waitForExistence(timeout: 3),
+            "Nach dem Wechsel auf den Vormonat muss die dort liegende Ausgabe sichtbar werden."
+        )
+        XCTAssertFalse(
+            app.element(dasEnthaelt: "31,00").exists,
+            "Die Ausgabe im (jetzt nicht mehr gewählten) aktuellen Monat darf nicht mehr sichtbar sein."
+        )
+
+        // Erneutes Öffnen, Initialisierung mit dem bestehenden Wert.
+        zeitraumPicker.tap()
+        let andererMonatErneut = app.element(mitText: "Anderer Monat …")
+        XCTAssertTrue(
+            andererMonatErneut.waitForExistence(timeout: 2),
+            "Der Zeitraum-Picker muss sich auch nach bereits gewählter Zeitraumart erneut öffnen."
+        )
+        andererMonatErneut.tap()
+        let monatPickerErneut = app.descendants(matching: .any)["ausgabenliste.filter.zeitraum.monat_sheet.monat"]
+        XCTAssertTrue(
+            monatPickerErneut.waitForExistence(timeout: 3),
+            "Das Sheet muss sich bei erneuter Auswahl derselben Zeitraumart erneut öffnen."
+        )
+        monatPickerErneut.tap()
+        XCTAssertTrue(
+            app.element(mitText: String(vormonat.monat)).isSelected,
+            "Das Sheet muss beim erneuten Öffnen mit dem zuvor übernommenen Monat vorbelegt sein."
+        )
+    }
+
+    /// Analog zu „Anderer Monat“ oben, für „Benutzerdefiniert“ – zusätzlich mit einem Zeitraum, der
+    /// beide erfassten Ausgaben einschließt, um die tatsächliche Filterwirkung eindeutig zu belegen.
+    @MainActor
+    func testBenutzerdefiniertSheetPraesentiertUebernimmtUndFiltertKorrekt() throws {
+        let app = starteAppNachEinrichtung()
+
+        erfasseSchnellAusgabe(betrag: "51,00", kategorie: "Lebensmittel", in: app)
+        erfasseSchnellAusgabe(betrag: "62,00", kategorie: "Wohnen", in: app)
+        oeffneAusgabenliste(app)
+        oeffneBearbeitenFormular(fuerZeileMit: "62,00", in: app)
+        waehleTag15DesVormonats(in: app)
+        speichern(in: app)
+
+        XCTAssertTrue(app.element(dasEnthaelt: "51,00").waitForExistence(timeout: 3))
+        XCTAssertFalse(app.element(dasEnthaelt: "62,00").exists)
+
+        let zeitraumPicker = app.descendants(matching: .any)["ausgabenliste.filter.zeitraum"]
+        XCTAssertTrue(zeitraumPicker.waitForExistence(timeout: 3))
+        zeitraumPicker.tap()
+        app.element(mitText: "Benutzerdefiniert …").tap()
+
+        // Erstmaliges Öffnen: Das Sheet muss tatsächlich erscheinen.
+        let startKnopf = app.buttons.matching(identifier: "Datumsauswahl").element(boundBy: 0)
+        XCTAssertTrue(
+            startKnopf.waitForExistence(timeout: 3),
+            "Das Benutzerdefiniert-Sheet muss sich beim erstmaligen Öffnen präsentieren."
+        )
+        startKnopf.tap()
+        let vorherigerMonat = app.buttons["DatePicker.PreviousMonth"]
+        XCTAssertTrue(vorherigerMonat.waitForExistence(timeout: 2))
+        vorherigerMonat.tap()
+        let tag15 = app.staticTexts["15"]
+        XCTAssertTrue(tag15.waitForExistence(timeout: 2))
+        tag15.tap()
+        app.buttons["PopoverDismissRegion"].tap()
+
+        // Übernehmen eines Werts (Ende bleibt „heute“ – Start auf den 15. des Vormonats gesetzt).
+        app.buttons["ausgabenliste.filter.zeitraum.benutzerdefiniert_sheet.uebernehmen"].tap()
+
+        // Tatsächliche Änderung der Zeitraumanzeige und Filterwirkung: Beide Ausgaben liegen jetzt im
+        // Zeitraum [15. des Vormonats … heute].
+        let anzeige = app.descendants(matching: .any)["ausgabenliste.filter.zeitraum.anzeige"]
+        XCTAssertTrue(anzeige.waitForExistence(timeout: 3))
+        XCTAssertTrue(anzeige.label.contains("15."), "Anzeige nach Übernahme: \(anzeige.label)")
+        XCTAssertTrue(
+            app.element(dasEnthaelt: "51,00").waitForExistence(timeout: 3),
+            "Die Ausgabe im aktuellen Monat muss im erweiterten Zeitraum weiterhin sichtbar sein."
+        )
+        XCTAssertTrue(
+            app.element(dasEnthaelt: "62,00").waitForExistence(timeout: 3),
+            "Die auf den 15. des Vormonats verschobene Ausgabe muss jetzt ebenfalls sichtbar sein."
+        )
+
+        // Erneutes Öffnen, Initialisierung mit dem bestehenden Wert: Direktes erneutes Übernehmen ohne
+        // Eingabe muss den zuvor gewählten Tag 15 unverändert erneut anzeigen (der kompakte
+        // `DatePicker`-Knopf trägt das Datum selbst nicht in seinem Accessibility-Label).
+        zeitraumPicker.tap()
+        let benutzerdefiniertErneut = app.element(mitText: "Benutzerdefiniert …")
+        XCTAssertTrue(
+            benutzerdefiniertErneut.waitForExistence(timeout: 2),
+            "Der Zeitraum-Picker muss sich auch nach bereits gewählter Zeitraumart erneut öffnen."
+        )
+        benutzerdefiniertErneut.tap()
+        let startKnopfErneut = app.buttons.matching(identifier: "Datumsauswahl").element(boundBy: 0)
+        XCTAssertTrue(
+            startKnopfErneut.waitForExistence(timeout: 3),
+            "Das Sheet muss sich bei erneuter Auswahl derselben Zeitraumart erneut öffnen."
+        )
+        app.buttons["ausgabenliste.filter.zeitraum.benutzerdefiniert_sheet.uebernehmen"].tap()
+
+        XCTAssertTrue(anzeige.waitForExistence(timeout: 2))
+        XCTAssertTrue(
+            anzeige.label.contains("15."),
+            "Das Sheet muss beim erneuten Öffnen mit dem zuvor übernommenen Startdatum (Tag 15) "
+                + "vorbelegt sein, tatsächlich: \(anzeige.label)"
         )
     }
 }

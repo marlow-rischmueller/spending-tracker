@@ -297,4 +297,33 @@ struct AusgabeRepositoryVertragsTests {
         #expect(ersterAufruf.map(\.metadaten.id) == Array(erwarteteKopfmenge))
         #expect(zweiterAufruf.map(\.metadaten.id) == Array(erwarteteKopfmenge))
     }
+
+    // MARK: - Existenzprüfung (F-20, Opus-Review-Befund N-1/I-1, P9-Nachbesserung Runde 2)
+
+    @Test("gibtEsAktiveAusgabe liefert false für einen völlig leeren Bestand")
+    func testGibtEsAktiveAusgabeBeiLeeremBestand() async throws {
+        let speicher = SpeicherFake()
+        #expect(try await speicher.gibtEsAktiveAusgabe() == false)
+    }
+
+    @Test(
+        "gibtEsAktiveAusgabe liefert true, sobald mindestens eine aktive Ausgabe existiert, auch außerhalb jedes Filters"
+    )
+    func testGibtEsAktiveAusgabeBeiAktiverAusgabe() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        _ = try await speicher.speichern(
+            ausgabe(datum: try Kalendertag(jahr: 2020, monat: 1, tag: 1), heute: tag), heute: tag)
+
+        #expect(try await speicher.gibtEsAktiveAusgabe() == true)
+    }
+
+    @Test("gibtEsAktiveAusgabe ignoriert Papierkorb-Einträge – ein Bestand ausschließlich im Papierkorb liefert false")
+    func testGibtEsAktiveAusgabeIgnoriertPapierkorb() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        _ = try await speicher.speichern(ausgabe(datum: tag, heute: tag, geloeschtAm: tag), heute: tag)
+
+        #expect(try await speicher.gibtEsAktiveAusgabe() == false)
+    }
 }

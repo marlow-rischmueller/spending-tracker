@@ -45,7 +45,20 @@ public enum Auswertung {
         return
             summenNachKategorie
             .map { KategorieAnteil(kategorieID: $0.key, summeCent: $0.value) }
-            .sorted { $0.summeCent > $1.summeCent }
+            .sorted(by: kategorieAnteilVorSortierschluessel)
+    }
+
+    /// Deterministischer Tie-Break bei Summengleichstand (Opus-Review-Befund I-7, P9): Ohne diesen
+    /// zweiten Vergleich wäre die Reihenfolge zweier Kategorien mit exakt gleicher Summe von der
+    /// Iterationsreihenfolge des internen `[UUID: Int64]`-Dictionaries abhängig – randomisiert je
+    /// Prozessstart, nicht nur je Programmlauf identisch. Das beträfe sowohl die Zeilenreihenfolge als
+    /// auch die Kreisdiagramm-Farbzuordnung (`repository-vertraege.md` begründet dieselbe
+    /// Tie-Break-Notwendigkeit bereits für `AusgabenSortierung`).
+    private static func kategorieAnteilVorSortierschluessel(_ erster: KategorieAnteil, _ zweiter: KategorieAnteil)
+        -> Bool
+    {
+        if erster.summeCent != zweiter.summeCent { return erster.summeCent > zweiter.summeCent }
+        return erster.kategorieID.uuidString < zweiter.kategorieID.uuidString
     }
 
     /// Ein Anteil der Unterkategorie-Verteilung innerhalb einer Hauptkategorie. `unterkategorieID ==
@@ -75,7 +88,18 @@ public enum Auswertung {
         return
             summenNachUnterkategorie
             .map { UnterkategorieAnteil(unterkategorieID: $0.key, summeCent: $0.value) }
-            .sorted { $0.summeCent > $1.summeCent }
+            .sorted(by: unterkategorieAnteilVorSortierschluessel)
+    }
+
+    /// Deterministischer Tie-Break bei Summengleichstand, analog `kategorieAnteilVorSortierschluessel`
+    /// (Opus-Review-Befund I-7, P9). `nil` (Posten „ohne Unterkategorie“) sortiert dabei vor jeder
+    /// echten `UUID`, da der leere String lexikografisch vor jedem UUID-String liegt – ein fester,
+    /// reproduzierbarer Platz statt einer weiteren Zufallsquelle.
+    private static func unterkategorieAnteilVorSortierschluessel(
+        _ erster: UnterkategorieAnteil, _ zweiter: UnterkategorieAnteil
+    ) -> Bool {
+        if erster.summeCent != zweiter.summeCent { return erster.summeCent > zweiter.summeCent }
+        return (erster.unterkategorieID?.uuidString ?? "") < (zweiter.unterkategorieID?.uuidString ?? "")
     }
 
     // MARK: - Monatsverlauf/Tagesansicht (F-19)

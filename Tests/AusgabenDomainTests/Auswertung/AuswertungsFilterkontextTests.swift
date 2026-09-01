@@ -125,10 +125,11 @@ struct AuswertungsFilterkontextTests {
         let unterkategorie = UUID()
         let kontextOhneAuswahl = AuswertungsFilterkontext(zeitraumArt: .aktuellerMonat)
 
-        // Drill-down: Hauptkategorie wählen, dann Unterkategorie separat setzen (UI-Fluss).
-        var nachDrillDown = kontextOhneAuswahl.mitKategorie(
-            hauptkategorie, gueltigeUnterkategorienIDs: [unterkategorie])
-        nachDrillDown.unterkategorieID = unterkategorie
+        // Drill-down: Hauptkategorie wählen, dann Unterkategorie separat setzen (UI-Fluss) – über
+        // `mitUnterkategorie(...)`, nicht per direkter Feldmutation (Opus-Review-Befund I-3, P9).
+        let nachDrillDown = kontextOhneAuswahl.mitKategorie(
+            hauptkategorie, gueltigeUnterkategorienIDs: [unterkategorie]
+        ).mitUnterkategorie(unterkategorie)
         #expect(nachDrillDown.kategorieID == hauptkategorie)
         #expect(nachDrillDown.unterkategorieID == unterkategorie)
 
@@ -136,5 +137,33 @@ struct AuswertungsFilterkontextTests {
         let nachRuecksprung = nachDrillDown.mitKategorie(nil, gueltigeUnterkategorienIDs: [unterkategorie])
         #expect(nachRuecksprung.kategorieID == nil)
         #expect(nachRuecksprung.unterkategorieID == nil)
+    }
+
+    // MARK: - mitUnterkategorie (Opus-Review-Befund I-3, P9)
+
+    @Test("mitUnterkategorie setzt ausschließlich das Unterkategorie-Feld, alle übrigen Felder bleiben unverändert")
+    func testMitUnterkategorieSetztNurDiesesFeld() {
+        let kategorieID = UUID()
+        let unterkategorieID = UUID()
+        let kontext = AuswertungsFilterkontext(
+            zeitraumArt: .kalenderjahr,
+            kategorieID: kategorieID,
+            haendlerID: UUID(),
+            herkunft: .manuell,
+            volltext: "supermarkt"
+        )
+
+        let ergebnis = kontext.mitUnterkategorie(unterkategorieID)
+
+        #expect(ergebnis.unterkategorieID == unterkategorieID)
+        #expect(ergebnis.kategorieID == kategorieID)
+        #expect(ergebnis.zeitraumArt == kontext.zeitraumArt)
+        #expect(ergebnis.haendlerID == kontext.haendlerID)
+        #expect(ergebnis.herkunft == kontext.herkunft)
+        #expect(ergebnis.volltext == kontext.volltext)
+
+        let zurueckgesetzt = ergebnis.mitUnterkategorie(nil)
+        #expect(zurueckgesetzt.unterkategorieID == nil)
+        #expect(zurueckgesetzt.kategorieID == kategorieID)
     }
 }

@@ -124,6 +124,39 @@ Kreisdiagramm). Das ist Fachlogik der jeweiligen Auswertung (P9) auf den von `su
 zurückgelieferten Ausgaben, nicht Aufgabe des Repositorys – eine vorzeitige Festlegung der
 P9-Aggregationsform wäre spekulativ gewesen.
 
+**Reine Existenzfrage, getrennt von `suchen(...)` (Opus-Review-Befund N-1/I-1, P9-Nachbesserung
+Runde 2).** `AusgabeRepository.gibtEsAktiveAusgabe() async throws -> Bool` liefert `true`, sobald
+irgendeine nicht im Papierkorb befindliche Ausgabe existiert – unabhängig von jedem `AusgabenFilter`.
+Eng gefasste Ausnahme von Invariante 1 (P9-Akzeptanzmatrix Abschnitt 5): Diese eine Frage ist
+absichtlich vom Filterkontext einer Ansicht losgelöst, weil sie den gefilterten- vom echten
+Leerzustand unterscheiden muss (F-20) – „gibt es überhaupt eine aktive Ausgabe, unabhängig davon, ob
+sie in den aktuellen Filter fällt".
+
+Bewusst **kein** `suchen(AusgabenFilter(), limit: 1)`: Der `limit`-Vertrag von `suchen(...)` begrenzt
+erst *nach* vollständigem Fetch und vollständiger Sortierung (Entscheidung 16 sortiert bewusst
+vorab extrahierte Schlüssel aller Treffer). Eine über `suchen(...)` gestellte Existenzfrage
+materialisierte deshalb vor dieser Nachbesserung den **gesamten** nicht gelöschten Bestand, bevor sie
+auf eine Zeile gekürzt wurde – auf dem 25.000-Ausgaben-Referenzbestand gemessen mit einem Median von
+~790 ms (`docs/reviews/p9-review.md`, Abschnitt „Runde 2 – gezielte Opus-Nachprüfung", Befund N-1).
+`gibtEsAktiveAusgabe()` ist deshalb ein eigener, engerer Vertrag: Jede Implementierung muss höchstens
+eine Zeile materialisieren, nicht sortieren und nicht auf `Ausgabe` mappen (`SwiftDataSpeicher` setzt
+das über `FetchDescriptor.fetchLimit = 1` ohne `SortDescriptor` um – SwiftData übersetzt das in ein
+echtes SQL `LIMIT 1`, nicht ein nachträgliches Swift-`prefix(1)`). Aufrufer stellen diese Frage nur,
+wenn ein bereits gefiltertes Ergebnis leer ist (`AusgabenListeAnsicht.laden()`) – bei einem
+nichtleeren gefilterten Ergebnis ist bereits bewiesen, dass mindestens eine aktive Ausgabe existiert,
+eine zusätzliche Abfrage wäre reiner Mehraufwand.
+
+**Volltext-Normalisierung (P9-Akzeptanzmatrix Entscheidung 14, ergänzt als Opus-Review-Befund I-10).**
+`AusgabenFilter.volltext` wird von **beiden** `AusgabeRepository`-Implementierungen (`SpeicherFake`,
+`SwiftDataSpeicher`) ausschließlich über `AusgabenSuche.normalisierterVolltext(_ volltext: String?) ->
+String?` (`Sources/AusgabenDomain/Repositories/AusgabenSuchfehler.swift`) ausgewertet, nicht über eine
+lokale `!volltext.isEmpty`-Prüfung je Implementierung: trimmt `.whitespacesAndNewlines`, liefert `nil`
+bei `nil`-Eingabe oder rein leerem/whitespace-Ergebnis, sonst den getrimmten String. Ein Suchtext aus
+ausschließlich Leerzeichen/Tabs ist dadurch für beide Implementierungen identisch zu „kein Textfilter"
+– ohne diese gemeinsame Prüfung könnte eine Implementierung einen solchen Text fälschlich aktiv
+anwenden (praktisch nie ein Treffer, aus Nutzersicht ein unerklärter Leerzustand), während die andere
+ihn korrekt ignoriert.
+
 ## Referentielle Eindeutigkeit und Löschregeln (K-Präzisierungen, ADR-004)
 
 - `StammdatenLoeschFehler.nochReferenziert`: gemeinsamer Fehler für alle vier

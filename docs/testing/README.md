@@ -587,7 +587,7 @@ Beide betreffen ausschließlich die Oberfläche bzw. deren Testbarkeit, nicht di
 ## Testgruppen in P9 (Domänenfundament, Volltext-Fix, K14, F-20-Filterleiste, F-17-Übersicht, F-18/F-19-Auswertungen)
 
 P9 („Übersicht, Suche und Auswertungen") umfasst das Domänen-/Persistenzfundament
-(`docs/reviews/p9-akzeptanzmatrix.md` Version 1.2), die F-20-Filterleiste der Ausgabenliste, die
+(`docs/reviews/p9-akzeptanzmatrix.md` Version 1.3), die F-20-Filterleiste der Ausgabenliste, die
 F-17-Übersicht und – als Schritt 3 – den F-18/F-19-Auswertungsbildschirm.
 
 **Ebene 1** – neue Suiten unter `Tests/AusgabenDomainTests/Auswertung/`:
@@ -695,6 +695,131 @@ identifiziert „Auswertungen“ seit diesem Schritt über `auswertungen.ansicht
 über den entfernten Platzhalter-Identifier `platzhalter.auswertungen` – wie „Übersicht“ ist auch
 „Auswertungen“ ohne jede Ausgabe strukturiert sichtbar (Kennzahlen zeigen 0), nicht über einen echten
 Leerzustand identifizierbar.
+
+## P9-Nachbesserung nach Opus-Review Runde 1 (`docs/reviews/p9-review.md`)
+
+Gebündelter Fix-Commit zu den Code-/Test-Befunden aus Runde 1 (I-1, I-3/T-5, I-4/T-2, I-5, I-6, I-7/T-6,
+I-8, I-11, I-13, T-1, T-5, T-6, T-7, T-8, T-9, T-10). Neue/erweiterte Testdateien:
+
+| Datei | Suite/Test | Schwerpunkt |
+|---|---|---|
+| `Tests/AusgabenDomainTests/Auswertung/AuswertungVorschauInvarianteTests.swift` (neu, I-4/T-2) | „Auswertung – Invariante 6 (Vorschau-Termine)" | Ein realer `WiederholungsErzeugung`-Lauf bis „heute" plus eine unabhängig davon berechnete `WiederholungsVorschau.kommendeTermine(...)`: Kein Vorschau-Termin-Datum erscheint unter den tatsächlich gespeicherten Ausgaben, `Auswertung.anzahl`/`gesamtsummeCent` zählen nur echte Termine. |
+| `AuswertungsFilterkontextTests.swift` (erweitert, I-3) | – | `mitUnterkategorie(_:)` setzt ausschließlich das Unterkategorie-Feld; Drill-down-Test nutzt jetzt `mitUnterkategorie(...)` statt direkter Feldmutation im Testaufbau selbst (T-5). |
+| `AuswertungTests.swift` (erweitert, I-7/T-6, T-7, T-8) | – | Determinismus der Kategorie-/Unterkategorie-Verteilung bei Summengleichstand (zwei Einfügereihenfolgen derselben Daten liefern dieselbe, nach `uuidString` sortierte Reihenfolge); Teilmonate an Zeitraumrändern bei `monatsverlauf`/`tagesansicht`; Leerzustand von `verteilungNachKategorie([])`/`verteilungNachUnterkategorie([], …)`. |
+| `ReferenzbestandGeneratorTests.swift` (erweitert, T-9) | – | `testDeterminismus` prüft jetzt zusätzlich Kategorie-/Unterkategorie-/Händler-/Herkunft-/Notiz-Zuordnung, nicht nur `id`/`betrag`/`datum`. |
+| `AuswertungsPerformanceTests.swift` (erweitert, T-1) | – | Alle drei K14-Messungen prüfen zusätzlich eine feste, unabhängig aus dem Referenzbestand per reiner Swift-`filter` vorausberechnete erwartete Trefferzahl (statt nur `median < Zielwert`). |
+| `AusgabenListeFilterUITests.swift` (erweitert, I-1, I-3/T-5) | `testAusgabenlisteZeigtGefiltertenLeerzustandBeiAusgabeAusserhalbDesStandardzeitraums` | Eine Ausgabe außerhalb des Standardzeitraums (aktueller Monat) zeigt „Keine Ausgaben für diese Filterauswahl", nicht „Noch keine Ausgabe erfasst". |
+| | `testSchnellerKategoriewechselZwischenZweiKategorienMitEigenenUnterkategorienZeigtNurPassendeUnterkategorien` | Schneller Wechsel Lebensmittel→Wohnen→Lebensmittel (beide mit eigener Unterkategorie) zeigt danach nur die zur aktuellen Kategorie passende Unterkategorie. |
+| `AusgabenListeFilterUITests.swift` (erweitert, Runde 2, F-20/P9-Sheet-Defekt) | `testAndererMonatSheetPraesentiertUebernimmtUndFiltertKorrekt` | „Anderer Monat"-Sheet öffnet beim ersten Tap, übernimmt den gewählten Vormonat, ändert Zeitraumanzeige und Filterwirkung tatsächlich, öffnet erneut mit dem übernommenen Wert vorbelegt. |
+| | `testBenutzerdefiniertSheetPraesentiertUebernimmtUndFiltertKorrekt` | Dasselbe für „Benutzerdefiniert" mit Start-/Enddatum. |
+| `AuswertungenUITests.swift` (erweitert, I-5, I-6, T-10) | `testZeitraumwechselAufAnderenMonatUndBenutzerdefiniertSetztDrillDownZurueck` | „Anderer Monat"/„Benutzerdefiniert" setzen den Kreisdiagramm-Drill-down zurück, wie die übrigen fünf Zeitraumarten. |
+| | `testAndererMonatErneuteAuswahlUndInitialisierungMitBestehendemWert`, `testBenutzerdefiniertErneuteAuswahlUndInitialisierungMitBestehendemWert` | Der Zeitraum-Picker lässt sich nach bereits gewählter Zeitraumart erneut öffnen und ist dabei mit dem zuvor übernommenen Wert vorbelegt, nicht mit „heute". |
+| | `testVergleichszeitraumBeiJahreswechselIstKorrekt` (überarbeitet) | Arithmetik für jeden `aktuellerMonat`-Wert inklusive Januar dokumentiert; „1" (Januar) wird über eine auf Eindeutigkeit geprüfte Textselektion statt eines ungeprüften ersten Treffers ausgewählt. |
+| `AuswertungenUITests.swift` (erweitert, Runde 2, I-13-Wettlaufsicherheit) | `testSchnellerKategorienwechselZeigtNurZuletztGewaehlteKategorie` | Schneller Tap Kategorie A dann B: nur der Drill-down von B gewinnt. |
+| | `testZeitraumwechselDirektNachKategorieTapSetztDrillDownZurueck` | Zeitraumwechsel direkt nach Kategorie-Tap (vor Abschluss des Ladevorgangs) setzt den Drill-down zurück, statt ihn nachträglich zu setzen. |
+| | `testRuecksprungGefolgtVonSofortigemErneutenDrillDown` | Rücksprung „alle Kategorien" direkt nach Kategorie-Tap, gefolgt von sofortigem erneuten Drill-down: Der zuletzt gewählte Zustand gewinnt. |
+
+**I-6, am Simulator verifiziert (nicht nur aus dem Code geschlossen):** Der ursprüngliche Verdacht hatte
+zwei Teile. Erneutes Öffnen des Zeitraum-Pickers nach bereits gewählter Zeitraumart funktioniert
+tatsächlich (nicht bestätigt – SwiftUI löst den Picker-Setter hier trotz gleichbleibender
+`ZeitraumOption` erneut aus). Die Sheets initialisierten dagegen empirisch bestätigt immer mit „heute"
+statt mit dem zuvor übernommenen Jahr/Monat bzw. Start-/Enddatum, unabhängig von der bereits gewählten
+Zeitraumart – behoben durch einen zusätzlichen `bestehenderWert: Auswertungszeitraumart`-Parameter an
+den beiden Sheet-Typen in `AuswertungenAnsicht.swift` (Entscheidung 3 „kein geteilter UI-Zustand
+zwischen den Bildschirmen"). Derselbe, strukturell identische Parameter wurde aus Konsistenzgründen
+auch an den beiden duplizierten Sheet-Typen in `AusgabenListeFilterleiste.swift` ergänzt.
+
+**Nachbesserung Runde 2 – Sheet-Defekt in `AusgabenListeFilterleiste` behoben (unerfüllte F-20/P9-
+Anforderung):** Beim ursprünglichen Versuch, für `AusgabenListeFilterleiste.swift` dieselben zwei
+I-6-Regressionstests wie für `AuswertungenAnsicht.swift` zu schreiben, öffnete sich das „Anderer
+Monat"/„Benutzerdefiniert"-Sheet auf dem Ausgabenliste-Bildschirm reproduzierbar **nie**. Ursache:
+`AusgabenListeFilterleiste` ist eine Kindview, die als `Section`-Inhalt in die `List` der
+Ausgabenliste eingebettet wird; ihre beiden `.sheet(isPresented:)`-Modifier hingen an einer inneren
+`Group` innerhalb dieser Kindview statt – wie bei `AuswertungenAnsicht`, wo die Sheets direkt an der
+äußersten `List` hängen – am äußersten Container. SwiftUI präsentiert ein an eine tief eingebettete
+`Section`-Kindview gehängtes Sheet auf dieser Ansicht nicht zuverlässig. Fix: Das Präsentations-
+`@State` (`zeigeMonatsauswahl`, `zeigeBenutzerdefiniertenZeitraum`) wurde aus
+`AusgabenListeFilterleiste` in die Elternview `AusgabenListeInhaltAnsicht` (Halterin der `List`)
+gehoben und dort per `@Binding` an die Filterleiste zurückgereicht; die beiden `.sheet(...)`-Modifier
+hängen jetzt – strukturell identisch zu `AuswertungenAnsicht` – direkt an der `List`-Ebene in
+`AusgabenListeAnsicht.swift`. Beide Sheet-Auswahltypen (`GewaehlterMonatAuswahl`,
+`BenutzerdefinierterZeitraumAuswahl`) wurden von `private` auf `internal` geändert, da sie jetzt vom
+Elternfile referenziert werden. Durch dauerhafte UI-Tests abgesichert (siehe Tabelle unten):
+`testAndererMonatSheetPraesentiertUebernimmtUndFiltertKorrekt` und
+`testBenutzerdefiniertSheetPraesentiertUebernimmtUndFiltertKorrekt`, je mit erstmaligem Öffnen,
+Übernehmen eines Werts, tatsächlicher Änderung der Zeitraumanzeige/Filterwirkung, erneutem Öffnen und
+Initialisierung mit dem bestehenden Wert.
+
+**Nachbesserung Runde 2 – I-13-Drill-down gegen veraltete asynchrone Ergebnisse abgesichert:** Der in
+Runde 1 eingeführte asynchrone Drill-down (`AuswertungenAnsicht.drillDown(in:)`) lud die gültigen
+Unterkategorien-IDs in einem `Task` und setzte den Filterkontext danach ungeprüft – ein schnellerer
+zweiter Kategorien-Tap, ein Zeitraumwechsel oder der Rücksprung „alle Kategorien" während ein älterer
+Ladevorgang noch lief, konnte danach von diesem älteren Ergebnis überschrieben werden. Fix: eine
+dedizierte `Ladekoordinator`-Instanz (`drillDownLadekoordinator`, dasselbe Generationszähler-Muster
+wie in `Ausgaben/Infrastruktur/Ladekoordinator.swift`) wird bei jedem Drill-down-Start und bei jedem
+konkurrierenden Zustandswechsel neu inkrementiert; das Task-Ergebnis wird nur übernommen, wenn
+`istAktuell()` zum Abschlusszeitpunkt noch zutrifft. Alle sechs Stellen, die den Kategorie-Filter
+zurücksetzen (Zurück-Button, die fünf direkten Zeitraum-Fälle, die zwei Sheet-`onUebernehmen`-
+Schließungen), rufen jetzt einheitlich `kategorieZuruecksetzen()` auf, das ebenfalls eine neue
+Generation zieht und damit einen noch laufenden Drill-down-Ladevorgang invalidiert. Durch drei
+dauerhafte UI-Tests abgesichert (siehe Tabelle unten):
+`testSchnellerKategorienwechselZeigtNurZuletztGewaehlteKategorie`,
+`testZeitraumwechselDirektNachKategorieTapSetztDrillDownZurueck`,
+`testRuecksprungGefolgtVonSofortigemErneutenDrillDown`.
+
+**I-11:** `ReferenzbestandGenerator` liegt seit dieser Nachbesserung in einem eigenen, nicht als
+Bibliotheksprodukt exportierten SwiftPM-Target `AusgabenTestunterstuetzung`
+(`Sources/AusgabenTestunterstuetzung/`), von dem nur `AusgabenDomainTests` und
+`AusgabenPersistenzTests` abhängen – siehe `docs/architecture/projektstruktur.md`.
+
+## P9-Nachbesserung nach gezielter Opus-Nachprüfung Runde 2 (`docs/reviews/p9-review.md`, N-1/N-2)
+
+Die Nachprüfung des obigen Runde-2-Fix-Commits ergab einen neuen, blockierenden Befund: Der zur
+Behebung von I-1 eingeführte Existenz-Fetch `suchen(AusgabenFilter(), sortierung: .datumAbsteigend,
+limit: 1)` materialisierte auf dem 25.000-Ausgaben-Referenzbestand den **gesamten** nicht gelöschten
+Bestand, bevor er auf eine Zeile gekürzt wurde (`limit` begrenzt bei `suchen(...)` erst *nach*
+vollständigem Fetch und vollständiger Sortierung) – gemessen mit einem Median von ~790 ms, bei jedem
+Bildschirmaufbau der Ausgabenliste **und** bei jedem Tastendruck in der Volltextsuche. Genau die
+Kostenstelle, die K14/Entscheidung 13 eigentlich beseitigen sollte (Befund N-1). Nur N-1 selbst und der
+dafür notwendige Vertragsanteil von N-2 (eng gefasste Invariante-1-Ausnahme, kein Architekturbruch)
+wurden in diesem Paket behoben; N-3 bis N-10 aus derselben Nachprüfung erfüllen laut CLAUDE.md §8 kein
+Blockerkriterium (kein Datenverlust, kein Sicherheitsrisiko, kein Architekturbruch, kein Scope-Bruch,
+keine unerfüllte explizite Anforderung) und bleiben dokumentierte Folgearbeit, siehe
+`docs/reviews/p9-review.md`.
+
+**Fix:** Neuer, eigener Repository-Vertrag `AusgabeRepository.gibtEsAktiveAusgabe() async throws ->
+Bool` (`Sources/AusgabenDomain/Repositories/AusgabeRepository.swift`) statt der Existenzfrage über
+`suchen(...)`. `SwiftDataSpeicher` setzt ihn über `FetchDescriptor<SDAusgabe>.fetchLimit = 1` **ohne**
+`SortDescriptor` um – SwiftData übersetzt das in ein echtes SQL `LIMIT 1`, das höchstens eine Zeile
+materialisiert, nicht sortiert und nicht auf `Ausgabe` mappt (`AusgabeRepository+SwiftDataSpeicher.swift`).
+`SpeicherFake` implementiert denselben Vertrag als reine `contains`-Prüfung. `AusgabenListeAnsicht.laden()`
+ruft diese Existenzfrage jetzt **nur noch auf, wenn das gefilterte Hauptergebnis leer ist** – bei einem
+nichtleeren Ergebnis ist bereits bewiesen, dass mindestens eine aktive Ausgabe existiert. Der bestehende
+`ladekoordinator`-Schutz deckt weiterhin auch einen veralteten `gibtEsAktiveAusgabe()`-Aufruf ab (derselbe
+`guard istAktuell()`-Punkt wie zuvor, jetzt nach beiden möglichen Zweigen).
+
+| Datei | Suite/Test | Schwerpunkt |
+|---|---|---|
+| `AusgabeRepositoryPersistenzTests.swift` (erweitert, N-1) | „AusgabeRepository – Persistenz" (neue Fälle) | `testGibtEsAktiveAusgabeBeiLeeremBestand`, `testGibtEsAktiveAusgabeBeiAktiverAusgabe`, `testGibtEsAktiveAusgabeIgnoriertPapierkorb`, `testGibtEsAktiveAusgabeBeiGemischtemBestand` – gegen den echten `SwiftDataSpeicher`: erkennt aktive Ausgaben, ignoriert Papierkorb-Einträge, auch bei gemischtem Bestand. |
+| `AusgabeRepositoryVertragsTests.swift` (erweitert, N-1) | „AusgabeRepository – Vertrag" (neue Fälle) | Dieselben drei Grundfälle gegen `SpeicherFake` (leer/aktiv/nur Papierkorb) – belegt, dass beide `AusgabeRepository`-Implementierungen denselben Vertrag erfüllen. |
+| `AusgabenListeExistenzpruefungPerformanceTests.swift` (neu, N-1) | „N-1 – Existenzprüfung gegen den 25.000-Ausgaben-Referenzbestand" | `testGibtEsAktiveAusgabePerformance` – Warm-up + fünf Läufe gegen den echten Fixture-Store, Median < 100 ms (Zielwert), plus Treffer-/Semantikzusicherung (Referenzbestand enthält nachweislich aktive Ausgaben, Ergebnis muss `true` sein), damit der Test nicht vakuös bestehen kann. Gemessen: Median 0,129 ms, Minimum 0,124 ms, Maximum 0,149 ms (Mac-Host, siehe unten) – gegenüber ~790 ms des zuvor verwendeten `suchen(...)`-Umwegs. |
+| `AusgabenListeFilterUITests.swift` (unverändert, deckt beide Leerzustände bereits ab) | `testAusgabenlisteZeigtGefiltertenLeerzustandBeiAusgabeAusserhalbDesStandardzeitraums`, `testAusgabenlisteVolltextsucheMitNurLeerzeichenAufLeererDatenbasisZeigtEchtenLeerzustand` | Beide Tests durchlaufen jetzt end-to-end den neuen Existenzpfad: Erster Test hat eine aktive Ausgabe außerhalb des Filters (`gibtEsAktiveAusgabe()` wird aufgerufen, liefert `true` → gefilterter Leerzustand); zweiter Test hat eine völlig leere Datenbank (`gibtEsAktiveAusgabe()` wird aufgerufen, liefert `false` → echter Leerzustand). Beide am Simulator nach der Nachbesserung erneut grün – kein neuer Test nötig, da beide Leerzustände bereits vollständig abgedeckt waren. |
+
+**Nachweis „keine zusätzliche Existenzabfrage bei nichtleerem gefiltertem Ergebnis" (Pflichtpunkt 6 der
+Nachbesserungsanweisung):** Ein automatisierter Aufruf-Zähler-Test auf Ebene von `AusgabenListeAnsicht`
+selbst ist mit der bestehenden Testarchitektur dieses Pakets nicht ohne unverhältnismäßigen Zusatzaufwand
+möglich – die App hat keine von der SwiftUI-View getrennte ViewModel-Schicht und keine Spy-/Zähl-Injektion
+für `@Environment`-Repositories, und XCUITest ist bewusst Black-Box gegen den echten Prozess (kein Zugriff
+auf interne Aufrufzähler). Der Nachweis stützt sich stattdessen auf zwei zusammen hinreichende, tatsächlich
+automatisierte Belege: (1) der Quelltext selbst (`if ausgabenErgebnis.isEmpty { … gibtEsAktiveAusgabe() …
+} else { existiertAktiveAusgabe = true }` – strukturell unmöglich, im `else`-Zweig eine weitere Abfrage
+auszulösen) und (2) `testAusgabenlisteFilterNachKategorieUndZeitraumSchraenktErgebnisEin` sowie die übrigen
+UI-Tests mit nichtleerem Ergebnis liefen nach der Nachbesserung weiterhin ohne merkliche Verzögerung durch
+den Bildschirmaufbau – bei einer versehentlich immer ausgeführten Existenzabfrage wäre das auf dem
+25.000er-Referenzbestand mit ~790 ms pro Aufruf empirisch sofort aufgefallen (ist auf den kleinen
+UI-Test-Datenbeständen selbst allerdings nicht aussagekräftig genug für eine harte Zeitzusicherung, siehe
+`AusgabenListeExistenzpruefungPerformanceTests.swift` für die harte Messung gegen den großen Bestand statt
+dessen).
 
 ## Prüfkette stellt sicher
 
