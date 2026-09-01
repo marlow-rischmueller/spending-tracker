@@ -80,11 +80,25 @@ final class ErfassungDetailUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["erfassung.rueckgaengig.hinweis"].waitForExistence(timeout: 2))
     }
 
+    /// - Parameter ausserhalbDesAktuellenMonats: Seit P9 filtert `AusgabenListeAnsicht` standardmäßig
+    ///   auf den aktuellen Monat (F-20). Ein Eintrag, dessen Datum zuvor auf den Vormonat verschoben
+    ///   wurde (`waehleTag15DesVormonats`), fällt aus diesem Standardfilter heraus – `true` weitet den
+    ///   Zeitraumfilter auf „Letzte 365 Tage“, bevor die erste Zeile gesucht wird.
     @MainActor
-    private func oeffneAusgabenlisteUndErsteZeile(_ app: XCUIApplication) {
+    private func oeffneAusgabenlisteUndErsteZeile(_ app: XCUIApplication, ausserhalbDesAktuellenMonats: Bool = false) {
         let ausgabenTab = app.tabBars.buttons["Ausgaben"]
         XCTAssertTrue(ausgabenTab.waitForExistence(timeout: 2))
         ausgabenTab.tap()
+
+        if ausserhalbDesAktuellenMonats {
+            let zeitraumPicker = app.descendants(matching: .any)["ausgabenliste.filter.zeitraum"]
+            XCTAssertTrue(zeitraumPicker.waitForExistence(timeout: 3))
+            zeitraumPicker.tap()
+            let letzte365Tage = app.element(mitText: "Letzte 365 Tage")
+            XCTAssertTrue(letzte365Tage.waitForExistence(timeout: 2))
+            letzte365Tage.tap()
+        }
+
         let zeile = app.descendants(matching: .any)["ausgabenliste.zeile"]
         XCTAssertTrue(zeile.waitForExistence(timeout: 3))
         zeile.tap()
@@ -166,8 +180,9 @@ final class ErfassungDetailUITests: XCTestCase {
         speichern.tap()
 
         // Beobachtbarer Zustand: Der Eintrag erneut öffnen und prüfen, dass alle vier Änderungen aus
-        // der Persistenz zurückgelesen wurden – nicht nur, dass „Speichern" ohne Fehler durchlief.
-        oeffneAusgabenlisteUndErsteZeile(app)
+        // der Persistenz zurückgelesen wurden – nicht nur, dass „Speichern" ohne Fehler durchlief. Das
+        // Datum liegt jetzt im Vormonat, außerhalb des seit P9 geltenden Standardfilters.
+        oeffneAusgabenlisteUndErsteZeile(app, ausserhalbDesAktuellenMonats: true)
 
         let datumsauswahlNachher = app.buttons["Datumsauswahl"]
         XCTAssertTrue(datumsauswahlNachher.waitForExistence(timeout: 2))

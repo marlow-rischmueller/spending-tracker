@@ -584,11 +584,12 @@ Beide betreffen ausschließlich die Oberfläche bzw. deren Testbarkeit, nicht di
   bereits in P6 dokumentierte Fallstrick-Familie „Container-Identifier überschreibt Kind-Identifier"
   (dort: `VStack`, hier zusätzlich `Section`).
 
-## Testgruppen in P9 (bisher: Domänenfundament, Volltext-Fix, K14 – UI folgt)
+## Testgruppen in P9 (bisher: Domänenfundament, Volltext-Fix, K14, F-20-Filterleiste – Übersicht/Auswertungen folgen)
 
 P9 („Übersicht, Suche und Auswertungen") ist zum Zeitpunkt dieses Eintrags mit dem
-Domänen-/Persistenzfundament (`docs/reviews/p9-akzeptanzmatrix.md` Version 1.2) begonnen, die
-Oberfläche (Übersicht/Ausgabenliste-Filter/Auswertungen) folgt als eigener Schritt.
+Domänen-/Persistenzfundament (`docs/reviews/p9-akzeptanzmatrix.md` Version 1.2) sowie der F-20-
+Filterleiste der Ausgabenliste begonnen; Übersicht (F-17) und Auswertungen (F-18/F-19) folgen als
+eigene Schritte.
 
 **Ebene 1** – neue Suiten unter `Tests/AusgabenDomainTests/Auswertung/`:
 
@@ -612,6 +613,32 @@ Oberfläche (Übersicht/Ausgabenliste-Filter/Auswertungen) folgt als eigener Sch
 Vorextraktion) inklusive verworfener Alternativen (rohe SQL-Aggregation, native SwiftData-
 Attribut-Projektion, Schema-Split): `docs/reviews/p9-k14-replan.md`,
 `docs/reviews/p9-k14-variante-b-befund.md`, `docs/reviews/p9-k14-variante-e-befund.md`.
+
+**Ebene 3** – `AusgabenUITests/`: F-20-Filterleiste der Ausgabenliste (`AusgabenListeAnsicht` erhält
+einen eigenen `AuswertungsFilterkontext` mit explizitem Default `aktuellerMonat`,
+`AusgabenListeFilterleiste.swift` neu):
+
+| Datei | Test | Schwerpunkt |
+|---|---|---|
+| `AusgabenListeFilterUITests.swift` (neu) | `testAusgabenlisteFilterNachKategorieUndZeitraumSchraenktErgebnisEin` | Drei über die Oberfläche persistierte Ausgaben (zwei Kategorien, eine per Bearbeiten-Formular auf den Vormonat verschoben); Zeitraumfilter „Letzte 365 Tage" und Kategoriefilter „Lebensmittel" schränken die sichtbare Liste beide tatsächlich ein, nicht nur der Standardfilter. |
+| | `testAusgabenlisteVolltextsucheFindetHaendlerUndNotiz` | Zwei Ausgaben mit eindeutigem Händlernamen bzw. eindeutiger Notiz; die Suche findet beide unabhängig voneinander. |
+| | `testAusgabenlisteVolltextsucheMitNurLeerzeichenZeigtVollstaendigeListe` | Ein Suchtext aus ausschließlich Leerzeichen zeigt die vollständige Liste (Entscheidung 14, jetzt auch über die Filterleiste selbst geprüft, nicht nur die Repository-Ebene). |
+| | `testKategoriewechselInDerAusgabenlisteSetztNichtPassendeUnterkategorieZurueck` | Nach Auswahl einer Unterkategorie verschwindet die Unterkategorie-Auswahl vollständig, sobald auf eine Hauptkategorie ohne Unterkategorien gewechselt wird (Entscheidung 15/Invariante 13) – beobachtet über die tatsächliche Filteroberfläche. |
+
+**Neuer Fallstrick (weitere Ausprägung der bereits oben dokumentierten Familie „Container-Identifier
+überschreibt Kind-Identifier"):** Ein `.accessibilityIdentifier(...)` auf einer `Section`, die zum
+Zeitpunkt der Prüfung genau ein sichtbares Kindelement enthält (hier: genau eine Ausgabe in der
+Liste), überschrieb dessen eigenen, auf dem `Button` gesetzten Identifier – `"ausgabenliste.zeile"`
+war dann nicht mehr auffindbar, stattdessen erschien der Section-Identifier
+(`"ausgabenliste.liste"`) auf dem Zeilen-Button selbst. Behoben durch ersatzloses Entfernen des
+zuvor ungenutzten Section-Identifiers; kein Test adressierte ihn.
+
+**Bestehender Test angepasst:** `ErfassungDetailUITests.testBearbeitenAktualisiertDatumUnterkategorieZahlungsquelleUndNotiz`
+verschiebt eine Ausgabe testweise auf den Vormonat und öffnet sie danach erneut über die
+Ausgabenliste – seit dem neuen Standardfilter „aktueller Monat" fällt sie dabei aus der
+Standardansicht heraus. Der gemeinsame Hilfsmethoden-Parameter
+`ausserhalbDesAktuellenMonats` weitet den Zeitraumfilter in diesem Fall auf „Letzte 365 Tage", bevor
+die Zeile gesucht wird.
 
 ## Prüfkette stellt sicher
 

@@ -1,14 +1,11 @@
 import AusgabenDomain
 import SwiftUI
 
-/// Chronologische Liste aktiver Ausgaben mit Bearbeiten-Einstieg (F-09).
-///
-/// Bewusst **ohne** Filter, Suche oder Volltextsuche (F-20): Die durchsuchbare Ausgabenliste mit
-/// strukturierten Filtern ist laut Roadmap Aufgabe von P9 („Übersicht, Suche und Auswertungen“), das
-/// denselben Filterkontext auch für Kennzahlen und Diagramme braucht (K11/UC-09). Dieses Paket liefert
-/// nur, was P5 laut `projektstruktur.md` („Ausgaben“) tatsächlich verantwortet: eine einfache,
-/// nach Datum absteigend sortierte Übersicht, aus der sich jede Ausgabe direkt öffnen und bearbeiten
-/// lässt.
+/// Chronologische, filter- und durchsuchbare Liste aktiver Ausgaben mit Bearbeiten-Einstieg (F-09,
+/// F-20). Die Filterleiste (`AusgabenListeFilterleiste`) und der Haupt-Fetch dieser Ansicht leiten
+/// ihren `AusgabenFilter` aus demselben `AuswertungsFilterkontext`-Wert ab (P9-Akzeptanzmatrix
+/// Entscheidung 3) – Grundlage dafür, dass Übersicht und Auswertungen (ebenfalls P9) denselben
+/// Filtermechanismus nutzen können.
 struct AusgabenListeAnsicht: View {
     @Environment(\.appRepositories) private var repositories
 
@@ -40,7 +37,14 @@ private struct AusgabenListeInhaltAnsicht: View {
     /// laut Kapitel 5 auswertbar).
     @State private var alleKategorien: [Kategorie] = []
     @State private var kategorienNachID: [UUID: Kategorie] = [:]
+    @State private var alleHaendler: [Haendler] = []
     @State private var haendlerNachID: [UUID: Haendler] = [:]
+    @State private var alleZahlungsquellen: [Zahlungsquelle] = []
+    /// Eigener Filterkontext dieser Ansicht (F-20, P9-Akzeptanzmatrix Entscheidung 3): Jeder
+    /// Repository-Aufruf dieser Ansicht leitet seinen `AusgabenFilter` aus genau diesem Wert ab.
+    /// Expliziter Default `aktuellerMonat` statt eines impliziten/leeren Zeitraums – Übersicht und
+    /// Auswertungen teilen dieselbe Erwartung „ohne Auswahl zeigt die Ansicht den aktuellen Monat“.
+    @State private var filterkontext = AuswertungsFilterkontext(zeitraumArt: .aktuellerMonat)
     /// Trägt die zu bearbeitende Ausgabe als `Identifiable`-Auswahl statt eines separaten
     /// Sichtbarkeits-Flags: `.sheet(item:)` bindet Anzeige und Inhalt an denselben Wert, sodass
     /// `ErfassungDetailAnsicht` nie mit einer noch nicht gesetzten Ausgabe aufgebaut werden kann – ein
@@ -71,36 +75,70 @@ private struct AusgabenListeInhaltAnsicht: View {
         alleKategorien.filter { !$0.archiviert }
     }
 
+    /// Ob mindestens ein Filterfeld vom Standard (`aktuellerMonat`, sonst keine Einschränkung)
+    /// abweicht – unterscheidet den echten Leerzustand „noch keine Ausgabe erfasst“ vom Leerzustand
+    /// „diese Filterkombination hat keine Treffer“ (Matrix Abschnitt 6, Fehlerfälle).
+    ///
+    /// Der Volltext wird dafür über `AusgabenSuche.normalisierterVolltext(_:)` beurteilt, nicht über
+    /// den rohen `AuswertungsFilterkontext.volltext`-Wert: Ein Suchtext aus ausschließlich Whitespace
+    /// ist laut Entscheidung 14 identisch zu „kein Textfilter“ – ohne diese Normalisierung würde ein
+    /// solcher Text hier fälschlich als aktiver Filter gelten und den Leerzustand „diese
+    /// Filterkombination hat keine Treffer“ statt „noch keine Ausgabe erfasst“ zeigen, obwohl der
+    /// Repository-Aufruf selbst denselben Text bereits wie `nil` behandelt.
+    private var filterIstAktiv: Bool {
+        var normalisiert = filterkontext
+        normalisiert.volltext = AusgabenSuche.normalisierterVolltext(filterkontext.volltext)
+        return normalisiert != AuswertungsFilterkontext(zeitraumArt: .aktuellerMonat)
+    }
+
     var body: some View {
         NavigationStack {
-            Group {
+            List {
+                Section("ausgabenliste.filter.titel") {
+                    AusgabenListeFilterleiste(
+                        filterkontext: $filterkontext,
+                        repositories: repositories,
+                        kategorien: alleKategorien,
+                        haendler: alleHaendler,
+                        zahlungsquellen: alleZahlungsquellen,
+                        heute: uhr.heute(),
+                        onFehler: { fehlermeldung = $0 }
+                    )
+                }
+
                 if ausgaben.isEmpty {
-                    ContentUnavailableView {
-                        Label("navigation.tab.ausgaben", systemImage: "list.bullet.rectangle")
-                    } description: {
-                        Text("ausgabenliste.leer")
-                    }
-                    .accessibilityIdentifier("ausgabenliste.leer")
-                } else {
-                    List(ausgaben, id: \.metadaten.id) { ausgabe in
-                        Button {
-                            bearbeitenAuswahl = BearbeitenAuswahl(id: ausgabe.metadaten.id, ausgabe: ausgabe)
-                        } label: {
-                            AusgabenZeile(
-                                ausgabe: ausgabe,
-                                kategorie: kategorienNachID[ausgabe.kategorieID],
-                                haendler: ausgabe.haendlerID.flatMap { haendlerNachID[$0] }
-                            )
-                            .contentShape(Rectangle())
+                    Section {
+                        ContentUnavailableView {
+                            Label("navigation.tab.ausgaben", systemImage: "list.bullet.rectangle")
+                        } description: {
+                            Text(filterIstAktiv ? "ausgabenliste.leer_gefiltert" : "ausgabenliste.leer")
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("ausgabenliste.zeile")
+                        .accessibilityIdentifier(filterIstAktiv ? "ausgabenliste.leer_gefiltert" : "ausgabenliste.leer")
                     }
-                    .accessibilityIdentifier("ausgabenliste.liste")
+                } else {
+                    Section {
+                        ForEach(ausgaben, id: \.metadaten.id) { ausgabe in
+                            Button {
+                                bearbeitenAuswahl = BearbeitenAuswahl(id: ausgabe.metadaten.id, ausgabe: ausgabe)
+                            } label: {
+                                AusgabenZeile(
+                                    ausgabe: ausgabe,
+                                    kategorie: kategorienNachID[ausgabe.kategorieID],
+                                    haendler: ausgabe.haendlerID.flatMap { haendlerNachID[$0] }
+                                )
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("ausgabenliste.zeile")
+                        }
+                    }
                 }
             }
             .navigationTitle("navigation.tab.ausgaben")
             .task { await laden() }
+            .onChange(of: filterkontext) { _, _ in
+                Task { await laden() }
+            }
             // P7, gezielte Nachbesserung zu Opus-Review-Befund B-4: `beiStart()`/`beiVordergrund()`/
             // `beiDatumswechsel()` laufen entkoppelt im Hintergrund (Matrix §3.3 verbietet einen
             // blockierenden App-Start) – ohne diesen schmalen Aktualisierungspfad bliebe eine dabei
@@ -159,14 +197,33 @@ private struct AusgabenListeInhaltAnsicht: View {
 
     private func laden() async {
         let (_, istAktuell) = ladekoordinator.neuerDurchlauf()
+        let heute = uhr.heute()
+
+        // Der Filter wird vor jedem Ladevorgang neu aus demselben Filterkontext abgeleitet (K11/
+        // UC-09, P9-Akzeptanzmatrix Entscheidung 3) – nie unabhängig davon konstruiert. Ein
+        // ungültiger benutzerdefinierter Zeitraum löst hier keine Abfrage aus (Invariante 9);
+        // erreicht `filterkontext` in der Praxis nicht, weil `AusgabenListeFilterleiste` bereits vor
+        // der Übernahme validiert – dennoch zur Verteidigung in der Tiefe behandelt statt erzwungen.
+        let filter: AusgabenFilter
         do {
-            async let geladeneAusgaben = repositories.ausgaben.suchen(AusgabenFilter(), sortierung: .datumAbsteigend)
+            filter = try filterkontext.aktuellerFilter(heute: heute)
+        } catch {
+            guard istAktuell() else { return }
+            ausgaben = []
+            fehlermeldung = error.localizedDescription
+            return
+        }
+
+        do {
+            async let geladeneAusgaben = repositories.ausgaben.suchen(filter, sortierung: .datumAbsteigend)
             async let geladeneKategorien = repositories.kategorien.alle(einschliesslichArchivierter: true)
             async let geladeneHaendler = repositories.haendler.alle(einschliesslichArchivierter: true)
+            async let geladeneZahlungsquellen = repositories.zahlungsquellen.alle(einschliesslichArchivierter: true)
 
             let ausgabenErgebnis = try await geladeneAusgaben
             let kategorienErgebnis = try await geladeneKategorien
             let haendlerListe = try await geladeneHaendler
+            let zahlungsquellenListe = try await geladeneZahlungsquellen
 
             // Ein währenddessen gestarteter, neuerer Durchlauf hat bereits gewonnen (oder wird es
             // gleich tun) – dieser hier verwirft sein eigenes, jetzt veraltetes Ergebnis, statt die
@@ -179,10 +236,12 @@ private struct AusgabenListeInhaltAnsicht: View {
                 alleKategorien.map { ($0.metadaten.id, $0) },
                 uniquingKeysWith: { erste, _ in erste }
             )
+            alleHaendler = haendlerListe
             haendlerNachID = Dictionary(
                 haendlerListe.map { ($0.metadaten.id, $0) },
                 uniquingKeysWith: { erster, _ in erster }
             )
+            alleZahlungsquellen = zahlungsquellenListe
         } catch {
             guard istAktuell() else { return }
             fehlermeldung = error.localizedDescription

@@ -155,6 +155,325 @@
         }
       }
     },
+    "ausgabenliste.filter.haendler.alle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Händler"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.haendler.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Händler"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.herkunft.alle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.herkunft.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Art"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.herkunft.unregelmaessig": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unregelmäßig"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.herkunft.wiederkehrend": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederkehrend"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.kategorie.alle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Kategorien"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.kategorie.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kategorie"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.unterkategorie.alle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Unterkategorien"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.unterkategorie.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterkategorie"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.volltext.platzhalter": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche nach Händler oder Notiz"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.zahlungsquelle.alle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Zahlungsquellen"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.zahlungsquelle.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zahlungsquelle"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.zeitraum.aktuellerMonat": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktueller Monat"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.zeitraum.anderer_monat": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderer Monat …"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.zeitraum.benutzerdefiniert_sheet.fehlermeldung": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungültiger Zeitraum."
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.zeitraum.benutzerdefiniert_sheet.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitraum wählen"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.zeitraum.benutzerdefiniert_waehlen": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benutzerdefiniert …"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.zeitraum.ende": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.zeitraum.kalenderjahr": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalenderjahr"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.zeitraum.letzte365Tage": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte 365 Tage"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.zeitraum.letztesKalenderjahr": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letztes Kalenderjahr"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.zeitraum.monat_sheet.jahr": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jahr"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.zeitraum.monat_sheet.monat": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monat"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.zeitraum.monat_sheet.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monat wählen"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.zeitraum.start": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.zeitraum.uebernehmen": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernehmen"
+          }
+        }
+      }
+    },
+    "ausgabenliste.filter.zeitraum.yearToDate": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seit Jahresbeginn"
+          }
+        }
+      }
+    },
     "ausgabenliste.leer": {
       "extractionState": "manual",
       "localizations": {
@@ -162,6 +481,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch keine Ausgaben erfasst."
+          }
+        }
+      }
+    },
+    "ausgabenliste.leer_gefiltert": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Ausgaben für diese Filterauswahl."
           }
         }
       }
