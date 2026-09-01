@@ -507,6 +507,369 @@
         }
       }
     },
+    "auswertungen.anzahl.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzahl Ausgaben"
+          }
+        }
+      }
+    },
+    "auswertungen.gesamtsumme.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesamtausgaben"
+          }
+        }
+      }
+    },
+    "auswertungen.groesste.leer": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Ausgaben in diesem Zeitraum."
+          }
+        }
+      }
+    },
+    "auswertungen.groesste.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größte Einzel-Ausgaben"
+          }
+        }
+      }
+    },
+    "auswertungen.herkunft.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederkehrend / Unregelmäßig"
+          }
+        }
+      }
+    },
+    "auswertungen.herkunft.unregelmaessig.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unregelmäßig"
+          }
+        }
+      }
+    },
+    "auswertungen.herkunft.wiederkehrend.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederkehrend"
+          }
+        }
+      }
+    },
+    "auswertungen.kategorien.leer": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Ausgaben in diesem Zeitraum."
+          }
+        }
+      }
+    },
+    "auswertungen.kategorien.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kategorien"
+          }
+        }
+      }
+    },
+    "auswertungen.kategorien.zurueck": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Kategorien"
+          }
+        }
+      }
+    },
+    "auswertungen.kennzahlen.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kennzahlen"
+          }
+        }
+      }
+    },
+    "auswertungen.monatsverlauf.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monatsverlauf"
+          }
+        }
+      }
+    },
+    "auswertungen.nicht_verfuegbar": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Auswertungen sind noch nicht verfügbar."
+          }
+        }
+      }
+    },
+    "auswertungen.tagesansicht.nicht_verfuegbar": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Tagesansicht ist nur für einen einzelnen Monat verfügbar."
+          }
+        }
+      }
+    },
+    "auswertungen.tagesansicht.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tagesansicht"
+          }
+        }
+      }
+    },
+    "auswertungen.unterkategorie.ohne": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Unterkategorie"
+          }
+        }
+      }
+    },
+    "auswertungen.unterkategorien.leer": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Ausgaben in dieser Kategorie."
+          }
+        }
+      }
+    },
+    "auswertungen.vergleich.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergleich zur Vorperiode"
+          }
+        }
+      }
+    },
+    "auswertungen.zeitraum.aktuellerMonat": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktueller Monat"
+          }
+        }
+      }
+    },
+    "auswertungen.zeitraum.anderer_monat": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderer Monat …"
+          }
+        }
+      }
+    },
+    "auswertungen.zeitraum.benutzerdefiniert_sheet.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitraum wählen"
+          }
+        }
+      }
+    },
+    "auswertungen.zeitraum.benutzerdefiniert_waehlen": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benutzerdefiniert …"
+          }
+        }
+      }
+    },
+    "auswertungen.zeitraum.ende": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende"
+          }
+        }
+      }
+    },
+    "auswertungen.zeitraum.kalenderjahr": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalenderjahr"
+          }
+        }
+      }
+    },
+    "auswertungen.zeitraum.letzte365Tage": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte 365 Tage"
+          }
+        }
+      }
+    },
+    "auswertungen.zeitraum.letztesKalenderjahr": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letztes Kalenderjahr"
+          }
+        }
+      }
+    },
+    "auswertungen.zeitraum.monat_sheet.jahr": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jahr"
+          }
+        }
+      }
+    },
+    "auswertungen.zeitraum.monat_sheet.monat": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monat"
+          }
+        }
+      }
+    },
+    "auswertungen.zeitraum.monat_sheet.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monat wählen"
+          }
+        }
+      }
+    },
+    "auswertungen.zeitraum.start": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        }
+      }
+    },
+    "auswertungen.zeitraum.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitraum"
+          }
+        }
+      }
+    },
+    "auswertungen.zeitraum.uebernehmen": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernehmen"
+          }
+        }
+      }
+    },
+    "auswertungen.zeitraum.yearToDate": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seit Jahresbeginn"
+          }
+        }
+      }
+    },
     "einrichtung.fertig": {
       "extractionState": "manual",
       "localizations": {
@@ -1317,17 +1680,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wiederherstellen"
-          }
-        }
-      }
-    },
-    "platzhalter.auswertungen.beschreibung": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kennzahlen, Diagramme und Vergleichszeiträume folgen in Paket P9."
           }
         }
       }

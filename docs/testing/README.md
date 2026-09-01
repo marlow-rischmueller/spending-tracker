@@ -584,12 +584,11 @@ Beide betreffen ausschließlich die Oberfläche bzw. deren Testbarkeit, nicht di
   bereits in P6 dokumentierte Fallstrick-Familie „Container-Identifier überschreibt Kind-Identifier"
   (dort: `VStack`, hier zusätzlich `Section`).
 
-## Testgruppen in P9 (bisher: Domänenfundament, Volltext-Fix, K14, F-20-Filterleiste, F-17-Übersicht – Auswertungen folgen)
+## Testgruppen in P9 (Domänenfundament, Volltext-Fix, K14, F-20-Filterleiste, F-17-Übersicht, F-18/F-19-Auswertungen)
 
-P9 („Übersicht, Suche und Auswertungen") ist zum Zeitpunkt dieses Eintrags mit dem
-Domänen-/Persistenzfundament (`docs/reviews/p9-akzeptanzmatrix.md` Version 1.2), der F-20-
-Filterleiste der Ausgabenliste und der F-17-Übersicht begonnen; Auswertungen (F-18/F-19) folgen als
-eigener Schritt.
+P9 („Übersicht, Suche und Auswertungen") umfasst das Domänen-/Persistenzfundament
+(`docs/reviews/p9-akzeptanzmatrix.md` Version 1.2), die F-20-Filterleiste der Ausgabenliste, die
+F-17-Übersicht und – als Schritt 3 – den F-18/F-19-Auswertungsbildschirm.
 
 **Ebene 1** – neue Suiten unter `Tests/AusgabenDomainTests/Auswertung/`:
 
@@ -660,6 +659,42 @@ identifiziert „Übersicht" seit F-17 über `uebersicht.ansicht` (die äußere 
 `verwaltung.liste`) statt über den entfernten Platzhalter-Identifier `platzhalter.uebersicht` – die
 Übersicht ist auch ohne jede Ausgabe strukturiert sichtbar (Gesamtsumme 0 €, Anzahl 0), anders als
 die Ausgabenliste, die dafür einen echten Leerzustand zeigt.
+
+**F-18/F-19-Auswertungen (P9 Schritt 3):** `AuswertungenAnsicht` ersetzt den Platzhalter.
+Eigenständiger `@State`-`AuswertungsFilterkontext` (Default `aktuellerMonat`, analog Übersicht/
+Ausgabenliste) mit einer eigenen, nur für diesen Bildschirm gültigen Zeitraumauswahl über alle sieben
+`Auswertungszeitraumart`-Fälle (inklusive frei gewähltem Monat und benutzerdefiniertem Zeitraum, beide
+über ein eigenes Sheet mit derselben Vorab-Validierung wie in `AusgabenListeFilterleiste`, Invariante 9
+– bewusst dupliziert statt geteilt, siehe Entscheidung 3). Haupt-, Vorperioden- und die `limit`-
+begrenzte „größte Einzel-Ausgaben“-Abfrage leiten ihren `AusgabenFilter` ausschließlich aus diesem
+Kontextwert ab. Kreisdiagramm-Drill-down (Kategorie → Unterkategorie) und Rücksprung laufen
+ausschließlich über `AuswertungsFilterkontext.mitKategorie(...)` (Entscheidung 15) – kein zweiter
+Filterzustand. Monatsverlauf, Tagesansicht (nur bei einem auf exakt einen Kalendermonat aufgelösten
+Zeitraum – sonst ein erklärender Hinweistext statt einer irreführenden Tagesreihe über mehrere Monate),
+wiederkehrend/unregelmäßig und größte Einzel-Ausgaben nutzen `Auswertung.swift` unverändert. Diagramme
+über Swift Charts (`SectorMark` für die Kreisdiagramme, `BarMark` für Monatsverlauf/Tagesansicht) – erste
+Nutzung dieses Frameworks im Projekt, keine externe Abhängigkeit.
+
+| Datei | Suite/Test | Schwerpunkt |
+|---|---|---|
+| `AusgabenUITests/AuswertungenUITests.swift` (neu) | `testAuswertungenZeigenGleicheGesamtsummeWieUebersichtFuerDenselbenZeitraum` | UC-09-Regressionstest: Übersicht und Auswertungen zeigen für dieselben Testdaten und denselben Zeitraum (aktueller Monat) dieselbe Gesamtsumme. |
+| | `testKreisdiagrammDrillDownZeigtUnterkategorienDerGewaehltenHauptkategorie` | Eine Ausgabe mit gesetzter Unterkategorie „Supermarkt“ unter „Lebensmittel“: Ein Tap auf die Kategorie-Zeile zeigt die Unterkategorie-Verteilung mit „Supermarkt“ und einen Rücksprung, der die vollständige Kategorien-Verteilung wiederherstellt. |
+| | `testVergleichszeitraumZeigtKorrektenVorherigenMonat` | K11 für den Standardfall (aktueller Monat), identischer Aufbau wie der entsprechende Übersicht-Test, jetzt über die Auswertungen. |
+| | `testVergleichszeitraumBeiJahreswechselIstKorrekt` | K11 über eine Jahresgrenze: Zeitraum „Anderer Monat“ auf Januar des laufenden Jahres gestellt, Vorperiode ist Dezember des Vorjahres. Die Anzahl der Kalendernavigationsschritte zu den Testdaten wird im Testcode aus dem tatsächlichen Ausführungsdatum berechnet (`Calendar`/`Date` sind hier zulässig – ADR-006 gilt für `Sources/`, nicht für Testcode), damit der Test unabhängig vom Ausführungstag deterministisch denselben Jahreswechsel-Fall trifft. |
+| | `testBenutzerdefinierterZeitraumLehntMehrAlsEinJahrAb` | Ein Startdatum 24 Monate vor dem Standard-Enddatum „heute“ liegt garantiert über einem Jahr zurück, unabhängig vom Ausführungstag – die Übernahme zeigt die deutsche Fehlermeldung im Sheet statt eine Abfrage auszulösen (Invariante 9). |
+| | `testLeererZeitraumZeigtLeerzustandOhneAbsturz` | „Letztes Kalenderjahr“ auf einer frischen, leeren App zeigt die erklärten Leerzustände (Kategorien, größte Ausgaben) und eine Gesamtsumme von 0 – kein Absturz, kein unerklärter leerer Diagrammbereich. |
+
+**Fallstrick (Lists sind lazy):** Die „Größte Einzel-Ausgaben“-Section ist die letzte von sieben
+Sections der Auswertungen-`List` und auf dem Simulator-Bildschirm ohne Scrollen nicht materialisiert –
+ein reiner `.exists`-Check ohne vorheriges `app.swipeUp()` schlägt fehl, obwohl das Element bei
+sichtbarem Bereich vorhanden wäre (SwiftUI `List` erzeugt Zeilen außerhalb des Viewports lazy, anders
+als z. B. ein `VStack`). Behoben durch einen `swipeUp()` vor dem Leerzustands-Check.
+
+**Bestehender Test angepasst:** `AusgabenUITests.testJederBereichZeigtNachAntippenGenauSeinenEigenenInhalt`
+identifiziert „Auswertungen“ seit diesem Schritt über `auswertungen.ansicht` (die äußere `List`) statt
+über den entfernten Platzhalter-Identifier `platzhalter.auswertungen` – wie „Übersicht“ ist auch
+„Auswertungen“ ohne jede Ausgabe strukturiert sichtbar (Kennzahlen zeigen 0), nicht über einen echten
+Leerzustand identifizierbar.
 
 ## Prüfkette stellt sicher
 

@@ -21,12 +21,14 @@ final class AusgabenUITests: XCTestCase {
     /// `VStack`-Container überschreibt dort die Identifier mehrerer Kindelemente (u. a. TextField und
     /// Button), anders als bei einem `List`/`Form`-Container (z. B. `einrichtung.ansicht`), dessen
     /// Zeilen eigene, unabhängige Accessibility-Elemente bleiben (per `app.debugDescription`
-    /// verifiziert).
+    /// verifiziert). „Auswertungen“ zeigt seit P9 Schritt 3 den echten Auswertungsbildschirm,
+    /// identifiziert über die äußere Liste (`auswertungen.ansicht`), analog „Übersicht“ auch bei
+    /// fehlenden Daten strukturiert sichtbar statt leer.
     private let bereiche: [(tabTitel: String, platzhalterIdentifier: String)] = [
         ("Übersicht", "uebersicht.ansicht"),
         ("Ausgaben", "ausgabenliste.leer"),
         ("Erfassung", "erfassung.betrag"),
-        ("Auswertungen", "platzhalter.auswertungen"),
+        ("Auswertungen", "auswertungen.ansicht"),
         ("Verwaltung", "verwaltung.liste"),
     ]
 
