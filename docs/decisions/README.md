@@ -33,6 +33,7 @@ wurde; leere Vorlagen sind nicht Teil der Projektdokumentation.
 | [ADR-008](ADR-008-datenschutz-und-geraetesicherheit.md) | Datenschutz und Gerätesicherheit | Angenommen |
 | [ADR-009](ADR-009-konfliktstrategie.md) | Konflikt- und Zusammenführungsstrategie | Angenommen |
 | [ADR-010](ADR-010-projekt-und-modulstruktur.md) | Projekt- und Modulstruktur | Angenommen |
+| [ADR-012](ADR-012-lokale-signing-konfiguration.md) | Lokale Signing-Konfiguration | Angenommen |
 
 Die Befunde, aus denen diese Entscheidungen hervorgegangen sind, sind im
 [Spezifikations-Review](../02_spezifikations_review_und_praezisierungen.md)

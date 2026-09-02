@@ -1,0 +1,10 @@
+// Versionierte Signing-Konfiguration für das App-Ziel (ADR-012, E-16).
+//
+// Persönliche Werte (DEVELOPMENT_TEAM) stehen ausschließlich in der lokalen,
+// durch .gitignore ausgeschlossenen Signing.local.xcconfig. Das "?" macht den
+// Include optional: Fehlt die lokale Datei (z. B. bei einem frischen Checkout
+// oder einem reinen Simulator-Build), wird die Zeile wirkungslos übergangen –
+// es gibt keinen Build-Fehler.
+CODE_SIGN_STYLE = Automatic
+
+#include? "Signing.local.xcconfig"

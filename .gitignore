@@ -24,6 +24,11 @@ Package.resolved
 .env.*
 !.env.example
 
+# Lokale Signing-Konfiguration (ADR-012, E-16): persönliche Apple-Team-ID,
+# nie versioniert. Konfiguration/Signing.xcconfig und die .beispiel-Vorlage
+# bleiben eingecheckt.
+Konfiguration/Signing.local.xcconfig
+
 # Claude Code local/session files
 .claude/*.local.*
 .claude/settings.local.json

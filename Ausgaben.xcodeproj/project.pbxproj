@@ -29,6 +29,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		080180336174CB2D36D8AEF7 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 		01A94BDB302E0BBC00E41E51 /* Ausgaben.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Ausgaben.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		01A94BE8302E0BBD00E41E51 /* AusgabenTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AusgabenTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		01A94BF2302E0BBD00E41E51 /* AusgabenUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AusgabenUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -82,11 +83,20 @@
 		01A94BD2302E0BBC00E41E51 = {
 			isa = PBXGroup;
 			children = (
+				E4A1B2C3D4E5F6A7B8C90D12 /* Konfiguration */,
 				01A94BDD302E0BBC00E41E51 /* Ausgaben */,
 				01A94BEB302E0BBD00E41E51 /* AusgabenTests */,
 				01A94BF5302E0BBD00E41E51 /* AusgabenUITests */,
 				01A94BDC302E0BBC00E41E51 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		E4A1B2C3D4E5F6A7B8C90D12 /* Konfiguration */ = {
+			isa = PBXGroup;
+			children = (
+				080180336174CB2D36D8AEF7 /* Signing.xcconfig */,
+			);
+			path = Konfiguration;
 			sourceTree = "<group>";
 		};
 		01A94BDC302E0BBC00E41E51 /* Products */ = {
@@ -402,6 +412,7 @@
 		};
 		01A94BFD302E0BBD00E41E51 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 080180336174CB2D36D8AEF7 /* Signing.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -434,6 +445,7 @@
 		};
 		01A94BFE302E0BBD00E41E51 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 080180336174CB2D36D8AEF7 /* Signing.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;

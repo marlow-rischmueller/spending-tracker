@@ -1,0 +1,10 @@
+// Vorlage ohne persönliche Werte (ADR-012, E-16).
+//
+// Zum Einrichten: Diese Datei nach "Signing.local.xcconfig" kopieren (im
+// selben Ordner) und die eigene Apple-Team-ID eintragen. Die Team-ID ist
+// sichtbar unter Xcode → Settings → Accounts → das eigene Team, oder im
+// Apple Developer Portal unter "Membership".
+//
+// Signing.local.xcconfig ist über .gitignore ausgeschlossen und wird nie
+// committet.
+DEVELOPMENT_TEAM = DEINE_TEAM_ID

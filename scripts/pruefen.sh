@@ -102,6 +102,22 @@ fi
 echo -e "${GREEN}✓ Architekturprüfung erfolgreich${NC}"
 echo ""
 
+# 5. Signing-Rückfallschutz (T-43, ADR-012): Xcode schreibt DEVELOPMENT_TEAM in die
+#    project.pbxproj zurück, sobald das Team im Reiter "Signing & Capabilities" berührt wird.
+#    Die persönliche Team-ID gehört ausschließlich in die ignorierte
+#    Konfiguration/Signing.local.xcconfig (E-16), nie in eine versionierte Datei. Der Wert selbst
+#    wird hier bewusst nicht ausgegeben, geprüft wird nur, ob der Schlüssel vorkommt.
+echo "Schritt 5: Signing-Rückfallschutz..."
+if grep -q "DEVELOPMENT_TEAM" Ausgaben.xcodeproj/project.pbxproj 2>/dev/null; then
+    echo -e "${RED}✗ Signing-Rückfallschutz fehlgeschlagen: DEVELOPMENT_TEAM in project.pbxproj gefunden${NC}"
+    echo "  Grund: Persönliche Signing-Daten dürfen nicht committet werden (E-16, ADR-012)"
+    echo "  Abhilfe: Den Wert aus project.pbxproj entfernen und stattdessen in"
+    echo "  Konfiguration/Signing.local.xcconfig eintragen"
+    exit 1
+fi
+echo -e "${GREEN}✓ Signing-Rückfallschutz erfolgreich${NC}"
+echo ""
+
 echo "=========================================="
 echo -e "${GREEN}Alle Prüfungen erfolgreich${NC}"
 echo "=========================================="
