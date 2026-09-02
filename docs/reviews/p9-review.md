@@ -837,3 +837,175 @@ Listenabfrage Median 13,7 ms, Auswertungsaggregat Median 231,2 ms).
 dokumentiert; N-3 bis N-10 bleiben dokumentierte Folgearbeit (siehe Disposition oben). Noch **keine**
 erneute Opus-Nachprüfung dieser Änderung – das ist der nächste, hier ausdrücklich nicht mehr ausgeführte
 Schritt. Kein Push, keine Integration nach `main`.
+
+## Runde 3 – abschließende gezielte Opus-Nachprüfung (N-1 und notwendiger Vertragsanteil N-2)
+
+Dieser Abschnitt dokumentiert die gezielte Nachprüfung genau der beiden aus Runde 2 disponierten
+Befunde N-1 und des notwendigen Vertragsanteils von N-2 (siehe „Disposition der neuen Befunde N-1 bis
+N-10" und „Nachbesserung nach Runde 2: N-1/N-2 behoben" oben) – ausdrücklich **kein** neuer
+Gesamt-Review. N-3 bis N-10 sowie P10/P11, CloudKit und die bereits zurückgestellte
+Aggregationsoptimierung sind nicht Teil dieser Nachprüfung.
+
+### Auftrag und geprüfter Stand
+
+- Basis vor allen P9-Nachbesserungen: `d3e4ea4`.
+- Vorheriger geprüfter Fixstand (Runde 2, dort wurde N-1 gefunden): `cfe4693101abaf7f085cfb6de26d3d7fc9a395a3`.
+- Aktueller, amendierter Fix-Commit / `HEAD`: `1c83d5019fac1f692146514d65bd6ed9257b096f` (weiterhin der
+  einzige Commit auf `d3e4ea4..HEAD`, Branch `p9-nachbesserung-bundle`, Worktree
+  `.claude/worktrees/p9-fix-bundle`, Arbeitsbaum sauber).
+- Für diese Nachprüfung maßgeblicher Diff: `git diff cfe4693 1c83d50` (13 Dateien, 642 Zeilen) – nicht
+  der gesamte P9-Diff.
+
+Die ursprüngliche Runde-2-Reviewer-Sitzung (die N-1 gefunden hat) war technisch nicht fortsetzbar. Gemäß
+CLAUDE.md §8 wurde daher ein neu gestarteter, rein lesender Opus-Reviewer beauftragt – mit dem
+vollständigen bisherigen Bericht (dieses Dokument bis einschließlich Runde 2) als Kontext, ausdrücklich
+als gezielte Nachprüfung derselben Befunde, keine neue unabhängige Gesamtprüfung. Prüfumfang wie
+beauftragt: (1) `AusgabeRepository.gibtEsAktiveAusgabe()` – Vertrag, beide Implementierungen, echtes
+`fetchLimit = 1`, kein Sortieren, kein Domain-Mapping, ausschließlich aktive/nicht-Papierkorb-Ausgaben,
+bedingter Aufruf nur bei leerem gefiltertem Ergebnis, Ladefehler-/Ladekoordinator-Semantik, keine neue
+Volltabellenmaterialisierung im Listenpfad; (2) die eng gefasste Matrixausnahme (N-2) und ihre
+Übereinstimmung über Repositoryvertrag, Akzeptanzmatrix v1.4, Architektur- und Testdokumentation, ohne
+Aufweichung von UC-09 für Listen, Kennzahlen oder Diagramme; (3) Test-Existenz und -Aussagekraft
+(Fake-/Persistenztests für leeren/aktiven/Papierkorb-/gemischten Bestand, Nicht-Vakuosität des neuen
+Leistungstests, eigene Leistungsmessung gegen den 25.000er-Fixture-Store mit Warm-up und fünf Läufen,
+Kontrolle aller drei K14-Pflichtmessungen, relevante Leerzustands-UI-Regressionstests, eigene
+Ausführung der vollständigen Prüfkette); (4) ausschließlich durch `cfe4693..1c83d50` verursachte
+Regressionen. Der Reviewer wurde angewiesen, selbst Shell-Befehle im Worktree auszuführen, keine
+Dateien zu ändern und keine Subagents zu starten.
+
+### Ergebnis der Nachprüfung (Opus-Reviewer, wörtlich übernommen)
+
+**`APPROVED`.**
+
+> Die gezielte Nachprüfung betrifft ausschließlich N-1 und den notwendigen Vertragsanteil von N-2 im
+> Diff `cfe4693..1c83d5019fac1f692146514d65bd6ed9257b096f` (13 Dateien, alle gelesen). Beide Befunde
+> sind tatsächlich behoben; die Nachbesserung führt keine neuen Regressionen ein. Kein neuer
+> blockierender Befund.
+
+**N-1 – Kernbefund: behoben und unabhängig belegt.**
+`AusgabeRepository.gibtEsAktiveAusgabe()` ist eine echte Protokollanforderung
+(`Sources/AusgabenDomain/Repositories/AusgabeRepository.swift:56–70`, keine Default-Implementierung),
+mit genau zwei Konformitäten (`SwiftDataSpeicher`, `SpeicherFake`), per `grep` über den gesamten
+Quellbaum verifiziert. Die SwiftData-Implementierung
+(`Sources/AusgabenPersistenz/AusgabeRepository+SwiftDataSpeicher.swift:186–201`) setzt `fetchLimit = 1`
+direkt auf dem `FetchDescriptor` (kein nachträgliches Swift-`prefix`/`limit`), verwendet keinen
+`SortDescriptor` und kein Domain-Mapping (Rückgabetyp `Bool`), und das Prädikat `$0.geloeschtAm == nil`
+erfasst ausschließlich aktive, nicht im Papierkorb befindliche Ausgaben. Der Reviewer hat dies nicht nur
+gelesen, sondern selbst mit einem eigenen, außerhalb des Repositories liegenden SwiftPM-Messprogramm
+(Release-Build, Warm-up + 5 Läufe, drei Wiederholungen) belegt:
+
+| Messung | Median | Min | Max |
+|---|---|---|---|
+| `gibtEsAktiveAusgabe()` gegen 25.000-Fixture | 0,156 ms | 0,144 ms | 0,190 ms |
+| `gibtEsAktiveAusgabe()` gegen Store mit 1 Ausgabe | 0,145 ms | 0,128 ms | 0,191 ms |
+| alter Pfad `suchen(AusgabenFilter(), .datumAbsteigend, limit: 1)` gegen 25.000-Fixture | 754–757–760 ms | 744 ms | 781 ms |
+| `suchen(AusgabenFilter(), limit: nil)` gegen 25.000-Fixture | 1039 ms | 1038 ms | 1052 ms |
+
+Der entscheidende Nachweis ist der Vergleich der ersten beiden Zeilen: gegen 25.000 Zeilen nicht messbar
+teurer als gegen eine einzige Zeile – O(1) bezüglich Bestandsgröße, der empirische Beleg, dass
+`fetchLimit = 1` tatsächlich als SQL-`LIMIT 1` durchschlägt und keine Volltabellenmaterialisierung mehr
+stattfindet. Die Aufrufstelle (`Ausgaben/AusgabenListe/AusgabenListeAnsicht.swift:263–268`) ruft
+`gibtEsAktiveAusgabe()` ausschließlich im `if ausgabenErgebnis.isEmpty`-Zweig auf; der `else`-Zweig weist
+`existiertAktiveAusgabe = true` als Konstante zu. Diese Schlussfolgerung ist für die Ausgabenliste
+korrekt, weil `laden()` seinen Filter ausschließlich aus `AuswertungsFilterkontext.filter(fuer:)`
+bezieht, das `nurPapierkorb` nie setzt – per `grep` verifiziert, dass `nurPapierkorb: true` im gesamten
+Baum nur in Papierkorb-/Bereinigungs-/Export-/Import-Pfaden gesetzt wird. Ladekoordinator- und
+Fehlersemantik sind unverändert: `guard istAktuell()` steht weiterhin nach beiden Zweigen ohne
+zwischenliegenden `await`, ein Fehler landet im bestehenden `catch`-Zweig ohne die bisherige Anzeige zu
+überschreiben.
+
+**N-2 – Vertragsanteil eng gefasst, Dokumente konsistent.** Die Ausnahme in
+`docs/reviews/p9-akzeptanzmatrix.md` (v1.4, §5 Invariante 1) benennt namentlich
+`gibtEsAktiveAusgabe()` in `AusgabenListeAnsicht.laden()` und schließt eine Ausweitung ausdrücklich aus
+(„keiner Kennzahl, keinem Diagramm und keiner Liste … UC-09 bleibt dafür uneingeschränkt in Kraft").
+Repository-Vertrag, `repository-vertraege.md`, Akzeptanzmatrix v1.4 und `docs/testing/README.md` stimmen
+in allen vier genannten Zusicherungen überein und widersprechen sich nicht.
+
+**Tests – Existenz und Aussagekraft geprüft, nicht nur Grün-Status.** Alle vier Semantikfälle (leer,
+nur Papierkorb, eine aktive, gemischter 25.000er-Bestand) hat der Reviewer selbst gegen echte
+SwiftData-Container nachgestellt und für beide Implementierungen bestätigt. Der neue Leistungstest
+(`AusgabenListeExistenzpruefungPerformanceTests.swift:31–54`) gilt als nicht vakuos: Die
+Semantikzusicherung `#expect(tatsaechlichesErgebnis == true)` fängt einen leeren Prädikat-Treffer ab,
+und die 100-ms-Schwelle wäre bei einem hypothetisch entfernten `fetchLimit` mit sehr großem Abstand
+gerissen (aus den obigen Messungen extrapoliert). Alle drei K14-Pflichtmessungen sind unverändert und
+nicht regressiert (12,79–12,90 ms / 14,60–14,78 ms / 230,1–235,2 ms gegen die Ziele 100/100/250 ms). Die
+Extraktion der Messhilfsfunktionen nach `Tests/AusgabenPersistenzTests/Testhilfen/LeistungsMessung.swift`
+ist verhaltensgleich (nur `private func` → `func`, keine Methoden-/Schwellenänderung). Die relevanten
+Leerzustands-UI-Regressionstests (`AusgabenListeFilterUITests.swift:203–218` und `:296–315`) decken
+beide Zweige des neuen `if/else` end-to-end und wechselseitig-negativ ab. Die vollständige Prüfkette
+(`bash scripts/pruefen.sh`) hat der Reviewer selbst ausgeführt: Exit-Code 0, 553 Tests in 80 Suiten
+grün, Architekturprüfung grün.
+
+**Regressionen durch `cfe4693..1c83d50` selbst:** keine gefunden. Alle 13 geänderten Dateien einzeln
+gelesen; `suchen(...)` und `sortiereMitTieBreak` unverändert; kein bestehender Test entfernt oder
+abgeschwächt (nur zwei private Helfer nach `LeistungsMessung.swift` verschoben);
+`git status --porcelain` sauber, `git diff --check` sauber.
+
+**Vom Reviewer benanntes verbleibendes Risiko (kein Blocker):** Der `fetchLimit`-Nachweis ist ein
+Verhaltensnachweis (O(1) über zwei Bestandsgrößen), keine Inspektion des von SwiftData erzeugten SQL;
+ein künftiger SwiftData-Wechsel würde nur über den bestehenden 100-ms-Leistungstest auffallen. Die
+Marge des Auswertungsaggregats bleibt eng (unverändert T-3, weder verbessert noch verschlechtert). Kein
+automatisierter Zähler-Nachweis, dass bei nichtleerem gefiltertem Ergebnis keine Existenzabfrage
+erfolgt (strukturell durch Codeanalyse belegt, mangels ViewModel-Schicht nicht per Test erzwingbar).
+Kein Test für den Fehlerpfad von `gibtEsAktiveAusgabe()` selbst, echte Nebenläufigkeit auf UI-Ebene
+nicht auslösbar (dieselbe bereits unter N-5 dokumentierte Fehlerklasse). Die beiden
+Leerzustands-UI-Tests hat der Reviewer selbst nicht am Simulator ausgeführt, sondern nur ihren Quelltext
+gelesen und beurteilt; die Simulatorläufe bleiben Angabe des Hauptagenten. N-3 bis N-10 wurden
+auftragsgemäß nicht erneut geprüft und bleiben offene Folgearbeit; ihre Disposition als Nicht-Blocker
+wurde nicht neu bewertet.
+
+### Selbst durch den Hauptagenten ausgeführte Tests und Messwerte (unabhängige Zweitkontrolle)
+
+Zusätzlich zur Prüfung des Reviewers hat der Hauptagent im selben Worktree (`HEAD` =
+`1c83d5019fac1f692146514d65bd6ed9257b096f`) eigenständig:
+
+- `bash scripts/pruefen.sh` erneut ausgeführt: Exit 0, Formatprüfung/Build/Architekturprüfung grün,
+  `swift test --no-parallel` **553 Tests in 80 Suiten** grün – deckt sich mit der Angabe des Reviewers.
+- `swift test --no-parallel --filter "Existenzpruefung|AuswertungsPerformanceTests"` gezielt erneut
+  ausgeführt und die vier Pflichtmessungen selbst mitgeschrieben:
+
+  | Messung | Median | Minimum | Maximum | Ziel |
+  |---|---|---|---|---|
+  | `gibtEsAktiveAusgabe()` (N-1) | 0,128 ms | 0,119 ms | 0,154 ms | – |
+  | Gefilterte Listenabfrage | 13,11 ms | 12,99 ms | 13,19 ms | < 100 ms |
+  | Limit-begrenzte Abfrage | 14,91 ms | 14,78 ms | 15,23 ms | < 100 ms |
+  | Auswertungsaggregat (Kalenderjahr) | 237,44 ms | 233,73 ms | 250,49 ms | < 250 ms |
+
+  Alle vier Tests bestanden (die Schwellenprüfung des Tests selbst greift auf den Median, nicht auf
+  den Einzel-Maximalwert). Der Maximalwert des Auswertungsaggregats (250,49 ms) liegt in diesem Lauf
+  minimal über dem 250-ms-Zielwert, der Median (237,44 ms) deutlich darunter – das ist exakt die
+  bereits als T-3 dokumentierte, unveränderte CI-Flakiness-Marge (Runde 1), keine durch N-1/N-2
+  verursachte neue Verschlechterung.
+- `git status --porcelain` und `git diff --check cfe4693 1c83d50`: beide sauber, Arbeitsbaum
+  unverändert gegenüber dem geprüften `HEAD`.
+
+### Fixbedingte Regressionen
+
+Keine – weder vom Reviewer noch bei der Zweitkontrolle des Hauptagenten gefunden. `cfe4693..1c83d50`
+ändert ausschließlich die drei in „Nachbesserung nach Runde 2" beschriebenen Produktionsdateien plus
+Tests/Dokumentation; keine bestehende Testaussage wurde geschwächt oder entfernt.
+
+### Finales P9-Urteil
+
+**`APPROVED`.**
+
+Alle 22 in Runde 1 disponierten Befunde (I-1 bis I-13, T-1 bis T-10), die beiden zusätzlich in Runde 2
+gefundenen und im selben Fix-Commit behobenen Defekte (F-20-Sheet-Defekt, I-13-Wettlaufsicherheit) sowie
+der in dieser Runde 3 nachgeprüfte Blocker N-1 und der notwendige Vertragsanteil von N-2 sind laut
+unabhängiger Opus-Prüfung tatsächlich, korrekt und ohne neue Regression behoben. Kein `REPLAN_REQUIRED`
+zu irgendeinem Zeitpunkt dieses Pakets gerechtfertigt. Damit ist P9 (F-17 bis F-20, UC-09, K11/K14)
+freigegeben.
+
+**Offene, ausdrücklich nicht blockierende Folgearbeit** (unverändert gegenüber der Disposition in Runde
+2, hier nicht erneut geprüft): N-3 (tote `heute`-Property in `AusgabenListeFilterleiste`), N-4
+(Doku-Zählerfehler „sechs" statt „acht" Rücksetzstellen), N-5 (I-13-Wettlauf-UI-Tests belegen die
+Generationsprüfung selbst nicht, nur die Verdrahtung), N-6 (Tie-Break-Test kann bei frischen UUIDs mit
+p≈1/6 vakuos bestehen), N-7 (Zeitraum-Validierung der Ausgabenliste nur im Auswertungen-Duplikat
+getestet), N-8 (Abbrechen/Wischen der beiden neuen Sheets ungetestet), N-9 (`gibtEsUeberhauptAusgaben`
+startet auf `true`, kurzer falscher Leerzustandstext bei Neunutzern), N-10 (datumsabhängige
+`contains("15.")`-Assertions in vier Benutzerdefiniert-Tests).
+
+### Stopp-Punkt dieser Nachprüfung
+
+Berichtsdiff bewusst uncommittet gelassen. Keine Codeänderung, kein Amend, kein neuer Commit, kein
+Push, keine Integration nach `main` im Rahmen dieser Nachprüfung.
