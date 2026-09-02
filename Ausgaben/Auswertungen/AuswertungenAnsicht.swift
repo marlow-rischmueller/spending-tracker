@@ -162,13 +162,19 @@ private struct AuswertungenInhaltAnsicht: View {
 
     // MARK: - Abschnitte
 
-    private var zeitraumAbschnitt: some View {
-        Section("auswertungen.zeitraum.titel") {
-            LabeledContent("auswertungen.zeitraum.titel") {
-                Text(zeitraumAnzeigeText)
-            }
-            .accessibilityIdentifier("auswertungen.zeitraum.anzeige")
+    /// Bei `.gewaehlterMonat` und `.benutzerdefiniert` benennt der `Picker`-Wert selbst nur die
+    /// Zeitraum**art**, nicht den konkreten Zeitraum – deshalb zeigt nur hier eine zugehörige
+    /// Unterzeile den tatsächlich aufgelösten Zeitraum. Bei den fünf übrigen Arten benennt der
+    /// Picker-Wert den Zeitraum bereits vollständig (E-15).
+    private var zeitraumZeigtUnterzeile: Bool {
+        switch filterkontext.zeitraumArt {
+        case .gewaehlterMonat, .benutzerdefiniert: return true
+        default: return false
+        }
+    }
 
+    private var zeitraumAbschnitt: some View {
+        Section {
             Picker("auswertungen.zeitraum.titel", selection: zeitraumOptionAuswahl) {
                 Text("auswertungen.zeitraum.aktuellerMonat").tag(ZeitraumOption.aktuellerMonat)
                 Text("auswertungen.zeitraum.kalenderjahr").tag(ZeitraumOption.kalenderjahr)
@@ -179,6 +185,13 @@ private struct AuswertungenInhaltAnsicht: View {
                 Text("auswertungen.zeitraum.benutzerdefiniert_waehlen").tag(ZeitraumOption.benutzerdefiniert)
             }
             .accessibilityIdentifier("auswertungen.zeitraum")
+
+            if zeitraumZeigtUnterzeile {
+                Text(zeitraumAnzeigeText)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("auswertungen.zeitraum.anzeige")
+            }
         }
     }
 
@@ -201,6 +214,19 @@ private struct AuswertungenInhaltAnsicht: View {
         }
     }
 
+    // MARK: - Diagramm-Beschriftungen (D-3)
+    //
+    // Swift Charts' `.value(_:_:)` besitzt zwar eine `LocalizedStringKey`-Überladung, intern wird das
+    // Label aber nicht garantiert über die SwiftUI-Umgebung (Bundle/Locale) aufgelöst, sondern kann in
+    // Legenden und der Accessibility-Ausgabe als reiner Schlüsseltext landen. Deshalb wird hier explizit
+    // über `String(localized:)` aufgelöst und als fertiger `String` übergeben – einmalig pro Ansicht,
+    // nicht bei jedem Chart-Neuaufbau.
+    private static let chartBeschriftungSumme = String(localized: "auswertungen.chart.summe")
+    private static let chartBeschriftungKategorie = String(localized: "auswertungen.chart.kategorie")
+    private static let chartBeschriftungUnterkategorie = String(localized: "auswertungen.chart.unterkategorie")
+    private static let chartBeschriftungMonat = String(localized: "auswertungen.chart.monat")
+    private static let chartBeschriftungTag = String(localized: "auswertungen.chart.tag")
+
     private var kategorienAbschnitt: some View {
         Section("auswertungen.kategorien.titel") {
             if let ausgewaehlteKategorieID = filterkontext.kategorieID {
@@ -216,13 +242,13 @@ private struct AuswertungenInhaltAnsicht: View {
                 } else {
                     Chart(unterkategorieVerteilung, id: \.unterkategorieID) { anteil in
                         SectorMark(
-                            angle: .value("Summe", Double(anteil.summeCent) / 100),
+                            angle: .value(Self.chartBeschriftungSumme, Double(anteil.summeCent) / 100),
                             innerRadius: .ratio(0.5),
                             angularInset: 1.5
                         )
                         .foregroundStyle(
                             by: .value(
-                                "Unterkategorie",
+                                Self.chartBeschriftungUnterkategorie,
                                 unterkategorieName(anteil.unterkategorieID, in: ausgewaehlteKategorieID))
                         )
                         .cornerRadius(4)
@@ -246,11 +272,14 @@ private struct AuswertungenInhaltAnsicht: View {
             } else {
                 Chart(kategorieVerteilung, id: \.kategorieID) { anteil in
                     SectorMark(
-                        angle: .value("Summe", Double(anteil.summeCent) / 100),
+                        angle: .value(Self.chartBeschriftungSumme, Double(anteil.summeCent) / 100),
                         innerRadius: .ratio(0.5),
                         angularInset: 1.5
                     )
-                    .foregroundStyle(by: .value("Kategorie", kategorienNachID[anteil.kategorieID]?.name ?? ""))
+                    .foregroundStyle(
+                        by: .value(
+                            Self.chartBeschriftungKategorie, kategorienNachID[anteil.kategorieID]?.name ?? "")
+                    )
                     .cornerRadius(4)
                 }
                 .frame(height: 200)
@@ -284,8 +313,9 @@ private struct AuswertungenInhaltAnsicht: View {
         Section("auswertungen.monatsverlauf.titel") {
             Chart(monatsverlaufDaten, id: \.self) { eintrag in
                 BarMark(
-                    x: .value("Monat", Self.monatKurzText(jahr: eintrag.jahr, monat: eintrag.monat)),
-                    y: .value("Summe", Double(eintrag.summeCent) / 100)
+                    x: .value(
+                        Self.chartBeschriftungMonat, Self.monatKurzText(jahr: eintrag.jahr, monat: eintrag.monat)),
+                    y: .value(Self.chartBeschriftungSumme, Double(eintrag.summeCent) / 100)
                 )
             }
             .frame(height: 180)
@@ -302,8 +332,8 @@ private struct AuswertungenInhaltAnsicht: View {
             } else {
                 Chart(tagesansichtDaten, id: \.self) { eintrag in
                     BarMark(
-                        x: .value("Tag", eintrag.tag.tag),
-                        y: .value("Summe", Double(eintrag.summeCent) / 100)
+                        x: .value(Self.chartBeschriftungTag, eintrag.tag.tag),
+                        y: .value(Self.chartBeschriftungSumme, Double(eintrag.summeCent) / 100)
                     )
                 }
                 .frame(height: 180)

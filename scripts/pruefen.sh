@@ -118,6 +118,29 @@ fi
 echo -e "${GREEN}✓ Signing-Rückfallschutz erfolgreich${NC}"
 echo ""
 
+# 6. Selbsttests des Lokalisierungs-Werkzeugs (Opus-Nachbesserung P9.1 Schritt 1, Befund 3):
+#    laufen auf isolierten temporären Katalogen/Quellverzeichnissen, berühren den echten
+#    Arbeitsbaum nicht.
+echo "Schritt 6: Werkzeugtests (xcstrings_werkzeug)..."
+if ! python3 scripts/xcstrings_werkzeug_test.py 2>&1; then
+    echo -e "${RED}✗ Werkzeugtests fehlgeschlagen${NC}"
+    exit 1
+fi
+echo -e "${GREEN}✓ Werkzeugtests erfolgreich${NC}"
+echo ""
+
+# 7. Lokalisierungsprüfung (T-31, E-17, I-14): Kein sichtbarer, unübersetzter
+#    Entwicklungsschlüssel in der Oberfläche und kein im Code verwendeter, im Katalog fehlender
+#    Schlüssel. Deutscher Quelltext als Schlüssel und Formatzeichenfolgen lösen bewusst keinen
+#    Abbruch aus (Details: scripts/xcstrings_werkzeug.py).
+echo "Schritt 7: Lokalisierungsprüfung..."
+if ! python3 scripts/xcstrings_werkzeug.py pruefen; then
+    echo -e "${RED}✗ Lokalisierungsprüfung fehlgeschlagen${NC}"
+    exit 1
+fi
+echo -e "${GREEN}✓ Lokalisierungsprüfung erfolgreich${NC}"
+echo ""
+
 echo "=========================================="
 echo -e "${GREEN}Alle Prüfungen erfolgreich${NC}"
 echo "=========================================="

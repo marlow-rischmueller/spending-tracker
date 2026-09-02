@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "de",
   "strings": {
+    "%lld / %lld / %lld / %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld / %2$lld / %3$lld / %4$lld"
+          }
+        }
+      }
+    },
+    "%lld → %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld → %2$lld"
+          }
+        }
+      }
+    },
     "Blau": {
       "extractionState": "manual",
       "localizations": {
@@ -452,6 +472,17 @@
         }
       }
     },
+    "ausgabenliste.filter.zeitraum.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitraum"
+          }
+        }
+      }
+    },
     "ausgabenliste.filter.zeitraum.uebernehmen": {
       "extractionState": "manual",
       "localizations": {
@@ -514,6 +545,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anzahl Ausgaben"
+          }
+        }
+      }
+    },
+    "auswertungen.chart.kategorie": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kategorie"
+          }
+        }
+      }
+    },
+    "auswertungen.chart.monat": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monat"
+          }
+        }
+      }
+    },
+    "auswertungen.chart.summe": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summe"
+          }
+        }
+      }
+    },
+    "auswertungen.chart.tag": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag"
+          }
+        }
+      }
+    },
+    "auswertungen.chart.unterkategorie": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterkategorie"
           }
         }
       }

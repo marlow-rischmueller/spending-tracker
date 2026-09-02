@@ -119,16 +119,20 @@ struct AusgabenListeFilterleiste: View {
         }
     }
 
+    /// Bei `.gewaehlterMonat` und `.benutzerdefiniert` benennt der `Picker`-Wert selbst nur die
+    /// Zeitraum**art**, nicht den konkreten Zeitraum – deshalb zeigt nur hier eine zugehörige
+    /// Unterzeile den tatsächlich aufgelösten Zeitraum (z. B. „März 2026“ oder ein konkretes
+    /// Start-/Enddatum). Bei den fünf übrigen Arten benennt der Picker-Wert den Zeitraum bereits
+    /// vollständig, eine zusätzliche Zeile wäre eine reine Wiederholung (E-15).
+    private var zeitraumZeigtUnterzeile: Bool {
+        switch filterkontext.zeitraumArt {
+        case .gewaehlterMonat, .benutzerdefiniert: return true
+        default: return false
+        }
+    }
+
     var body: some View {
         Group {
-            // Zeigt den tatsächlich aufgelösten Zeitraum immer explizit an (z. B. „März 2026“ oder
-            // ein konkretes Start-/Enddatum) – auch für die beiden Fälle, deren `Picker`-Auswahl nur
-            // das zugehörige Sheet öffnet, statt selbst den vollständigen Wert zu tragen.
-            LabeledContent("ausgabenliste.filter.zeitraum.titel") {
-                Text(zeitraumAnzeigeText)
-            }
-            .accessibilityIdentifier("ausgabenliste.filter.zeitraum.anzeige")
-
             Picker("ausgabenliste.filter.zeitraum.titel", selection: zeitraumOptionAuswahl) {
                 Text("ausgabenliste.filter.zeitraum.aktuellerMonat").tag(ZeitraumOption.aktuellerMonat)
                 Text("ausgabenliste.filter.zeitraum.kalenderjahr").tag(ZeitraumOption.kalenderjahr)
@@ -139,6 +143,13 @@ struct AusgabenListeFilterleiste: View {
                 Text("ausgabenliste.filter.zeitraum.benutzerdefiniert_waehlen").tag(ZeitraumOption.benutzerdefiniert)
             }
             .accessibilityIdentifier("ausgabenliste.filter.zeitraum")
+
+            if zeitraumZeigtUnterzeile {
+                Text(zeitraumAnzeigeText)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("ausgabenliste.filter.zeitraum.anzeige")
+            }
 
             Picker("ausgabenliste.filter.kategorie.titel", selection: kategorieAuswahl) {
                 Text("ausgabenliste.filter.kategorie.alle").tag(UUID?.none)

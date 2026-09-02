@@ -19,7 +19,8 @@ app_coding_test/
 │   └── AusgabenPersistenzTests/    # Persistenz-/Integrationstests + Migrationstests (ab P3)
 ├── .swift-format                  # Formatierungskonfiguration
 ├── scripts/
-│   └── pruefen.sh                 # Lokale Prüfkette (bash)
+│   ├── pruefen.sh                 # Lokale Prüfkette (bash)
+│   └── xcstrings_werkzeug.py      # Localizable.xcstrings normalisieren/prüfen (ab P9.1, E-17)
 ├── docs/
 │   ├── architecture/
 │   │   └── projektstruktur.md     # Diese Datei
@@ -161,6 +162,21 @@ Die Prüfkette läuft auf der lokalen macOS-Umgebung und deckt Fachlogik und Per
      versteckten weiteren Zugriff als auch eine entfernte Markierung bei fortbestehendem Zugriff.
    - Bei Fund: Fehler mit klarer deutscher Meldung und Fundstelle, Exit-Code 1.
 
+5. **Signing-Rückfallschutz** (E-16, ADR-012, T-43)
+   - Bricht ab, sobald `Ausgaben.xcodeproj/project.pbxproj` das Wort `DEVELOPMENT_TEAM` enthält.
+   - Verhindert das versehentliche Committen der persönlichen Team-ID, die Xcode bei jeder
+     Signing-Berührung in die versionierte Datei zurückschreibt; der Wert gehört ausschließlich in
+     die ignorierte `Konfiguration/Signing.local.xcconfig`.
+
+6. **Lokalisierungsprüfung** (`python3 scripts/xcstrings_werkzeug.py pruefen`, E-17, T-31, I-14)
+   - Bricht ab bei einem sichtbaren, unübersetzten Entwicklungsschlüssel in
+     `Ausgaben/Localizable.xcstrings` und bei einem im Code (`Ausgaben/**/*.swift`) verwendeten
+     Schlüssel, der im Katalog fehlt.
+   - Löst bewusst **keinen** Abbruch aus bei deutschem Quelltext als Schlüssel (der SwiftUI-Fallback
+     ist dann bereits der korrekte Text) oder bei `%`-Formatzeichenfolgen.
+   - `scripts/xcstrings_werkzeug.py normalisieren` schreibt die Datei zusätzlich verlustfrei in die
+     kanonische, eingecheckte Formatierung zurück (siehe unten „Lokalisierungskatalog").
+
 ### Ausführung
 
 ```bash
@@ -175,6 +191,7 @@ Läuft vom Projektwurzelverzeichnis aus. Alle Ausgaben sind deutsch. Jeder Fehle
 - `swift` CLI — mit Xcode geliefert
 - `grep` — macOS-Standard
 - `bash` — macOS-Standard
+- `python3` — macOS-Standard (seit P9.1, `scripts/xcstrings_werkzeug.py`)
 
 Keine zusätzlichen Installationen oder Homebrew erforderlich.
 
