@@ -52,8 +52,14 @@ public protocol AusgabeErfassung: Sendable {
     ///   eine noch nicht gespeicherte Neuanlage, niemals eine Aktualisierung eines bestehenden
     ///   Händlers.
     /// - Throws: `AusgabeErfassungFehler.haendlerIDStimmtNichtUeberein`, wenn diese Zusicherung
-    ///   verletzt ist, oder `AusgabeErfassungFehler.haendlerExistiertBereits`, wenn unter
-    ///   `neuerHaendler.metadaten.id` bereits eine Händler-Zeile existiert.
+    ///   verletzt ist, `AusgabeErfassungFehler.haendlerExistiertBereits`, wenn unter
+    ///   `neuerHaendler.metadaten.id` bereits eine Händler-Zeile existiert, oder
+    ///   `HaendlerSpeichernFehler.standardKategorieUnbekannt`, wenn `neuerHaendler` eine
+    ///   `standardKategorieID` führt, zu der keine Kategorie existiert (P9.1, E-1 – dieselbe Zusicherung
+    ///   wie in `HaendlerRepository.speichern(_:heute:)`, hier nötig, weil dies der zweite Schreibpfad
+    ///   für Händlerzeilen ist). Alle drei Prüfungen laufen **vor** jeder Kontextmutation und vor jeder
+    ///   Metadatenvergabe: Bei einer ungültigen Referenz entsteht weder eine Ausgabe noch ein Händler
+    ///   noch eine Fortschreibung des `Installationszustand.lokalerZaehler`.
     /// - Returns: Die gespeicherte Ausgabe mit den von der Repository-Schicht vergebenen Metadaten.
     @discardableResult
     func speichern(_ ausgabe: Ausgabe, neuerHaendler: Haendler?, heute: Kalendertag) async throws -> Ausgabe

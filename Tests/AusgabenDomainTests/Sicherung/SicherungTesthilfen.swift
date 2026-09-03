@@ -57,12 +57,24 @@ func testHaendler(
     anzeigename: String = "Edeka",
     revision: Int64 = 1,
     geraeteID: UUID = UUID(),
-    tag: Kalendertag
+    tag: Kalendertag,
+    standardKategorieID: UUID? = nil,
+    symbol: String? = nil,
+    logo: HaendlerLogo? = nil
 ) throws -> Haendler {
     try Haendler(
         metadaten: try testFassungMetadaten(id: id, revision: revision, geraeteID: geraeteID, tag: tag),
-        anzeigename: anzeigename
+        anzeigename: anzeigename,
+        standardKategorieID: standardKategorieID,
+        symbol: symbol,
+        logo: logo
     )
+}
+
+/// Vollständiger Logo-Deskriptor für Sicherungs-/Merge-Tests (P9.1, E-3). Feste Werte, damit ein
+/// Vergleich „derselbe Deskriptor" aussagekräftig ist.
+func testLogoDeskriptor(pruefsumme: String = "a1b2c3d4") -> HaendlerLogo {
+    HaendlerLogo(format: "jpeg", kantenlaenge: 512, byteGroesse: 42_137, pruefsumme: pruefsumme)
 }
 
 func testZahlungsquelle(

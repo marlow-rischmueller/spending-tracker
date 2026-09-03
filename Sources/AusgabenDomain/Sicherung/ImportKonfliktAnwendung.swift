@@ -45,11 +45,28 @@ public enum ImportKonfliktAnwendung {
         )
     }
 
-    /// `standardKategorieID` und `symbol` reisen mit; `logo` bewusst **nicht**: Die Logodatei ist über
-    /// `metadaten.id` adressiert (E-3), und die Kopie erhält per Konstruktion eine neue ID. Ein
-    /// übernommener Deskriptor zeigte damit dauerhaft auf eine nicht existierende Datei – die Kopie
-    /// fällt stattdessen auf das Ersatzsymbol zurück (E-7). Bytes für die Kopie mitzuschreiben wäre
-    /// eine Dateioperation und gehört in den Import-Ablauf (E-9), nicht in diese reine Funktion.
+    /// **Alle** Fachfelder der eingehenden Fassung reisen mit, einschließlich `logo`.
+    ///
+    /// Der Logo-Deskriptor wird ausdrücklich **nicht** verworfen, obwohl die Logodatei über
+    /// `metadaten.id` adressiert ist (E-3) und die Kopie per Konstruktion eine neue ID erhält. E-7 legt
+    /// fest: „Insbesondere wird ein `logo`-Deskriptor ohne passende Datei **nicht** stillschweigend auf
+    /// `nil` gesetzt: Genau dieser Deskriptor ist der Anker, an dem ein erneuter Import die Datei
+    /// wiederherstellen kann." Ein Duplikat ohne Deskriptor wäre nach I-10 ein stiller Verlust: Der
+    /// P4-Abgleich (E-9) iteriert über Händler **mit** Deskriptor, würde die Kopie also nie benennen,
+    /// und ein erneuter Import derselben Sicherung könnte nichts reparieren – er erzeugte lediglich ein
+    /// weiteres Duplikat mit wiederum neuer UUID. Die `pruefsumme` ist zudem der einzige Anker, über den
+    /// der spätere Ablauf die passenden Bytes überhaupt zuordnen kann: Der
+    /// `ZusammenfuehrungsSchreibplan` führt Duplikate ohne Rückverweis auf ihre Quellfassung.
+    ///
+    /// **Abgrenzung.** Diese reine Funktion kopiert keine Bytes. Die Zuordnung und Ablage der Datei
+    /// unter der neuen Händler-ID gehört in den Vier-Phasen-Import-Ablauf (E-9) und damit in Schritt 7/8.
+    /// Bis dahin trägt die Kopie einen Deskriptor ohne Datei – ein nach E-9 wohldefinierter Zustand,
+    /// für den der **sichtbare** Fehlerzustand (Fallbackkette E-7, Hinweis „Logo nicht lesbar" in der
+    /// Händlerverwaltung) allerdings erst mit Schritt 7 entsteht. Bis dahin ist der Deskriptor stumm,
+    /// aber erhalten – und genau das ist gegenüber dem Verwerfen die reparierbare Variante.
+    ///
+    /// I-4 bleibt gewahrt, weil `eingehend` bereits über den validierenden Initialisierer entstanden ist
+    /// und `symbol`/`logo` dort nie gleichzeitig gesetzt sein können.
     public static func beideBehalten(haendler eingehend: Haendler, heute: Kalendertag) throws(HaendlerFehler)
         -> Haendler
     {
@@ -58,14 +75,27 @@ public enum ImportKonfliktAnwendung {
             anzeigename: eingehend.anzeigename + namenssuffix,
             standardKategorieID: eingehend.standardKategorieID,
             symbol: eingehend.symbol,
-            logo: nil,
+            logo: eingehend.logo,
             archiviert: eingehend.archiviert
         )
     }
 
-    /// Die Kopie trägt bewusst **keine** Standardmarkierung: Zwei gleichzeitig markierte aktive Quellen
-    /// wären ein Verstoß gegen I-5, und die Entscheidung, welche Quelle Standard ist, gehört zur
-    /// ausdrücklichen Wahl (E-10), nicht zu einer Duplikatauflösung.
+    /// Die Kopie trägt bewusst **keine** Standardmarkierung – begründet aus der Neuanlage-Semantik von
+    /// E-10 Regel 2: „Das Anlegen einer Zahlungsquelle setzt niemals selbst eine Standardmarkierung."
+    /// Ein „beide behalten"-Duplikat ist per Konstruktion eine **neu entstehende lokale** Quelle
+    /// (`.neuAngelegt(heute:)`, neue UUID), keine fortgeführte fremde Fassung – für sie gilt die Regel
+    /// unmittelbar.
+    ///
+    /// Der zunächst naheliegende Verweis auf I-5 („höchstens eine aktive Quelle trägt die Markierung")
+    /// trägt nur einen Teil der Fälle: Wäre die lokale Quelle unmarkiert und nur die eingehende
+    /// markiert, entstünde durch eine Übernahme genau **eine** Markierung und damit kein I-5-Verstoß.
+    /// Die Neuanlage-Semantik ist deshalb die tragfähige Begründung, I-5 nur die zusätzliche Absicherung.
+    ///
+    /// **Anschluss (Folgearbeit).** E-10 verlangt für die Import-Normalisierung: „Die Wirkungsübersicht
+    /// weist eine dadurch verworfene Markierung aus, damit der Wechsel nicht still geschieht." Dieselbe
+    /// Sichtbarkeit ist für die hier verworfene Markierung vorzusehen. `ImportWirkungsUebersicht` bleibt
+    /// dafür unverändert, bis Schritt 4 die Normalisierung und Schritt 8 die Darstellung einführt – die
+    /// Oberfläche wird hier ausdrücklich nicht vorgezogen.
     public static func beideBehalten(zahlungsquelle eingehend: Zahlungsquelle, heute: Kalendertag)
         throws(ZahlungsquelleFehler) -> Zahlungsquelle
     {

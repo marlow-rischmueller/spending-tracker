@@ -798,23 +798,102 @@ struct UpdateSimulationSchemaV5Tests {
 
     /// I-15 sagt Update-Fähigkeit über **mehrere** Builds hinweg zu. Ein zweites Öffnen desselben,
     /// bereits migrierten Stores darf den Bestand ebenso wenig verändern wie das erste.
-    @Test("Ein zweites Öffnen des bereits migrierten Stores verändert den Bestand nicht")
+    ///
+    /// Verglichen wird der **vollständige** Bestand über Domain-Wertvergleiche (Opus-Befund: eine
+    /// frühere Fassung verglich nur fünf Zählwerte, sodass eine Wertänderung bei gleichbleibender
+    /// Anzahl durchgerutscht wäre). Alle Domänentypen sind `Equatable` und tragen ihre Metadaten
+    /// inklusive Revision – eine stille Fortschreibung beim Öffnen fiele damit ebenfalls auf.
+    @Test("Ein zweites Öffnen des bereits migrierten Stores verändert keinen einzigen Wert")
     func testZweitesOeffnenVeraendertNichts() async throws {
         let url = try geschlossenerSchemaV5Store()
 
-        func bestandsabbild() async throws -> (Int, Int, Int, Int, Int64) {
-            let speicher = SwiftDataSpeicher(container: try AusgabenModelContainer.erzeugeAnURL(url))
-            let kategorien = try await (speicher as any KategorieRepository).alle(einschliesslichArchivierter: true)
-            let haendler = try await (speicher as any HaendlerRepository).alle(einschliesslichArchivierter: true)
-            let ausgaben = try await (speicher as any AusgabeRepository).suchen(AusgabenFilter(nurPapierkorb: false))
-            let grabsteine = try await (speicher as any GrabsteinRepository).alle()
-            let zaehler = try await speicher.lesen().lokalerZaehler
-            return (kategorien.count, haendler.count, ausgaben.count, grabsteine.count, zaehler)
+        let ersterStart = try await vollstaendigesBestandsabbild(url)
+        let zweiterStart = try await vollstaendigesBestandsabbild(url)
+
+        #expect(ersterStart == zweiterStart)
+
+        // Zusätzlich die Mengengerüste, damit ein beidseitig leeres Abbild den Vergleich nicht
+        // stillschweigend bestehen lässt.
+        #expect(ersterStart.kategorien.count == 3)
+        #expect(ersterStart.unterkategorien.count == 1)
+        #expect(ersterStart.haendler.count == 2)
+        #expect(ersterStart.zahlungsquellen.count == 2)
+        #expect(ersterStart.ausgaben.count == 3)
+        #expect(ersterStart.grabsteine.count == 1)
+        #expect(ersterStart.serien.count == 1)
+        #expect(ersterStart.regelVersionen.count == 1)
+        #expect(ersterStart.vorkommnisse.count == 2)
+        #expect(ersterStart.pausen.count == 1)
+        #expect(ersterStart.lokalerZaehler == SchemaV5FixtureDaten.installationsZaehler)
+    }
+
+    /// Vollständiges, deterministisch sortiertes Wertabbild des Bestands hinter `url`. Öffnet dafür
+    /// einen frischen Container – jeder Aufruf ist damit ein eigener „App-Start".
+    private func vollstaendigesBestandsabbild(_ url: URL) async throws -> Bestandsabbild {
+        let speicher = SwiftDataSpeicher(container: try AusgabenModelContainer.erzeugeAnURL(url))
+        let ausgabeRepository: any AusgabeRepository = speicher
+        let serieRepository: any WiederholungsSerieRepository = speicher
+        let versionRepository: any WiederholungsRegelVersionRepository = speicher
+        let vorkommnisRepository: any WiederholungsVorkommnisRepository = speicher
+        let pauseRepository: any WiederholungspauseRepository = speicher
+
+        let kategorien = try await (speicher as any KategorieRepository).alle(einschliesslichArchivierter: true)
+        var unterkategorien: [Unterkategorie] = []
+        for kategorie in kategorien {
+            unterkategorien += try await (speicher as any UnterkategorieRepository).fuerKategorie(
+                kategorie.metadaten.id,
+                einschliesslichArchivierter: true
+            )
+        }
+        let serien = try await serieRepository.alle()
+        var regelVersionen: [WiederholungsRegelVersion] = []
+        var vorkommnisse: [WiederholungsVorkommnis] = []
+        var pausen: [Wiederholungspause] = []
+        for serie in serien {
+            regelVersionen += try await versionRepository.versionen(serieID: serie.metadaten.id)
+            vorkommnisse += try await vorkommnisRepository.vorkommnisse(serieID: serie.metadaten.id)
+            pausen += try await pauseRepository.pausen(serieID: serie.metadaten.id)
         }
 
-        let ersterStart = try await bestandsabbild()
-        let zweiterStart = try await bestandsabbild()
-        #expect(ersterStart == zweiterStart)
-        #expect(ersterStart == (3, 2, 2, 1, SchemaV5FixtureDaten.installationsZaehler))
+        return Bestandsabbild(
+            kategorien: kategorien.sorted { $0.metadaten.id.uuidString < $1.metadaten.id.uuidString },
+            unterkategorien: unterkategorien.sorted { $0.metadaten.id.uuidString < $1.metadaten.id.uuidString },
+            haendler: try await (speicher as any HaendlerRepository)
+                .alle(einschliesslichArchivierter: true)
+                .sorted { $0.metadaten.id.uuidString < $1.metadaten.id.uuidString },
+            zahlungsquellen: try await (speicher as any ZahlungsquelleRepository)
+                .alle(einschliesslichArchivierter: true)
+                .sorted { $0.metadaten.id.uuidString < $1.metadaten.id.uuidString },
+            ausgaben: (try await ausgabeRepository.suchen(AusgabenFilter(nurPapierkorb: false))
+                + (try await ausgabeRepository.suchen(AusgabenFilter(nurPapierkorb: true))))
+                .sorted { $0.metadaten.id.uuidString < $1.metadaten.id.uuidString },
+            grabsteine: try await (speicher as any GrabsteinRepository)
+                .alle()
+                .sorted { $0.id.uuidString < $1.id.uuidString },
+            serien: serien.sorted { $0.metadaten.id.uuidString < $1.metadaten.id.uuidString },
+            regelVersionen: regelVersionen.sorted { $0.metadaten.id.uuidString < $1.metadaten.id.uuidString },
+            vorkommnisse: vorkommnisse.sorted { $0.metadaten.id.uuidString < $1.metadaten.id.uuidString },
+            pausen: pausen.sorted { $0.metadaten.id.uuidString < $1.metadaten.id.uuidString },
+            lokalerZaehler: try await speicher.lesen().lokalerZaehler,
+            geraeteID: try await speicher.lesen().geraeteID
+        )
     }
+}
+
+/// Vollständiges Wertabbild eines Bestands für den Zyklusvergleich in T-44. `Equatable` über alle
+/// Entitätstypen hinweg – die Domänentypen tragen ihre Metadaten inklusive Revision, sodass der
+/// Vergleich sowohl Wertänderungen als auch stille Metadaten-Fortschreibungen aufdeckt.
+private struct Bestandsabbild: Equatable {
+    let kategorien: [Kategorie]
+    let unterkategorien: [Unterkategorie]
+    let haendler: [Haendler]
+    let zahlungsquellen: [Zahlungsquelle]
+    let ausgaben: [Ausgabe]
+    let grabsteine: [Grabstein]
+    let serien: [WiederholungsSerie]
+    let regelVersionen: [WiederholungsRegelVersion]
+    let vorkommnisse: [WiederholungsVorkommnis]
+    let pausen: [Wiederholungspause]
+    let lokalerZaehler: Int64
+    let geraeteID: UUID
 }

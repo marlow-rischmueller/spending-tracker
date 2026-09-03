@@ -909,10 +909,41 @@ bewusst dieselbe Migration aus zwei Richtungen ab.
 zugeordnet): Ermittlung und Normalisierung der Standard-Zahlungsquelle samt
 `standardZahlungsquelleSetzen(id:heute:)` (Schritt 4), sämtliche Logo-Dateioperationen, Bilddaten und
 die Fallbackkette E-7 (Schritt 7) sowie die Erweiterung der Sicherungsdatei auf Formatversion 2 mit
-`haendlerLogos` (Schritt 8). Ebenfalls offen bleibt die referentielle Prüfung einer
-Händler-`standardKategorieID` beim **Import** (`ReferentielleValidierung`): Sie setzt die
-Formatversion 2 voraus und wird mit Schritt 8 nachgezogen – bis dahin kann keine exportierte Datei
-das Feld überhaupt tragen.
+`haendlerLogos` (Schritt 8).
+
+**Richtigstellung zur Formatversion (Opus-Befund B-2).** Eine frühere Fassung dieses Abschnitts
+behauptete, die Importprüfung der Händler-`standardKategorieID` könne zurückgestellt werden, weil
+„bis Formatversion 2 keine exportierte Datei das Feld tragen kann". Das ist falsch:
+`Haendler.encode(to:)` schreibt `standardKategorieID`, `symbol` und `logo` über `encodeIfPresent`
+**unabhängig von der Formatversion**, `Zahlungsquelle.encode(to:)` schreibt `istStandard` sogar
+bedingungslos. Eine heute erzeugte Datei der Formatversion 1 trägt die Felder also, sobald sie gesetzt
+sind. Die Prüfung wurde deshalb in der Nachbesserung zu Schritt 3 **umgesetzt** statt zurückgestellt –
+siehe die Testgruppen unten. Sie gehört in `ReferentielleValidierung` und nicht in eine
+Wiederverwendung von `HaendlerRepository.speichern(...)`, weil `ImportSchreiber` die Händlerzeilen in
+beiden Modi bewusst direkt über `schreibeFachfelder(_:_:)` schreibt und die Repository-Validierung
+strukturell nicht durchläuft.
+
+### Nachbesserung nach unabhängigem Opus-Review (`docs/reviews/p9-1-schritt-3-review.md`)
+
+Der Review fand – anders als von CLAUDE.md §8 vorgesehen – erst **nach** dem Implementierungscommit
+`4d96ea1` statt. Die bestätigten Erstbefunde wurden gebündelt behoben; die folgenden Testgruppen kamen
+dabei hinzu.
+
+| Testgruppe | Prüft |
+|---|---|
+| `ImportKonfliktAnwendungTests` (erweitert, **B-3**) | „Beide behalten" beim Händler: neue ID bei erhaltener Standardkategorie; Symbol-Fassung bleibt Symbol-Fassung (I-4); **vollständiger Logo-Deskriptor reist unverändert mit** (B-1); Standardkategorie, Logo und Archivierungsstatus gemeinsam. Bei der Zahlungsquelle: Duplikat ist nie Standard, während Name, Symbol, Sortierung und Archivierung korrekt mitreisen; eine unmarkierte Quelle bleibt unmarkiert. |
+| `ReferentielleValidierungTests` (erweitert, **B-2**) | `standardKategorieID == nil` ist gültig; vorhandene Kategorie ist gültig; auch eine **archivierte** Kategorie ist ein gültiges Ziel (E-1); eine fehlende Kategorie wird abgelehnt und benennt Händler-ID, Anzeigename und fehlende ID; **mehrere** betroffene Händler werden vollständig aufgelistet, nicht nur der erste; die deutsche Meldung nennt die Händler namentlich. |
+| `ImportOrchestrierungTests` (erweitert, **B-2**) | Die Prüfung greift in **beiden** Modi: `pruefeDateiReferenziell()` für „vollständig wiederherstellen" und `schreibplanFuerZusammenfuehren(...)` für den finalen Merge-Bestand. Zusätzlich: Eine lokal vorhandene Kategorie macht den eingehenden Händler gültig, obwohl die Datei sie nicht enthält; ein „beide behalten"-Duplikat mit hängender Standardkategorie wird ebenfalls abgelehnt. |
+| `HaendlerRepositoryVertragsTests` (erweitert, **B-7**) | Dieselben gültigen und ungültigen Standardkategorie-Fälle wie in der Persistenzsuite, jetzt gegen `SpeicherFake`: Ablehnung einer unbekannten Kategorie, Annahme einer vorhandenen, Annahme ohne Kategorie, und die Ablehnung berührt den Installationszähler nicht. |
+| `KategorieRepositoryVertragsTests` (erweitert, **B-7**) | Die neue Löschsperre auf Vertragsebene: Ein Händler mit dieser `standardKategorieID` sperrt das Löschen, nach dem Lösen des Verweises ist die Kategorie löschbar. |
+| `HaendlerStandardkategorieUndLogoPersistenzTests` (erweitert, **B-6**, **B-7**) | Eine Zeile mit `symbol` **und** vollständigem Logo-Deskriptor wird als `HaendlerFehler.symbolUndLogoGleichzeitig` gemeldet (zweite Fehlerklasse neben der Mischform). `AusgabeErfassung.speichern(_:neuerHaendler:heute:)` mit unbekannter Standardkategorie hinterlässt **keine** Ausgabe, **keinen** Händler und **keine** Fortschreibung des Installationszählers; mit vorhandener Kategorie speichert derselbe Pfad beides gemeinsam; ohne Standardkategorie bleibt er unverändert. |
+| `MigrationTests.swift`, T-44 (verschärft) | Der zweite Öffnungszyklus vergleicht nicht mehr fünf Zählwerte, sondern ein **vollständiges Domain-Wertabbild** aller zehn Entitätslisten plus Zähler und Geräte-ID. Da alle Domänentypen ihre Metadaten inklusive Revision tragen, fällt damit auch eine stille Metadaten-Fortschreibung beim Öffnen auf. |
+
+**Vertragstreue zwischen den Implementierungen.** `SpeicherFake` trägt die beiden neuen Zusicherungen
+seit der Nachbesserung mit (Validierung der Standardkategorie beim Speichern, Händler als
+Verweisquelle beim Löschen einer Kategorie). Ohne diese Angleichung prüften die Vertragstests eine
+Zusicherung, die nur die SwiftData-Umsetzung leistet – der Fake hätte jede beliebige Abweichung
+durchgehen lassen.
 
 **Offene P9.1-Geräteprüfungen nach Schritt 3:** unverändert G-0, G-3, G-4 und G-5 aus Schritt 2;
 hinzu kommt der verbindliche Stopp B – die Migration wird vor Schritt 4 auf dem echten Gerät geprüft

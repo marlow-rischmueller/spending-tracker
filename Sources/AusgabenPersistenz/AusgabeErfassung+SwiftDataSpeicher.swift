@@ -27,6 +27,20 @@ extension SwiftDataSpeicher: AusgabeErfassung {
             guard try zeile(haendlerID: neuerHaendler.metadaten.id) == nil else {
                 throw AusgabeErfassungFehler.haendlerExistiertBereits
             }
+            // Zweiter Schreibpfad für `SDHaendler` neben `HaendlerRepository.speichern(...)` – die
+            // referentielle Prüfung der Standardkategorie (E-1) muss deshalb auch hier stattfinden,
+            // sonst wäre sie über diesen Pfad umgehbar. Relevant wird das mit E-2 (ein während der
+            // Erfassung neu angelegter Händler übernimmt die dort gewählte Kategorie): Ohne die Prüfung
+            // entstünde bei einer zwischenzeitlich gelöschten Kategorie eine hängende Referenz, deren
+            // Händler sich anschließend nicht mehr speichern ließe.
+            //
+            // Wie dort **vor** jeder Kontextmutation und vor jeder Metadatenvergabe, damit ein rein
+            // fachlicher Fehler weder eine Zeile noch den Installationszähler berührt.
+            if let standardKategorieID = neuerHaendler.standardKategorieID {
+                guard try zeile(kategorieID: standardKategorieID) != nil else {
+                    throw HaendlerSpeichernFehler.standardKategorieUnbekannt
+                }
+            }
         }
 
         let bestehendeAusgabeZeile = try zeile(ausgabeID: ausgabe.metadaten.id)

@@ -192,4 +192,114 @@ struct ReferentielleValidierungTests {
             kategorien: [kategorie], unterkategorien: [unterkategorie], haendler: [], zahlungsquellen: [], ausgaben: []
         )
     }
+
+    // MARK: - P9.1 (E-1): Händler-Standardkategorie (Opus-Befund B-2)
+
+    @Test("Ein Händler ohne Standardkategorie ist gültig")
+    func testHaendlerOhneStandardkategorieIstGueltig() throws {
+        let tag = try testTag()
+        let kategorie = try testKategorie(tag: tag)
+        let haendler = try testHaendler(tag: tag, standardKategorieID: nil)
+        try ReferentielleValidierung.pruefen(
+            kategorien: [kategorie],
+            unterkategorien: [],
+            haendler: [haendler],
+            zahlungsquellen: [],
+            ausgaben: []
+        )
+    }
+
+    @Test("Ein Händler mit vorhandener Standardkategorie ist gültig")
+    func testHaendlerMitVorhandenerStandardkategorieIstGueltig() throws {
+        let tag = try testTag()
+        let kategorie = try testKategorie(tag: tag)
+        let haendler = try testHaendler(tag: tag, standardKategorieID: kategorie.metadaten.id)
+        try ReferentielleValidierung.pruefen(
+            kategorien: [kategorie],
+            unterkategorien: [],
+            haendler: [haendler],
+            zahlungsquellen: [],
+            ausgaben: []
+        )
+    }
+
+    @Test("Eine fehlende Standardkategorie wird abgelehnt und benennt Händler und fehlende ID")
+    func testFehlendeStandardkategorieWirdAbgelehnt() throws {
+        let tag = try testTag()
+        let fehlendeID = UUID()
+        let haendler = try testHaendler(anzeigename: "Edeka", tag: tag, standardKategorieID: fehlendeID)
+        #expect {
+            try ReferentielleValidierung.pruefen(
+                kategorien: [], unterkategorien: [], haendler: [haendler], zahlungsquellen: [], ausgaben: []
+            )
+        } throws: { fehler in
+            guard case ImportFehler.haendlerOhneStandardkategorie(let liste) = fehler else { return false }
+            return liste == [
+                HaendlerStandardkategorieHaenger(
+                    haendlerID: haendler.metadaten.id,
+                    anzeigename: "Edeka",
+                    fehlendeKategorieID: fehlendeID
+                )
+            ]
+        }
+    }
+
+    /// Wie die übrigen Prüfungen sammelt auch diese **alle** Treffer, statt beim ersten abzubrechen –
+    /// sonst müsste die Person die Datei mehrfach importieren, um alle Ursachen zu sehen.
+    @Test("Mehrere Händler mit fehlender Standardkategorie werden vollständig aufgelistet")
+    func testMehrereFehlendeStandardkategorienWerdenVollstaendigAufgelistet() throws {
+        let tag = try testTag()
+        let ersteFehlende = UUID()
+        let zweiteFehlende = UUID()
+        let kategorie = try testKategorie(tag: tag)
+        let haendlerA = try testHaendler(anzeigename: "Edeka", tag: tag, standardKategorieID: ersteFehlende)
+        let haendlerB = try testHaendler(anzeigename: "Rewe", tag: tag, standardKategorieID: zweiteFehlende)
+        let haendlerOk = try testHaendler(
+            anzeigename: "Kiosk", tag: tag, standardKategorieID: kategorie.metadaten.id)
+
+        #expect {
+            try ReferentielleValidierung.pruefen(
+                kategorien: [kategorie],
+                unterkategorien: [],
+                haendler: [haendlerA, haendlerOk, haendlerB],
+                zahlungsquellen: [],
+                ausgaben: []
+            )
+        } throws: { fehler in
+            guard case ImportFehler.haendlerOhneStandardkategorie(let liste) = fehler else { return false }
+            return liste.count == 2
+                && Set(liste.map(\.anzeigename)) == ["Edeka", "Rewe"]
+                && Set(liste.map(\.fehlendeKategorieID)) == [ersteFehlende, zweiteFehlende]
+        }
+    }
+
+    @Test("Die deutsche Fehlermeldung benennt die betroffenen Händler namentlich")
+    func testFehlermeldungBenenntHaendler() throws {
+        let fehler = ImportFehler.haendlerOhneStandardkategorie([
+            HaendlerStandardkategorieHaenger(
+                haendlerID: UUID(), anzeigename: "Edeka", fehlendeKategorieID: UUID()),
+            HaendlerStandardkategorieHaenger(
+                haendlerID: UUID(), anzeigename: "Rewe", fehlendeKategorieID: UUID()),
+        ])
+        let meldung = try #require(fehler.errorDescription)
+        #expect(meldung.contains("Edeka"))
+        #expect(meldung.contains("Rewe"))
+        #expect(meldung.contains("Der Import wurde nicht durchgeführt."))
+    }
+
+    /// Eine archivierte Kategorie ist ein gültiges Ziel (E-1: Archivieren macht den Händler lediglich
+    /// schnellzugriffs-untauglich, es macht die Zuordnung nicht ungültig).
+    @Test("Eine archivierte Standardkategorie ist ein gültiges Ziel")
+    func testArchivierteStandardkategorieIstGueltig() throws {
+        let tag = try testTag()
+        let kategorie = try testKategorie(tag: tag).archivieren()
+        let haendler = try testHaendler(tag: tag, standardKategorieID: kategorie.metadaten.id)
+        try ReferentielleValidierung.pruefen(
+            kategorien: [kategorie],
+            unterkategorien: [],
+            haendler: [haendler],
+            zahlungsquellen: [],
+            ausgaben: []
+        )
+    }
 }

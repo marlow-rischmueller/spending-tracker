@@ -435,4 +435,128 @@ struct ImportOrchestrierungTests {
 
         #expect(plan.hoechsteGesehenRevision == 42)
     }
+
+    // MARK: - P9.1 (E-1): Händler-Standardkategorie in beiden Importmodi (Opus-Befund B-2)
+
+    /// Modus „vollständig wiederherstellen": Prüfrahmen ist ausschließlich der Dateiinhalt.
+    @Test("pruefeDateiReferenziell lehnt einen Händler mit fehlender Standardkategorie ab")
+    func testVollstaendigWiederherstellenLehntFehlendeStandardkategorieAb() throws {
+        let tag = try testTag()
+        let fehlendeID = UUID()
+        let haendler = try testHaendler(anzeigename: "Edeka", tag: tag, standardKategorieID: fehlendeID)
+        let datei = SicherungsDatei(
+            erstelltAm: tag, appVersion: "1.0", geraeteID: UUID(),
+            kategorien: [], unterkategorien: [], haendler: [haendler], zahlungsquellen: [],
+            ausgaben: [], ausgabenGrabsteine: []
+        )
+        let orchestrierung = try ImportOrchestrierung(bestand: leererBestand(), datei: datei)
+
+        #expect {
+            try orchestrierung.pruefeDateiReferenziell()
+        } throws: { fehler in
+            guard case ImportFehler.haendlerOhneStandardkategorie(let liste) = fehler else { return false }
+            return liste.map(\.anzeigename) == ["Edeka"] && liste.map(\.fehlendeKategorieID) == [fehlendeID]
+        }
+    }
+
+    @Test("pruefeDateiReferenziell akzeptiert einen Händler, dessen Standardkategorie in der Datei liegt")
+    func testVollstaendigWiederherstellenAkzeptiertVorhandeneStandardkategorie() throws {
+        let tag = try testTag()
+        let kategorie = try testKategorie(tag: tag)
+        let haendler = try testHaendler(tag: tag, standardKategorieID: kategorie.metadaten.id)
+        let datei = SicherungsDatei(
+            erstelltAm: tag, appVersion: "1.0", geraeteID: UUID(),
+            kategorien: [kategorie], unterkategorien: [], haendler: [haendler], zahlungsquellen: [],
+            ausgaben: [], ausgabenGrabsteine: []
+        )
+        let orchestrierung = try ImportOrchestrierung(bestand: leererBestand(), datei: datei)
+        try orchestrierung.pruefeDateiReferenziell()
+    }
+
+    /// Modus „zusammenführen": Prüfrahmen ist der **finale** Bestand nach allen Konfliktentscheidungen.
+    /// Ein eingehender Händler ohne passende Kategorie darf auch dann nicht durchrutschen, wenn die
+    /// lokale Seite Kategorien hat – nur eben nicht die referenzierte.
+    @Test("schreibplanFuerZusammenfuehren lehnt eine fehlende Standardkategorie im Endbestand ab")
+    func testZusammenfuehrenLehntFehlendeStandardkategorieAb() throws {
+        let tag = try testTag()
+        let fehlendeID = UUID()
+        let lokaleKategorie = try testKategorie(name: "Lokal", tag: tag)
+        let bestand = LokalerBestand(
+            kategorien: [lokaleKategorie], unterkategorien: [], haendler: [], zahlungsquellen: [],
+            ausgaben: [], grabsteine: []
+        )
+        let haendler = try testHaendler(anzeigename: "Edeka", tag: tag, standardKategorieID: fehlendeID)
+        let datei = SicherungsDatei(
+            erstelltAm: tag, appVersion: "1.0", geraeteID: UUID(),
+            kategorien: [], unterkategorien: [], haendler: [haendler], zahlungsquellen: [],
+            ausgaben: [], ausgabenGrabsteine: []
+        )
+        let orchestrierung = try ImportOrchestrierung(bestand: bestand, datei: datei)
+
+        #expect {
+            _ = try orchestrierung.schreibplanFuerZusammenfuehren(
+                entscheidungen: KonfliktEntscheidungen(), heute: tag)
+        } throws: { fehler in
+            guard case ImportFehler.haendlerOhneStandardkategorie(let liste) = fehler else { return false }
+            return liste.map(\.anzeigename) == ["Edeka"]
+        }
+    }
+
+    /// Der finale Bestand vereinigt lokale und eingehende Fassungen: Liegt die referenzierte Kategorie
+    /// **lokal** vor, ist der eingehende Händler gültig, obwohl die Datei selbst sie nicht enthält.
+    @Test("schreibplanFuerZusammenfuehren akzeptiert eine lokal vorhandene Standardkategorie")
+    func testZusammenfuehrenAkzeptiertLokalVorhandeneStandardkategorie() throws {
+        let tag = try testTag()
+        let lokaleKategorie = try testKategorie(name: "Lokal", tag: tag)
+        let bestand = LokalerBestand(
+            kategorien: [lokaleKategorie], unterkategorien: [], haendler: [], zahlungsquellen: [],
+            ausgaben: [], grabsteine: []
+        )
+        let haendler = try testHaendler(tag: tag, standardKategorieID: lokaleKategorie.metadaten.id)
+        let datei = SicherungsDatei(
+            erstelltAm: tag, appVersion: "1.0", geraeteID: UUID(),
+            kategorien: [], unterkategorien: [], haendler: [haendler], zahlungsquellen: [],
+            ausgaben: [], ausgabenGrabsteine: []
+        )
+        let orchestrierung = try ImportOrchestrierung(bestand: bestand, datei: datei)
+        let plan = try orchestrierung.schreibplanFuerZusammenfuehren(
+            entscheidungen: KonfliktEntscheidungen(), heute: tag)
+        #expect(plan.haendler.map(\.metadaten.id) == [haendler.metadaten.id])
+    }
+
+    /// „Beide behalten" erzeugt ein Duplikat, das die Standardkategorie der eingehenden Fassung
+    /// mitträgt (B-1/B-3). Zeigt sie ins Leere, muss auch dieses Duplikat abgelehnt werden – der
+    /// Prüfrahmen ist ausdrücklich der Endbestand **einschließlich** der Duplikate.
+    @Test("schreibplanFuerZusammenfuehren prüft auch das beide-behalten-Duplikat")
+    func testZusammenfuehrenPrueftAuchDuplikat() throws {
+        let tag = try testTag()
+        let fehlendeID = UUID()
+        let gemeinsameID = UUID()
+        let lokalerHaendler = try testHaendler(
+            id: gemeinsameID, anzeigename: "Edeka lokal", revision: 2, geraeteID: UUID(), tag: tag)
+        let bestand = LokalerBestand(
+            kategorien: [], unterkategorien: [], haendler: [lokalerHaendler], zahlungsquellen: [],
+            ausgaben: [], grabsteine: []
+        )
+        let eingehenderHaendler = try testHaendler(
+            id: gemeinsameID, anzeigename: "Edeka fremd", revision: 2, geraeteID: UUID(), tag: tag,
+            standardKategorieID: fehlendeID
+        )
+        let datei = SicherungsDatei(
+            erstelltAm: tag, appVersion: "1.0", geraeteID: UUID(),
+            kategorien: [], unterkategorien: [], haendler: [eingehenderHaendler], zahlungsquellen: [],
+            ausgaben: [], ausgabenGrabsteine: []
+        )
+        let orchestrierung = try ImportOrchestrierung(bestand: bestand, datei: datei)
+
+        #expect {
+            _ = try orchestrierung.schreibplanFuerZusammenfuehren(
+                entscheidungen: KonfliktEntscheidungen(haendler: [gemeinsameID: .beideBehalten]),
+                heute: tag
+            )
+        } throws: { fehler in
+            guard case ImportFehler.haendlerOhneStandardkategorie(let liste) = fehler else { return false }
+            return liste.contains { $0.fehlendeKategorieID == fehlendeID }
+        }
+    }
 }

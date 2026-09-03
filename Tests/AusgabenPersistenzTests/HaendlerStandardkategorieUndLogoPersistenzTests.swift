@@ -321,4 +321,136 @@ struct HaendlerStandardkategorieUndLogoPersistenzTests {
         try await kategorieRepo.loeschen(kategorieID: lebensmittel.metadaten.id)
         #expect(try await kategorieRepo.finden(id: lebensmittel.metadaten.id) == nil)
     }
+
+    // MARK: - B-7: zweite Fehlerklasse beim Lesen einer beschädigten Zeile
+
+    /// Neben der Mischform (T-13) kann `domaene(_:)` seit P9.1 auch `HaendlerFehler.symbolUndLogoGleichzeitig`
+    /// werfen – wenn eine Zeile ein Symbol **und** einen vollständigen Deskriptor trägt (I-4). Über die
+    /// Repository-Schreibpfade unerreichbar (der validierende Initialisierer verhindert es), aber eine
+    /// beschädigte oder fehlerhaft migrierte Zeile kommt dorthin. Wie bei der Mischform macht ein
+    /// einziger solcher Datensatz den gesamten `alle(...)`-Aufruf unbrauchbar – deshalb geprüft.
+    @Test("B-7: Eine Zeile mit Symbol UND vollständigem Logo-Deskriptor wird als Lesefehler gemeldet")
+    func testSymbolUndVollstaendigerDeskriptorWirdGemeldet() async throws {
+        let container = try AusgabenModelContainer.erzeugeInMemory()
+        let context = ModelContext(container)
+        let tag = try heute().alsUTCDatum()
+        let zeile = SDHaendler(
+            id: UUID(),
+            erstelltAm: tag,
+            geaendertAm: tag,
+            revision: 1,
+            geraeteID: UUID(),
+            anzeigename: "Edeka",
+            standardKategorieID: nil,
+            symbol: "storefront",
+            logoFormat: "jpeg",
+            logoKantenlaenge: 512,
+            logoByteGroesse: 42_137,
+            logoPruefsumme: "a1b2c3d4",
+            archiviert: false
+        )
+        context.insert(zeile)
+        try context.save()
+
+        #expect(throws: HaendlerFehler.symbolUndLogoGleichzeitig) {
+            try domaene(zeile)
+        }
+    }
+
+    // MARK: - B-6: zweiter Schreibpfad (AusgabeErfassung)
+
+    /// `AusgabeErfassung.speichern(_:neuerHaendler:heute:)` ist der zweite Weg, auf dem eine
+    /// `SDHaendler`-Zeile entsteht. Ohne dieselbe E-1-Prüfung wäre die Zusicherung über diesen Pfad
+    /// umgehbar – relevant ab E-2, wo der neu angelegte Händler die Formularkategorie übernimmt.
+    @Test("B-6: Erfassung mit unbekannter Standardkategorie hinterlässt weder Ausgabe noch Händler")
+    func testErfassungLehntUnbekannteStandardkategorieAb() async throws {
+        let speicher = try neuerSpeicher()
+        let kategorieRepo: any KategorieRepository = speicher
+        let haendlerRepo: any HaendlerRepository = speicher
+        let ausgabeRepo: any AusgabeRepository = speicher
+        let erfassung: any AusgabeErfassung = speicher
+        let tag = try heute()
+
+        let kategorie = try await kategorieRepo.speichern(kategorie(name: "Lebensmittel", tag: tag), heute: tag)
+        let zaehlerVorher = try await speicher.lesen().lokalerZaehler
+
+        let neuerHaendler = try Haendler(
+            metadaten: try testMetadaten(tag: tag),
+            anzeigename: "Edeka",
+            standardKategorieID: UUID()
+        )
+        let ausgabe = try Ausgabe(
+            metadaten: try testMetadaten(tag: tag),
+            betrag: try Geldbetrag(cent: 1234),
+            datum: tag,
+            heute: tag,
+            kategorieID: kategorie.metadaten.id,
+            haendlerID: neuerHaendler.metadaten.id
+        )
+
+        await #expect(throws: HaendlerSpeichernFehler.standardKategorieUnbekannt) {
+            try await erfassung.speichern(ausgabe, neuerHaendler: neuerHaendler, heute: tag)
+        }
+
+        #expect(try await ausgabeRepo.finden(id: ausgabe.metadaten.id) == nil, "Keine neue Ausgabe.")
+        #expect(try await haendlerRepo.finden(id: neuerHaendler.metadaten.id) == nil, "Kein neuer Händler.")
+        #expect(try await ausgabeRepo.suchen(AusgabenFilter(nurPapierkorb: false)).isEmpty)
+        #expect(
+            try await speicher.lesen().lokalerZaehler == zaehlerVorher,
+            "Die Prüfung liegt vor jeder Metadatenvergabe – der Zähler darf nicht fortgeschrieben werden."
+        )
+    }
+
+    @Test("B-6: Erfassung mit vorhandener Standardkategorie speichert Händler und Ausgabe gemeinsam")
+    func testErfassungMitVorhandenerStandardkategorie() async throws {
+        let speicher = try neuerSpeicher()
+        let kategorieRepo: any KategorieRepository = speicher
+        let haendlerRepo: any HaendlerRepository = speicher
+        let ausgabeRepo: any AusgabeRepository = speicher
+        let erfassung: any AusgabeErfassung = speicher
+        let tag = try heute()
+
+        let kategorie = try await kategorieRepo.speichern(kategorie(name: "Lebensmittel", tag: tag), heute: tag)
+        let neuerHaendler = try Haendler(
+            metadaten: try testMetadaten(tag: tag),
+            anzeigename: "Edeka",
+            standardKategorieID: kategorie.metadaten.id
+        )
+        let ausgabe = try Ausgabe(
+            metadaten: try testMetadaten(tag: tag),
+            betrag: try Geldbetrag(cent: 1234),
+            datum: tag,
+            heute: tag,
+            kategorieID: kategorie.metadaten.id,
+            haendlerID: neuerHaendler.metadaten.id
+        )
+        try await erfassung.speichern(ausgabe, neuerHaendler: neuerHaendler, heute: tag)
+
+        #expect(
+            try await haendlerRepo.finden(id: neuerHaendler.metadaten.id)?.standardKategorieID
+                == kategorie.metadaten.id)
+        #expect(try await ausgabeRepo.finden(id: ausgabe.metadaten.id) != nil)
+    }
+
+    @Test("B-6: Erfassung ohne Standardkategorie bleibt unverändert möglich")
+    func testErfassungOhneStandardkategorieUnveraendert() async throws {
+        let speicher = try neuerSpeicher()
+        let kategorieRepo: any KategorieRepository = speicher
+        let haendlerRepo: any HaendlerRepository = speicher
+        let erfassung: any AusgabeErfassung = speicher
+        let tag = try heute()
+
+        let kategorie = try await kategorieRepo.speichern(kategorie(name: "Lebensmittel", tag: tag), heute: tag)
+        let neuerHaendler = try Haendler(metadaten: try testMetadaten(tag: tag), anzeigename: "Edeka")
+        let ausgabe = try Ausgabe(
+            metadaten: try testMetadaten(tag: tag),
+            betrag: try Geldbetrag(cent: 500),
+            datum: tag,
+            heute: tag,
+            kategorieID: kategorie.metadaten.id,
+            haendlerID: neuerHaendler.metadaten.id
+        )
+        try await erfassung.speichern(ausgabe, neuerHaendler: neuerHaendler, heute: tag)
+        #expect(try await haendlerRepo.finden(id: neuerHaendler.metadaten.id)?.standardKategorieID == nil)
+    }
 }

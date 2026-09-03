@@ -101,4 +101,96 @@ struct ImportKonfliktAnwendungTests {
         let duplikat = try ImportKonfliktAnwendung.beideBehalten(ausgabe: eingehend, heute: tag)
         #expect(duplikat.geloeschtAm == tag)
     }
+
+    // MARK: - P9.1: Duplikatsemantik der neuen Felder (Opus-Befund B-3)
+
+    /// B-1/B-3: Das Duplikat behält seine eigene, neue Identität, übernimmt aber **alle** Fachfelder der
+    /// eingehenden Fassung – insbesondere die Standardkategorie.
+    @Test("Haendler-Duplikat: neue ID, Standardkategorie bleibt erhalten")
+    func testBeideBehaltenHaendlerBehaeltStandardkategorie() throws {
+        let tag = try heute()
+        let kategorieID = UUID()
+        let eingehend = try testHaendler(anzeigename: "Edeka", tag: tag, standardKategorieID: kategorieID)
+        let duplikat = try ImportKonfliktAnwendung.beideBehalten(haendler: eingehend, heute: tag)
+
+        #expect(duplikat.metadaten.id != eingehend.metadaten.id)
+        #expect(duplikat.standardKategorieID == kategorieID)
+        #expect(duplikat.anzeigename == "Edeka (Import-Duplikat)")
+    }
+
+    @Test("Haendler-Duplikat: eine Symbol-Fassung bleibt eine Symbol-Fassung")
+    func testBeideBehaltenHaendlerBehaeltSymbol() throws {
+        let tag = try heute()
+        let eingehend = try testHaendler(anzeigename: "Edeka", tag: tag, symbol: "storefront")
+        let duplikat = try ImportKonfliktAnwendung.beideBehalten(haendler: eingehend, heute: tag)
+
+        #expect(duplikat.symbol == "storefront")
+        #expect(duplikat.logo == nil, "I-4: Aus einer Symbol-Fassung darf nie ein Logo entstehen.")
+    }
+
+    /// **B-1, der eigentliche Befund.** E-7: Ein Logo-Deskriptor wird nie stillschweigend auf `nil`
+    /// gesetzt – er ist der Anker, an dem ein erneuter Import die Datei wiederherstellt (E-9, I-10).
+    /// Dass die Datei unter der neuen ID noch nicht existiert, ist ein wohldefinierter Zustand, kein
+    /// Grund zum Verwerfen. Die Dateikopie selbst gehört in Schritt 7/8.
+    @Test("Haendler-Duplikat: der vollständige Logo-Deskriptor reist unverändert mit")
+    func testBeideBehaltenHaendlerBehaeltLogoDeskriptor() throws {
+        let tag = try heute()
+        let logo = testLogoDeskriptor()
+        let eingehend = try testHaendler(anzeigename: "Edeka", tag: tag, logo: logo)
+        let duplikat = try ImportKonfliktAnwendung.beideBehalten(haendler: eingehend, heute: tag)
+
+        #expect(duplikat.logo == logo)
+        #expect(duplikat.logo?.pruefsumme == "a1b2c3d4")
+        #expect(duplikat.symbol == nil)
+        #expect(duplikat.metadaten.id != eingehend.metadaten.id)
+    }
+
+    @Test("Haendler-Duplikat: Standardkategorie, Logo und Archivierungsstatus gemeinsam")
+    func testBeideBehaltenHaendlerBehaeltAlleFelder() throws {
+        let tag = try heute()
+        let kategorieID = UUID()
+        let logo = testLogoDeskriptor(pruefsumme: "ff00ff00")
+        let eingehend = try Haendler(
+            metadaten: try testFassungMetadaten(revision: 3, geraeteID: UUID(), tag: tag),
+            anzeigename: "Kiosk",
+            standardKategorieID: kategorieID,
+            logo: logo,
+            archiviert: true
+        )
+        let duplikat = try ImportKonfliktAnwendung.beideBehalten(haendler: eingehend, heute: tag)
+
+        #expect(duplikat.standardKategorieID == kategorieID)
+        #expect(duplikat.logo == logo)
+        #expect(duplikat.archiviert)
+    }
+
+    /// E-10 Regel 2: „Das Anlegen einer Zahlungsquelle setzt niemals selbst eine Standardmarkierung."
+    /// Das Duplikat ist per Konstruktion eine neu entstehende lokale Quelle.
+    @Test("Zahlungsquellen-Duplikat: nicht Standard, übrige Felder bleiben erhalten")
+    func testBeideBehaltenZahlungsquelleIstNichtStandard() throws {
+        let tag = try heute()
+        let eingehend = try Zahlungsquelle(
+            metadaten: try testFassungMetadaten(revision: 2, geraeteID: UUID(), tag: tag),
+            name: "Girokonto",
+            symbol: "creditcard",
+            sortierung: 7,
+            istStandard: true,
+            archiviert: true
+        )
+        let duplikat = try ImportKonfliktAnwendung.beideBehalten(zahlungsquelle: eingehend, heute: tag)
+
+        #expect(!duplikat.istStandard)
+        #expect(duplikat.name == "Girokonto (Import-Duplikat)")
+        #expect(duplikat.symbol == "creditcard")
+        #expect(duplikat.sortierung == 7)
+        #expect(duplikat.archiviert)
+        #expect(duplikat.metadaten.id != eingehend.metadaten.id)
+    }
+
+    @Test("Zahlungsquellen-Duplikat einer unmarkierten Quelle bleibt ebenfalls unmarkiert")
+    func testBeideBehaltenZahlungsquelleOhneMarkierungBleibtOhne() throws {
+        let tag = try heute()
+        let eingehend = try testZahlungsquelle(name: "Bargeld", tag: tag)
+        #expect(!(try ImportKonfliktAnwendung.beideBehalten(zahlungsquelle: eingehend, heute: tag)).istStandard)
+    }
 }

@@ -93,10 +93,13 @@ extension SpeicherFake: KategorieRepository {
             .sorted { $0.sortierung < $1.sortierung }
     }
 
+    /// Seit P9.1 (E-1) zählt auch ein Händler mit dieser `standardKategorieID` als Verweis – wie in der
+    /// SwiftData-Umsetzung, damit der Vertragstest beide Implementierungen gleich prüft.
     func loeschen(kategorieID: UUID) async throws {
         let referenziert =
             ausgaben.values.contains { $0.kategorieID == kategorieID }
             || unterkategorien.values.contains { $0.elternKategorieID == kategorieID }
+            || haendlerBestand.values.contains { $0.standardKategorieID == kategorieID }
         guard !referenziert else { throw StammdatenLoeschFehler.nochReferenziert }
         kategorien.removeValue(forKey: kategorieID)
     }
@@ -145,8 +148,16 @@ extension SpeicherFake: HaendlerRepository {
         haendlerBestand[id]
     }
 
+    /// Prüft die `standardKategorieID` vor jeder Zustandsänderung – dieselbe Zusicherung wie in der
+    /// SwiftData-Umsetzung (P9.1, E-1). Der Fake muss sie mittragen, sonst prüfte der Vertragstest eine
+    /// Zusicherung, die nur eine der beiden Implementierungen leistet.
     @discardableResult
     func speichern(_ entitaet: Haendler, heute: Kalendertag) async throws -> Haendler {
+        if let standardKategorieID = entitaet.standardKategorieID {
+            guard kategorien[standardKategorieID] != nil else {
+                throw HaendlerSpeichernFehler.standardKategorieUnbekannt
+            }
+        }
         let ergebnis = try vorbereitetZumSchreiben(
             entitaet,
             heute: heute,

@@ -351,14 +351,32 @@ der Anker, an dem ein erneuter Import die Datei wiederherstellt (E-9) – ihn un
 wäre ein stiller Datenverlust. Über die Repository-Schreibpfade kann eine Mischform nicht entstehen,
 weil `schreibeFachfelder(_:_:)` die vier Felder stets gemeinsam setzt oder gemeinsam löscht.
 
-**Referentielle Integrität der Standardkategorie liegt in der Repository-Schicht** (E-1, ADR-004 §4):
-`HaendlerRepository.speichern(...)` lehnt eine `standardKategorieID` ab, die auf keine vorhandene
-Kategorie zeigt (`HaendlerSpeichernFehler.standardKategorieUnbekannt`), geprüft **vor** jeder
-Kontextmutation, damit der Installationszustand unberührt bleibt. Umgekehrt ist eine als
-Standardkategorie referenzierte Kategorie nicht löschbar (`StammdatenLoeschFehler.nochReferenziert`) –
-dieselbe Regel wie für Ausgaben- und Unterkategorieverweise. Kein Schreibpfad in
-`HaendlerRepository`/`SwiftDataSpeicher` fasst beim Speichern eines Händlers `SDAusgabe`-Zeilen an;
-eine geänderte Standardkategorie ist ausschließlich Vorbelegung für künftige Erfassungen (I-1).
+**Referentielle Integrität der Standardkategorie liegt in der Repository-Schicht** (E-1, ADR-004 §4).
+Sie wird an **drei** Stellen durchgesetzt, weil es drei Wege in den Bestand gibt:
+
+1. `HaendlerRepository.speichern(...)` lehnt eine `standardKategorieID` ab, die auf keine vorhandene
+   Kategorie zeigt (`HaendlerSpeichernFehler.standardKategorieUnbekannt`), geprüft **vor** jeder
+   Kontextmutation, damit der Installationszustand unberührt bleibt.
+2. `AusgabeErfassung.speichern(_:neuerHaendler:heute:)` ist der zweite Schreibpfad für Händlerzeilen
+   und prüft dieselbe Bedingung an derselben Stelle des Ablaufs – sonst wäre die Zusicherung über
+   diesen Pfad umgehbar (relevant ab E-2, wo der neu angelegte Händler die Formularkategorie
+   übernimmt).
+3. `ReferentielleValidierung.pruefen(...)` prüft sie beim **Import**, in beiden Modi. Das ist nötig,
+   weil `ImportSchreiber` die Händlerzeilen bewusst direkt über `schreibeFachfelder(_:_:)` schreibt und
+   die Repository-Validierung strukturell nicht durchläuft. `nil` ist zulässig; eine fehlende Kategorie
+   führt zu `ImportFehler.haendlerOhneStandardkategorie` und benennt **alle** betroffenen Händler
+   namentlich.
+
+Anlass für Punkt 2 und 3 war ein Opus-Review-Befund: Eine Sicherungsdatei trägt die neuen Felder
+bereits unter Formatversion 1, weil `Haendler.encode(to:)` sie unabhängig von der Formatversion
+schreibt. Der Import ist damit schon heute ein aktiver Eingang für diese Felder – siehe
+`docs/reviews/p9-1-schritt-3-review.md`.
+
+Umgekehrt ist eine als Standardkategorie referenzierte Kategorie nicht löschbar
+(`StammdatenLoeschFehler.nochReferenziert`) – dieselbe Regel wie für Ausgaben- und
+Unterkategorieverweise. Kein Schreibpfad in `HaendlerRepository`/`SwiftDataSpeicher` fasst beim
+Speichern eines Händlers `SDAusgabe`-Zeilen an; eine geänderte Standardkategorie ist ausschließlich
+Vorbelegung für künftige Erfassungen (I-1).
 
 `Zahlungsquelle.istStandard` liegt an der Entität statt in `Installationszustand` oder einer eigenen
 Einstellungstabelle (E-10): So reist die Markierung ohne Sonderbehandlung durch Export, Import,

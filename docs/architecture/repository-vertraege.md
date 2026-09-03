@@ -164,13 +164,17 @@ ihn korrekt ignoriert.
   eine Unterkategorie bzw. seit P9.1 ein Händler über seine `standardKategorieID`) verweist.
 - `UnterkategorieSpeichernFehler.nameBereitsVergeben`: Eindeutigkeit des Namens innerhalb der
   Elternkategorie (Kapitel 5) wird beim Speichern geprüft.
-- `HaendlerSpeichernFehler.standardKategorieUnbekannt` (P9.1, E-1): `HaendlerRepository.speichern(...)`
-  lehnt eine `standardKategorieID` ab, die auf keine vorhandene Kategorie zeigt. Geprüft **vor** jeder
-  Kontextmutation, damit ein rein fachlicher Fehler den Installationszustand nicht berührt und keine
-  Lücke in der Revisionsfolge hinterlässt. Die Standardkategorie bleibt dabei eine reine Vorbelegung
-  für künftige Erfassungen: Kein Schreibpfad des Händler-Speicherns fasst eine bestehende `SDAusgabe`
-  an (Invariante I-1 der P9.1-Akzeptanzmatrix). Archivieren einer Kategorie bleibt erlaubt und macht
-  den Händler lediglich schnellzugriffs-untauglich.
+- `HaendlerSpeichernFehler.standardKategorieUnbekannt` (P9.1, E-1): abgelehnt wird eine
+  `standardKategorieID`, die auf keine vorhandene Kategorie zeigt. Die Zusicherung gilt für **beide**
+  Schreibpfade, auf denen eine Händlerzeile entstehen kann – `HaendlerRepository.speichern(_:heute:)`
+  und `AusgabeErfassung.speichern(_:neuerHaendler:heute:)`; nur so ist sie nicht über den zweiten Pfad
+  umgehbar. Geprüft jeweils **vor** jeder Kontextmutation und vor jeder Metadatenvergabe, damit ein
+  rein fachlicher Fehler den Installationszustand nicht berührt und keine Lücke in der Revisionsfolge
+  hinterlässt. Der Import geht an beiden Pfaden vorbei und wird deshalb gesondert über
+  `ReferentielleValidierung` abgesichert (siehe `persistenz-schema.md`). Die Standardkategorie bleibt
+  eine reine Vorbelegung für künftige Erfassungen: Kein Schreibpfad des Händler-Speicherns fasst eine
+  bestehende `SDAusgabe` an (Invariante I-1 der P9.1-Akzeptanzmatrix). Archivieren einer Kategorie
+  bleibt erlaubt und macht den Händler lediglich schnellzugriffs-untauglich.
 
 Alle sind Beispiele für „Fachliche Eindeutigkeit wird in der Repository-Schicht durchgesetzt" aus
 ADR-004/ADR-003 §6 – das SwiftData-Schema selbst darf ab Schemaversion 1 keine

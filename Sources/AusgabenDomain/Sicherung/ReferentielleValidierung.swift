@@ -13,6 +13,15 @@ public enum ReferentielleValidierung {
     /// `kategorieID` derselben Ausgabe entspricht. Prüft unabhängig davon zusätzlich für **jede**
     /// Unterkategorie im Bestand, dass ihre `elternKategorieID` auf eine vorhandene Kategorie zeigt.
     ///
+    /// Seit P9.1 (E-1) prüft sie ebenso für **jeden** Händler im Bestand, dass eine gesetzte
+    /// `standardKategorieID` auf eine vorhandene Kategorie zeigt. `nil` ist dabei ausdrücklich zulässig
+    /// – ein Händler ohne Standardkategorie ist fachlich gültig, er ist lediglich kein
+    /// Schnellzugriffs-Kandidat (I-2). Diese Prüfung gehört hierher und nicht in eine Wiederverwendung
+    /// von `HaendlerRepository.speichern(...)`: `ImportSchreiber` schreibt die Händlerzeilen in beiden
+    /// Modi bewusst direkt über `schreibeFachfelder(_:_:)` und durchläuft die Repository-Validierung
+    /// nicht. Ohne die Prüfung an dieser Stelle wäre der Import der einzige Eingang, über den eine
+    /// hängende Standardkategorie überhaupt in den Bestand gelangen kann.
+    ///
     /// Sammelt je Fehlerkategorie **alle** Treffer, statt beim ersten abzubrechen (Pflicht-Test:
     /// „mehrere gleichzeitige Hänger werden vollständig aufgelistet, nicht nur der erste").
     public static func pruefen(
@@ -86,6 +95,23 @@ public enum ReferentielleValidierung {
             .map { $0.metadaten.id }
         guard verwaisteUnterkategorien.isEmpty else {
             throw ImportFehler.unterkategorieOhneKategorie(verwaisteUnterkategorien)
+        }
+
+        // P9.1 (E-1): Sammelt wie die Prüfungen oben **alle** Treffer, statt beim ersten abzubrechen –
+        // die Meldung benennt jeden betroffenen Händler namentlich, damit die Datei gezielt geprüft
+        // werden kann.
+        let haendlerOhneKategorie = haendler.compactMap { eintrag -> HaendlerStandardkategorieHaenger? in
+            guard let standardKategorieID = eintrag.standardKategorieID,
+                !kategorieIDs.contains(standardKategorieID)
+            else { return nil }
+            return HaendlerStandardkategorieHaenger(
+                haendlerID: eintrag.metadaten.id,
+                anzeigename: eintrag.anzeigename,
+                fehlendeKategorieID: standardKategorieID
+            )
+        }
+        guard haendlerOhneKategorie.isEmpty else {
+            throw ImportFehler.haendlerOhneStandardkategorie(haendlerOhneKategorie)
         }
     }
 }

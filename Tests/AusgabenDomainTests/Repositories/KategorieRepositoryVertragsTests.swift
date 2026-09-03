@@ -116,4 +116,35 @@ struct KategorieRepositoryVertragsTests {
             try await speicher.loeschen(kategorieID: kategorie.metadaten.id)
         }
     }
+
+    /// P9.1 (E-1), Opus-Befund B-7: Auch ein Händler mit dieser `standardKategorieID` sperrt das
+    /// Löschen – dieselbe Zusicherung prüft `HaendlerStandardkategorieUndLogoPersistenzTests` gegen die
+    /// SwiftData-Umsetzung.
+    @Test("loeschen einer als Händler-Standardkategorie referenzierten Kategorie wirft nochReferenziert")
+    func testLoeschenDurchHaendlerStandardkategorieReferenzierterKategorieWirftFehler() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        let kategorie = try await speicher.speichern(neueKategorie(), heute: tag)
+        let haendler = try await speicher.speichern(
+            Haendler(
+                metadaten: try testMetadaten(),
+                anzeigename: "Edeka",
+                standardKategorieID: kategorie.metadaten.id
+            ),
+            heute: tag
+        )
+
+        await #expect(throws: StammdatenLoeschFehler.nochReferenziert) {
+            try await speicher.loeschen(kategorieID: kategorie.metadaten.id)
+        }
+
+        // Nach dem Lösen des Verweises ist sie löschbar.
+        _ = try await speicher.speichern(
+            Haendler(metadaten: haendler.metadaten, anzeigename: haendler.anzeigename),
+            heute: tag
+        )
+        try await speicher.loeschen(kategorieID: kategorie.metadaten.id)
+        let repo: any KategorieRepository = speicher
+        #expect(try await repo.finden(id: kategorie.metadaten.id) == nil)
+    }
 }
