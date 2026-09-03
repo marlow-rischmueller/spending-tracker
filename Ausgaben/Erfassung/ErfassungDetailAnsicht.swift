@@ -64,6 +64,9 @@ struct ErfassungDetailAnsicht: View {
     @State private var zusaetzlicheKategorie: Kategorie?
 
     @State private var wirdGespeichert = false
+    /// Eigenes Flag statt Wiederverwendung von `wirdGespeichert` (D-6): „In den Papierkorb“ ist kein
+    /// Speichervorgang, soll das Formular während des Schreibens aber ebenso sperren.
+    @State private var wirdInDenPapierkorbVerschoben = false
     @State private var fehlermeldung: String?
 
     /// Verzögert angezeigter Betragsfehler (F-03), siehe `betragFehlerVerzoegertAnzeigen(...)` in
@@ -71,6 +74,14 @@ struct ErfassungDetailAnsicht: View {
     /// wie in `ErfassungAnsicht`.
     @State private var betragFehler: GeldbetragFehler?
     @State private var betragFehlerAufgabe: Task<Void, Never>?
+
+    /// D-7: Felder, die eine Tastatur einblenden und deshalb über das `ScrollViewReader`-Ziel unten
+    /// aktiv über die Tastatur gescrollt werden. Datum (`DatePicker`) sowie die drei `Picker` lösen
+    /// keine Tastatur aus und sind deshalb bewusst nicht Teil dieses Mechanismus.
+    private enum FormFeld: Hashable {
+        case betrag, haendler, notiz
+    }
+    @FocusState private var fokussiertesFeld: FormFeld?
 
     init(
         modus: Modus,
@@ -141,102 +152,8 @@ struct ErfassungDetailAnsicht: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                if case .bearbeiten(let bestehend) = modus, bestehend.herkunft == .wiederkehrend {
-                    Section {
-                        Text("erfassung.detail.wiederkehrend_hinweis")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                    .accessibilityIdentifier("erfassung.detail.wiederkehrend_hinweis")
-                }
-
-                Section("erfassung.detail.betrag.titel") {
-                    TextField("erfassung.detail.betrag.platzhalter", text: $betragEingabe)
-                        .keyboardType(.decimalPad)
-                        .accessibilityIdentifier("erfassung.detail.betrag")
-                    if let betragFehler {
-                        Text(betragFehlermeldungsText(betragFehler))
-                            .font(.caption)
-                            .foregroundStyle(.red)
-                            .accessibilityIdentifier("erfassung.detail.betrag.fehlermeldung")
-                    }
-                }
-
-                Section("erfassung.detail.datum.titel") {
-                    DatePicker(
-                        "erfassung.detail.datum.titel",
-                        selection: $datum,
-                        in: ...heuteDate,
-                        displayedComponents: .date
-                    )
-                    .labelsHidden()
-                    // `datum` liegt auf UTC-Mitternacht (`Kalendertag.alsUTCDatum()`, ADR-006). Ohne
-                    // diese Umgebungsvorgabe rendert und mutiert `DatePicker` über
-                    // `Calendar.current`/die lokale Zeitzone – in Zeitzonen westlich von UTC (z. B.
-                    // `America/Los_Angeles`) zeigte die Vorbelegung dann den Vortag, die Obergrenze
-                    // `...heuteDate` schloss den tatsächlichen lokalen heutigen Tag aus, und eine
-                    // Auswahl behielt die lokale Uhrzeit bei, wodurch `Kalendertag(ausUTCDatum:)`
-                    // beim Speichern den Folgetag lesen konnte (Opus-Review-Befund B-5). Analog zur
-                    // Absicherung in `Kalendertag+Anzeige.swift`.
-                    .environment(\.timeZone, TimeZone(identifier: "UTC") ?? .gmt)
-                    .accessibilityIdentifier("erfassung.detail.datum")
-                    // Erklärt die Grenze `in: ...heuteDate` in Worten (F-02): Der Kalender lässt eine
-                    // zukünftige Auswahl strukturell gar nicht erst zu (kein Fehlerzustand, den man
-                    // durch Auswahl herbeiführen könnte, siehe `NextMonth` oben), daher ein dauerhafter
-                    // Hinweistext statt einer bedingten Fehlermeldung.
-                    Text("erfassung.detail.datum.hinweis")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier("erfassung.detail.datum.hinweis")
-                }
-
-                Section {
-                    Picker("erfassung.detail.kategorie.titel", selection: $kategorieID) {
-                        Text("erfassung.detail.kategorie.keine_auswahl").tag(UUID?.none)
-                        ForEach(anzeigbareKategorien, id: \.metadaten.id) { kategorie in
-                            Label(kategorie.name, systemImage: kategorie.symbol ?? "circle")
-                                .tag(Optional(kategorie.metadaten.id))
-                        }
-                    }
-                    .accessibilityIdentifier("erfassung.detail.kategorie")
-
-                    if !unterkategorien.isEmpty {
-                        Picker("erfassung.detail.unterkategorie.titel", selection: $unterkategorieID) {
-                            Text("erfassung.detail.unterkategorie.keine").tag(UUID?.none)
-                            ForEach(unterkategorien, id: \.metadaten.id) { unterkategorie in
-                                Text(unterkategorie.name).tag(Optional(unterkategorie.metadaten.id))
-                            }
-                        }
-                        .accessibilityIdentifier("erfassung.detail.unterkategorie")
-                    }
-                } header: {
-                    Text("erfassung.detail.kategorie.titel")
-                }
-
-                Section("erfassung.detail.haendler.titel") {
-                    TextField("erfassung.detail.haendler.platzhalter", text: $haendlerText)
-                        .accessibilityIdentifier("erfassung.detail.haendler")
-                    ForEach(haendlerVorschlaege, id: \.metadaten.id) { vorschlag in
-                        Button(vorschlag.anzeigename) { haendlerVorschlagWaehlen(vorschlag) }
-                            .accessibilityIdentifier("erfassung.detail.haendler.vorschlag")
-                    }
-                }
-
-                Section("erfassung.detail.zahlungsquelle.titel") {
-                    Picker("erfassung.detail.zahlungsquelle.titel", selection: $zahlungsquelleID) {
-                        Text("erfassung.detail.zahlungsquelle.keine").tag(UUID?.none)
-                        ForEach(anzeigbareZahlungsquellen, id: \.metadaten.id) { zahlungsquelle in
-                            Text(zahlungsquelle.name).tag(Optional(zahlungsquelle.metadaten.id))
-                        }
-                    }
-                    .accessibilityIdentifier("erfassung.detail.zahlungsquelle")
-                }
-
-                Section("erfassung.detail.notiz.titel") {
-                    TextField("erfassung.detail.notiz.platzhalter", text: $notiz, axis: .vertical)
-                        .accessibilityIdentifier("erfassung.detail.notiz")
-                }
+            ScrollViewReader { bildschirmPosition in
+                formInhalt(scrollTo: bildschirmPosition)
             }
             .navigationTitle(navigationsTitel)
             .navigationBarTitleDisplayMode(.inline)
@@ -250,7 +167,7 @@ struct ErfassungDetailAnsicht: View {
                         .disabled(!kannSpeichern)
                 }
             }
-            .disabled(wirdGespeichert)
+            .disabled(wirdGespeichert || wirdInDenPapierkorbVerschoben)
             .task { await initialLaden() }
             .onChange(of: betragEingabe) { _, neuerText in
                 betragFehlerVerzoegertAnzeigen(fuer: neuerText, bisherigeAufgabe: &betragFehlerAufgabe) {
@@ -279,6 +196,151 @@ struct ErfassungDetailAnsicht: View {
                 Button("allgemein.ok", role: .cancel) {}
             } message: {
                 Text(fehlermeldung ?? "")
+            }
+        }
+    }
+
+    /// Ausgelagert aus `body` (D-7): Ein `ScrollViewReader` benötigt sein Ziel-`proxy` sowohl für den
+    /// `Form`-Inhalt selbst als auch für die beiden `onChange`-Korrekturen unten – beides gemeinsam in
+    /// `body` hätte die ohnehin schon große Typprüfung des Formulars weiter verschärft.
+    private func formInhalt(scrollTo bildschirmPosition: ScrollViewProxy) -> some View {
+        Form {
+            if case .bearbeiten(let bestehend) = modus, bestehend.herkunft == .wiederkehrend {
+                Section {
+                    Text("erfassung.detail.wiederkehrend_hinweis")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityIdentifier("erfassung.detail.wiederkehrend_hinweis")
+            }
+
+            Section("erfassung.detail.betrag.titel") {
+                TextField("erfassung.detail.betrag.platzhalter", text: $betragEingabe)
+                    .keyboardType(.decimalPad)
+                    .focused($fokussiertesFeld, equals: .betrag)
+                    .id(FormFeld.betrag)
+                    .accessibilityIdentifier("erfassung.detail.betrag")
+                if let betragFehler {
+                    Text(betragFehlermeldungsText(betragFehler))
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .accessibilityIdentifier("erfassung.detail.betrag.fehlermeldung")
+                }
+            }
+
+            Section("erfassung.detail.datum.titel") {
+                DatePicker(
+                    "erfassung.detail.datum.titel",
+                    selection: $datum,
+                    in: ...heuteDate,
+                    displayedComponents: .date
+                )
+                .labelsHidden()
+                // `datum` liegt auf UTC-Mitternacht (`Kalendertag.alsUTCDatum()`, ADR-006). Ohne
+                // diese Umgebungsvorgabe rendert und mutiert `DatePicker` über
+                // `Calendar.current`/die lokale Zeitzone – in Zeitzonen westlich von UTC (z. B.
+                // `America/Los_Angeles`) zeigte die Vorbelegung dann den Vortag, die Obergrenze
+                // `...heuteDate` schloss den tatsächlichen lokalen heutigen Tag aus, und eine
+                // Auswahl behielt die lokale Uhrzeit bei, wodurch `Kalendertag(ausUTCDatum:)`
+                // beim Speichern den Folgetag lesen konnte (Opus-Review-Befund B-5). Analog zur
+                // Absicherung in `Kalendertag+Anzeige.swift`.
+                .environment(\.timeZone, TimeZone(identifier: "UTC") ?? .gmt)
+                .accessibilityIdentifier("erfassung.detail.datum")
+                // Erklärt die Grenze `in: ...heuteDate` in Worten (F-02): Der Kalender lässt eine
+                // zukünftige Auswahl strukturell gar nicht erst zu (kein Fehlerzustand, den man
+                // durch Auswahl herbeiführen könnte, siehe `NextMonth` oben), daher ein dauerhafter
+                // Hinweistext statt einer bedingten Fehlermeldung.
+                Text("erfassung.detail.datum.hinweis")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("erfassung.detail.datum.hinweis")
+            }
+
+            Section {
+                Picker("erfassung.detail.kategorie.titel", selection: $kategorieID) {
+                    Text("erfassung.detail.kategorie.keine_auswahl").tag(UUID?.none)
+                    ForEach(anzeigbareKategorien, id: \.metadaten.id) { kategorie in
+                        Label(kategorie.name, systemImage: kategorie.symbol ?? "circle")
+                            .tag(Optional(kategorie.metadaten.id))
+                    }
+                }
+                .accessibilityIdentifier("erfassung.detail.kategorie")
+
+                if !unterkategorien.isEmpty {
+                    Picker("erfassung.detail.unterkategorie.titel", selection: $unterkategorieID) {
+                        Text("erfassung.detail.unterkategorie.keine").tag(UUID?.none)
+                        ForEach(unterkategorien, id: \.metadaten.id) { unterkategorie in
+                            Text(unterkategorie.name).tag(Optional(unterkategorie.metadaten.id))
+                        }
+                    }
+                    .accessibilityIdentifier("erfassung.detail.unterkategorie")
+                }
+            } header: {
+                Text("erfassung.detail.kategorie.titel")
+            }
+
+            Section("erfassung.detail.haendler.titel") {
+                TextField("erfassung.detail.haendler.platzhalter", text: $haendlerText)
+                    .focused($fokussiertesFeld, equals: .haendler)
+                    .id(FormFeld.haendler)
+                    .accessibilityIdentifier("erfassung.detail.haendler")
+                ForEach(haendlerVorschlaege, id: \.metadaten.id) { vorschlag in
+                    Button(vorschlag.anzeigename) { haendlerVorschlagWaehlen(vorschlag) }
+                        .accessibilityIdentifier("erfassung.detail.haendler.vorschlag")
+                }
+            }
+
+            Section("erfassung.detail.zahlungsquelle.titel") {
+                Picker("erfassung.detail.zahlungsquelle.titel", selection: $zahlungsquelleID) {
+                    Text("erfassung.detail.zahlungsquelle.keine").tag(UUID?.none)
+                    ForEach(anzeigbareZahlungsquellen, id: \.metadaten.id) { zahlungsquelle in
+                        Text(zahlungsquelle.name).tag(Optional(zahlungsquelle.metadaten.id))
+                    }
+                }
+                .accessibilityIdentifier("erfassung.detail.zahlungsquelle")
+            }
+
+            Section("erfassung.detail.notiz.titel") {
+                TextField("erfassung.detail.notiz.platzhalter", text: $notiz, axis: .vertical)
+                    .focused($fokussiertesFeld, equals: .notiz)
+                    .id(FormFeld.notiz)
+                    .accessibilityIdentifier("erfassung.detail.notiz")
+            }
+
+            // D-6: „In den Papierkorb“ nur beim Bearbeiten einer bestehenden Ausgabe – bei einer
+            // Neuanlage (`.neu`) gibt es noch keine gespeicherte Ausgabe, die man löschen könnte.
+            if case .bearbeiten = modus {
+                Section {
+                    Button("erfassung.detail.papierkorb.schaltflaeche") { inDenPapierkorbVerschieben() }
+                        .foregroundStyle(.red)
+                        .accessibilityIdentifier("erfassung.detail.papierkorb.schaltflaeche")
+                }
+            }
+        }
+        // D-7: Untersuchung der View-Hierarchie ergab als wahrscheinlichste Ursache das
+        // dynamisch wachsende/schrumpfende `ForEach(haendlerVorschlaege, ...)` unmittelbar unter
+        // dem Händlerfeld – bei jedem Tastendruck lädt `haendlerVorschlaegeLaden(fuer:)` neu und
+        // ändert damit die Zeilenzahl der `Form`, während die Tastatur eingeblendet ist. Diese
+        // Layoutverschiebung während der aktiven Eingabe kann die automatische
+        // Tastatur-Ausweichlogik von `Form` aus der Spur bringen, insbesondere für Felder in
+        // späteren Sections (Händler, Notiz). Der `ScrollViewReader` korrigiert das deterministisch
+        // über den Fokuszustand statt über einen zeitbasierten Workaround: einmal bei jedem
+        // Fokuswechsel und zusätzlich, wenn sich die Vorschlagsliste ändert, während das
+        // Händlerfeld weiterhin fokussiert ist. Die bestehenden Regressionstests
+        // (`ErfassungDetailUITests`) durchlaufen weiterhin Fokus/Eingabe auf Händler- und Notizfeld
+        // erfolgreich – ob das *sichtbare* Verschwinden hinter der Tastatur behoben ist, kann der
+        // Simulator strukturell nicht zeigen (kein reales Tastatur-Layout, R-5); die Bestätigung
+        // steht am Gerät aus (G-5).
+        .onChange(of: fokussiertesFeld) { _, neuesFeld in
+            guard let neuesFeld else { return }
+            withAnimation {
+                bildschirmPosition.scrollTo(neuesFeld, anchor: .bottom)
+            }
+        }
+        .onChange(of: haendlerVorschlaege) { _, _ in
+            guard fokussiertesFeld == .haendler else { return }
+            withAnimation {
+                bildschirmPosition.scrollTo(FormFeld.haendler, anchor: .bottom)
             }
         }
     }
@@ -416,6 +478,38 @@ struct ErfassungDetailAnsicht: View {
                 dismiss()
             } catch {
                 wirdGespeichert = false
+                fehlermeldung = error.localizedDescription
+            }
+        }
+    }
+
+    /// D-6: einzige Aktion, die eine bestehende Ausgabe in den Papierkorb verschiebt – ausschließlich
+    /// über die vorhandene reversible F-10/K5-Semantik (`Ausgabe.geloescht(am:)`) und denselben
+    /// `AusgabeRepository`-Speicherpfad, den auch `PapierkorbAnsicht.wiederherstellen(_:)` und
+    /// `ErfassungAnsicht.rueckgaengigMachen(_:)` verwenden – keine neue Löschmethode. Läuft bewusst
+    /// über `repositories.ausgaben.speichern(...)`, nicht über `speicherUeberschreibung`: Eine
+    /// wiederkehrend erzeugte Ausgabe wird beim Löschen wie jede andere behandelt, ohne
+    /// Sonderbehandlung der zugehörigen `WiederholungsVorkommnis` – `geloescht(am:)` ändert nur das
+    /// `Ausgabe`-Wertobjekt selbst.
+    ///
+    /// `onGespeichert` wird bewusst mit aufgerufen, obwohl nichts „gespeichert“ im engeren Sinn wurde:
+    /// Der Aufrufer (`AusgabenListeAnsicht.bearbeitenFormular(fuer:)`) reagiert darauf ohnehin nur mit
+    /// „Rückgängig“-Banner zurück zur vorherigen Fassung und einem Neuladen der Liste – beides ist für
+    /// eine Papierkorb-Verschiebung genauso richtig wie für eine inhaltliche Änderung, eine zweite,
+    /// fast identische Callback-Signatur wäre unnötige Duplikation.
+    private func inDenPapierkorbVerschieben() {
+        guard case .bearbeiten(let bestehend) = modus else { return }
+        wirdInDenPapierkorbVerschoben = true
+        Task {
+            do {
+                let heute = uhr.heute()
+                let geloescht = bestehend.geloescht(am: heute)
+                _ = try await repositories.ausgaben.speichern(geloescht, heute: heute)
+                wirdInDenPapierkorbVerschoben = false
+                await onGespeichert(geloescht)
+                dismiss()
+            } catch {
+                wirdInDenPapierkorbVerschoben = false
                 fehlermeldung = error.localizedDescription
             }
         }

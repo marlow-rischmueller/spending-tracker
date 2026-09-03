@@ -1176,6 +1176,17 @@
         }
       }
     },
+    "erfassung.detail.papierkorb.schaltflaeche": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den Papierkorb"
+          }
+        }
+      }
+    },
     "erfassung.detail.titel.bearbeiten": {
       "extractionState": "manual",
       "localizations": {

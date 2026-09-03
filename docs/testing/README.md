@@ -821,6 +821,69 @@ UI-Test-Datenbeständen selbst allerdings nicht aussagekräftig genug für eine 
 `AusgabenListeExistenzpruefungPerformanceTests.swift` für die harte Messung gegen den großen Bestand statt
 dessen).
 
+## Testgruppen in P9.1 Schritt 2 (Erfassungsfokus und Papierkorb-Aktion)
+
+Schritt 2 der P9.1-Akzeptanzmatrix (`docs/reviews/p9-1-akzeptanzmatrix.md` Version 1.2) behebt D-5
+(Betragsfeld-Autofokus), D-6 („In den Papierkorb“ im Bearbeiten-Formular) und D-7
+(Tastaturführung, simulatorgeprüft).
+
+**D-5 – Betragsfeld-Autofokus, endgültiges Verhalten:**
+
+- Das Betragsfeld wird genau einmal je vollständigem App-Start automatisch fokussiert
+  (`ErfassungAnsicht.swift`, gebunden an `.task`, das nur einmal für die Lebensdauer der View läuft).
+- Innerhalb derselben App-Sitzung wird der Fokus bei einer Rückkehr zum Erfassungsreiter nach einem
+  bloßen Tab-Wechsel **nicht erneut aktiv angefordert**.
+- Ob ein zuvor bestehender UIKit-Fokus bzw. eine sichtbare Tastatur bei einem Tab-Wechsel am echten
+  Gerät bestehen bleibt, ist **kein Simulator-Abnahmekriterium** und wird nicht als bestätigte
+  SwiftUI-Plattformgrenze behauptet – das wird beim nächsten iPhone-Build unter G-4 rein beobachtend
+  geprüft. Zeigt das Gerät dabei ein störendes Verhalten, wird auf Basis dieses realen Befunds ein
+  eigenes, separates UX-Fixpaket geplant statt spekulativ vorab.
+- UI-Testmodus `UI_TESTS_AUTOFOKUS_DEAKTIVIERT` (`starteAppFrisch(mitAutofokus:)`,
+  `UITestUnterstuetzung.swift`): Vorgabe `false` für alle fachfremden UI-Tests, `true` ausschließlich
+  in den beiden aktiven D-5-Tests (`ErfassungUITests`).
+
+**Ebene 3** – `AusgabenUITests/`:
+
+| Datei | Test | Schwerpunkt |
+|---|---|---|
+| `ErfassungUITests.swift` | `testBetragsfeldIstBeimOeffnenDesErfassungsreitersFokussiert` | Direkte Betragseingabe ohne vorherigen Tap unmittelbar nach vollständigem App-Start. |
+| | `testAutofokusGreiftBeiJedemNeuenVollstaendigenAppStartErneut` | App beenden und neu starten (`app.terminate()` + `starteAppNachEinrichtung(mitAutofokus: true)`) – der Autofokus greift bei jedem neuen vollständigen App-Start erneut, nicht nur beim allerersten Prozessstart eines Testlaufs. |
+| | `testSchnellerfassungHinterlaesstKeinFokussiertesBetragsfeld` | Ein erfolgreicher Schnellkategorie-Speichervorgang hinterlässt kein fokussiertes Betragsfeld (unverändert seit vor D-5); ein unmittelbar folgender Tab-Wechsel bleibt uneingeschränkt möglich. |
+| `ErfassungDetailUITests.swift` | `testInDenPapierkorbVerschobeneAusgabeErscheintImPapierkorbUndKannWiederhergestelltWerden` | D-6: „In den Papierkorb“ im Bearbeiten-Formular verschiebt die Ausgabe reversibel (F-10/K5), Formular schließt korrekt, Liste aktualisiert sich, Wiederherstellung über den Papierkorb funktioniert. |
+| | `testPapierkorbSchaltflaecheNurBeimBearbeitenNichtBeiNeuanlage` | Die Papierkorb-Aktion existiert nur beim Bearbeiten einer bestehenden Ausgabe, nicht bei einer Neuanlage. |
+
+**Verworfene D-5-Ansätze (dokumentiert, damit sie nicht erneut versucht werden):** Drei
+unterschiedliche Mechanismen, um einen Tab-Wechsel weg von „Erfassung“ zuverlässig zu erkennen und
+den UIKit-Responder abzumelden, wurden erprobt und wieder verworfen, nachdem sie einen konkreten
+Regressionstest reproduzierbar brachen: `onAppear`/`onDisappear` am Tab-Inhalt (feuern bei einem
+Tab-Wechsel innerhalb der verwendeten `TabView`/`Tab(value:)`-API nachweislich nicht), ein
+`@Environment`-Wert für den aktiven Bereich mit `.onChange(...)`, sowie eine reguläre UIKit-
+Responder-Abmeldung (`UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder),
+...)`) zentral in `WurzelAnsicht` am Wechsel der `TabView`-Selection. Alle drei zeigten dasselbe
+Symptom (Betragsfeld nach Tab-Wechsel weg und zurück weiterhin fokussiert). Da die reale
+Bedienbarkeit unmittelbar nach dem Autofokus laut Benutzerentscheidung kein
+Simulator-Abnahmekriterium ist, wurde keiner dieser Ansätze übernommen – das Produktverhalten
+beschränkt sich auf den einmaligen `.task`-gebundenen Autofokus oben.
+
+**Ungeklärt flakiger, nicht Schritt 2 zuzurechnender Test:**
+`ErfassungUITests.testHaendlerVorschlagMitExaktemNamenGefolgtVonWeitererEingabeLegtNeuenHaendlerAn`
+schlug während der Diagnose zu Schritt 2 **sporadisch** fehl – abhängig von Ausführungsreihenfolge
+und Timing, nicht bei jedem Lauf. Das Verhalten trat sowohl mit dem vollständigen
+P9.1-Schritt-2-Diff als auch auf dem unveränderten Baseline-Commit `9aa0683` (vor Schritt 2) auf und
+ist damit **keine nachgewiesene Schritt-2-Regression**. Im abschließenden gezielten Lauf bestanden
+**alle 16 Schritt-2-UI-Tests einschließlich dieses Händlertests**.
+
+Die Ursache der beobachteten Flakiness ist **nicht geklärt**. Der Test bleibt deshalb unverändert
+aktiv – kein `XCTSkip`, kein `XCTExpectedFailure`, keine Abschwächung der Zusicherungen. Tritt der
+Fehlschlag erneut auf, ist er mit **Ausführungsreihenfolge, Simulatorzustand und vollständiger
+Fehlermeldung** zu dokumentieren und im abschließenden P9.1-Review zu berücksichtigen.
+
+**Offene P9.1-Geräteprüfungen:** G-0 (Gerätebuild mit lokaler Signing-Konfiguration), G-3
+(Autofokus und Dezimaltastatur), G-4 (Tab-Wechsel weg und zurück, Tastaturverhalten – siehe D-5
+oben) und G-5 (Sichtbarkeit der Detailfelder über der echten Tastatur, D-7) bleiben nach Schritt 2
+offen. Beim nächsten iPhone-Build müssen sie gemeinsam mit dem Benutzer vorgeführt und bestätigt
+werden; keine Geräteinstallation und keine Aufforderung, das iPhone vorher anzuschließen.
+
 ## Prüfkette stellt sicher
 
 Die lokale Prüfkette `scripts/pruefen.sh` erzwingt:

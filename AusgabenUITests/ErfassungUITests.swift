@@ -12,6 +12,91 @@ final class ErfassungUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    // MARK: - D-5: Betragsfeld-Fokus
+    //
+    // `XCUIElement.hasFocus` erwies sich in diesem Simulator/Testlauf als kein verlässliches Signal
+    // (lieferte auch nach einem expliziten manuellen `.tap()` auf ein sichtbar tippbares Feld
+    // durchgehend `false`) – vermutlich eine Eigenheit dieser Simulator-/Tastatur-Konfiguration, siehe
+    // Xcode-`hasFocus`-Dokumentation. Der Fokus wird deshalb hier verhaltensbasiert nachgewiesen:
+    // Tippen **ohne** vorangehenden `.tap()` gelangt nur dann tatsächlich in das Feld, wenn es bereits
+    // echten Tastaturfokus besitzt – ein belastbarerer Nachweis als eine einzelne Eigenschaftsabfrage.
+    //
+    // Beide Tests aktivieren den realen Autofokus ausdrücklich (`mitAutofokus: true`) – die
+    // allgemeinen, fachfremden UI-Tests starten dagegen standardmäßig ohne ihn (siehe
+    // `UITestUnterstuetzung.swift`, `ErfassungAnsicht.autofokusDeaktiviert`). Ob ein Autofokus über
+    // einen bloßen Tab-Wechsel weg und zurück hinweg bestehen bleibt bzw. die Tastatur dabei sichtbar
+    // stört, ist kein Simulator-Abnahmekriterium – das wird beim nächsten iPhone-Build unter G-4
+    // beobachtend geprüft.
+
+    /// Der Erfassungsreiter ist laut `WurzelAnsicht` der Standardbereich – das Betragsfeld muss daher
+    /// schon beim allerersten Bildschirmaufbau nach einem vollständigen App-Start ohne jede
+    /// Interaktion fokussiert sein.
+    @MainActor
+    func testBetragsfeldIstBeimOeffnenDesErfassungsreitersFokussiert() throws {
+        let app = starteAppNachEinrichtung(mitAutofokus: true)
+
+        let betragFeld = app.textFields["erfassung.betrag"]
+        XCTAssertTrue(betragFeld.waitForExistence(timeout: 3))
+
+        // Bewusst ohne vorangehenden `.tap()` (siehe Erklärung oben).
+        betragFeld.typeText("12,50")
+        XCTAssertEqual(
+            betragFeld.value as? String, "12,50",
+            "Das Betragsfeld muss beim erstmaligen Öffnen des Erfassungsreiters automatisch fokussiert "
+                + "sein (D-5) – sonst wäre die Eingabe ohne vorherigen Tap ins Leere gelaufen."
+        )
+    }
+
+    /// Belegt, dass der Autofokus nicht nur beim allerersten Prozessstart eines Testlaufs wirkt
+    /// (z. B. über ein versehentlich persistiertes Flag), sondern bei **jedem** vollständigen
+    /// App-Start erneut greift: Die App wird beendet und erneut gestartet, danach muss das
+    /// Betragsfeld wieder ohne Tap bedienbar sein.
+    @MainActor
+    func testAutofokusGreiftBeiJedemNeuenVollstaendigenAppStartErneut() throws {
+        var app = starteAppNachEinrichtung(mitAutofokus: true)
+        var betragFeld = app.textFields["erfassung.betrag"]
+        XCTAssertTrue(betragFeld.waitForExistence(timeout: 3))
+        betragFeld.typeText("1,00")
+        XCTAssertEqual(betragFeld.value as? String, "1,00")
+
+        app.terminate()
+        app = starteAppNachEinrichtung(mitAutofokus: true)
+        betragFeld = app.textFields["erfassung.betrag"]
+        XCTAssertTrue(betragFeld.waitForExistence(timeout: 3))
+
+        // Bewusst ohne vorangehenden `.tap()` (siehe Erklärung oben).
+        betragFeld.typeText("2,00")
+        XCTAssertEqual(
+            betragFeld.value as? String, "2,00",
+            "Der Autofokus muss bei jedem neuen vollständigen App-Start erneut greifen (D-5)."
+        )
+    }
+
+    /// Ein erfolgreicher Speichervorgang über eine Schnellkategorie hinterlässt kein fokussiertes
+    /// Betragsfeld (`ErfassungAnsicht.schnellkategorieAntippen`, unverändert seit vor D-5) – ein
+    /// unmittelbar folgender Tab-Wechsel bleibt uneingeschränkt möglich. Läuft bewusst ohne den
+    /// D-5-Autofokus (Vorgabe `mitAutofokus: false`), da diese Prüfung nicht dem Erststart-Fokus
+    /// gilt, sondern dem Zustand nach dem Speichern.
+    @MainActor
+    func testSchnellerfassungHinterlaesstKeinFokussiertesBetragsfeld() throws {
+        let app = starteAppNachEinrichtung()
+
+        let betragFeld = app.textFields["erfassung.betrag"]
+        XCTAssertTrue(betragFeld.waitForExistence(timeout: 3))
+        betragFeld.tap()
+        betragFeld.typeText("12,50")
+        app.element(mitText: "Lebensmittel").tap()
+        XCTAssertTrue(app.descendants(matching: .any)["erfassung.rueckgaengig.hinweis"].waitForExistence(timeout: 2))
+
+        let ausgabenTab = app.tabBars.buttons["Ausgaben"]
+        XCTAssertTrue(ausgabenTab.waitForExistence(timeout: 2))
+        ausgabenTab.tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["ausgabenliste.zeile"].waitForExistence(timeout: 3),
+            "Der Tab-Wechsel nach einer erfolgreichen Schnellerfassung muss ungehindert funktionieren."
+        )
+    }
+
     @MainActor
     func testSchnellaktionenSindOhneGueltigenBetragDeaktiviert() throws {
         let app = starteAppNachEinrichtung()

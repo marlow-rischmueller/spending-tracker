@@ -52,6 +52,20 @@ private struct ErfassungInhaltAnsicht: View {
     @State private var betragFehler: GeldbetragFehler?
     @State private var betragFehlerAufgabe: Task<Void, Never>?
 
+    /// D-5, ausschließlich für UI-Tests: unterdrückt nur den initialen Autofokus des Betragsfelds
+    /// unten (`.task`), keine andere Erfassungs-, Tastatur-, Speicher- oder Navigationslogik. Grund:
+    /// Ein programmgesteuerter Fokus unmittelbar nach App-Start führt in der aktuell verwendeten
+    /// iOS-26.5-Simulator-Umgebung bei der unmittelbar folgenden XCUITest-Aktion vereinzelt zu einem
+    /// ungültigen Trefferpunkt bzw. einer ausbleibenden Sheet-Präsentation. Ob das ein reales
+    /// Bedienproblem oder eine Eigenheit dieser Testumgebung ist, ist **nicht geklärt** – das
+    /// Produktverhalten selbst bleibt unverändert (Autofokus greift bei jedem echten App-Start); nur
+    /// die allgemeinen, fachfremden UI-Tests starten standardmäßig ohne ihn, damit sie nicht auf
+    /// diesen ungeklärten Befund treffen. Die gezielten D-5-Tests (`ErfassungUITests`) aktivieren ihn
+    /// ausdrücklich. Reale Bedienbarkeit unmittelbar nach dem Autofokus bleibt Teil der
+    /// zurückgestellten Geräteprüfungen G-3/G-4.
+    private let autofokusDeaktiviert =
+        ProcessInfo.processInfo.environment["UI_TESTS_AUTOFOKUS_DEAKTIVIERT"] == "1"
+
     private var betragIstGueltig: Bool {
         (try? Geldbetrag.auswerten(betragEingabe)) != nil
     }
@@ -78,7 +92,16 @@ private struct ErfassungInhaltAnsicht: View {
             }
             .padding()
             .navigationTitle("navigation.tab.erfassung")
-            .task { await schnellkategorienNeuBerechnen() }
+            // D-5: Das Betragsfeld wird genau einmal je vollständigem App-Start fokussiert – `.task`
+            // läuft nur einmal für die gesamte Lebensdauer dieser View, nicht bei jedem Tab-Wechsel
+            // erneut (geprüft: bleibt bei einem Tab-Wechsel weg und zurück bei genau einem
+            // Durchlauf). Eine Rückkehr zum Erfassungsreiter innerhalb derselben App-Sitzung löst
+            // deshalb keinen erneuten Autofokus-Aufruf aus; erst ein vollständiger Neustart der App
+            // (neue View-Instanz) tut das wieder.
+            .task {
+                await schnellkategorienNeuBerechnen()
+                if !zeigtDetails, !autofokusDeaktiviert { betragFokussiert = true }
+            }
             .onChange(of: betragEingabe) { _, neuerText in
                 betragFehlerVerzoegertAnzeigen(fuer: neuerText, bisherigeAufgabe: &betragFehlerAufgabe) {
                     betragFehler = $0

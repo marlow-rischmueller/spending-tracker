@@ -14,7 +14,9 @@ final class PapierkorbUITests: XCTestCase {
 
     /// Erfasst eine Ausgabe über eine Schnellkategorie und verschiebt sie unmittelbar danach über
     /// „Rückgängig" in den Papierkorb (`ErfassungAnsicht.rueckgaengigMachen`, `Ausgabe.geloescht(am:)`)
-    /// – der einzige reguläre UI-Pfad, über den eine Ausgabe im Papierkorb landet.
+    /// – neben der seit D-6 vorhandenen „In den Papierkorb"-Aktion im Bearbeiten-Formular
+    /// (`ErfassungDetailUITests.testInDenPapierkorbVerschobeneAusgabeErscheintImPapierkorbUndKannWiederhergestelltWerden`)
+    /// der zweite reguläre UI-Pfad, über den eine Ausgabe im Papierkorb landet.
     @MainActor
     private func erfasseUndVerschiebeInDenPapierkorb(_ app: XCUIApplication) {
         let betragFeld = app.textFields["erfassung.betrag"]
