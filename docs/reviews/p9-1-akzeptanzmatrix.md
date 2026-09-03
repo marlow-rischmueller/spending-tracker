@@ -1042,6 +1042,11 @@ neuen Quelldateien)
 - **Stopp B – nach Schritt 3:** Die Migration ist der schwerst reversible Teil. Vor Schritt 4 wird die
   Migration auf dem echten Gerät geprüft. Da die aktuelle Installation ohnehin gelöscht wird (E-18),
   ist dies der Übergang zur frischen P9.1-Installation; **ab hier gilt I-15**.
+  **Nachtrag (Schritt 4):** Der Benutzer hat Stopp B ausdrücklich zurückgestellt; Schritt 4 wurde ohne
+  Gerätebuild und ohne diese Prüfung umgesetzt. Stopp B bleibt zusammen mit G-0 und G-3 bis G-5 offen
+  und wird beim nächsten gewünschten iPhone-Build nachgeholt. Kein Dokument behauptet einen bestandenen
+  Gerätecheck; die Zurückstellung ist in `docs/testing/README.md` (Abschnitt „Testgruppen in P9.1
+  Schritt 4") festgehalten.
 - **Stopp C – nach Schritt 8:** Vollständiger Sicherungs-/Wiederherstellungsweg mit Logos am Gerät
   (G-7) einschließlich eines erzwungenen Teilfehlers und seiner Reparatur (T-24a).
 - **Stopp D – innerhalb von Schritt 10:** T-34 wird unmittelbar nach Einführung der Händlerauswertung

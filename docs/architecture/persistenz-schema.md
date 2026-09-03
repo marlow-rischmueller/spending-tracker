@@ -381,8 +381,12 @@ Vorbelegung für künftige Erfassungen (I-1).
 `Zahlungsquelle.istStandard` liegt an der Entität statt in `Installationszustand` oder einer eigenen
 Einstellungstabelle (E-10): So reist die Markierung ohne Sonderbehandlung durch Export, Import,
 Zusammenführung und Migration. Dass höchstens **eine aktive** Zeile sie trägt (I-5), ist eine
-Repository-Zusicherung, keine Datenbankzusicherung – ihre Durchsetzung und Ermittlung gehören zum
-Folgeschritt und sind in `SchemaV6` bewusst noch nicht enthalten.
+Repository-Zusicherung, keine Datenbankzusicherung. Seit Schritt 4 setzen
+`standardZahlungsquelleSetzen(id:heute:)`, `archivierenMitStandardwechsel(id:neuerStandard:heute:)`
+und die Import-Normalisierung sie durch – je in genau einer Transaktion; `speichern(_:heute:)` ändert
+das Feld gar nicht mehr. Die Regeln selbst liegen in der reinen Domänenfunktion
+`StandardZahlungsquelle`; Details in
+[`repository-vertraege.md`](repository-vertraege.md), Abschnitt „Standard-Zahlungsquelle".
 
 **Rückwärtskompatibilität der Sicherungsdatei.** `Haendler.init(from:)` liest die drei neuen Felder
 über `decodeIfPresent`, `Zahlungsquelle.init(from:)` liest `istStandard` über

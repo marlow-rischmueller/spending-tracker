@@ -95,6 +95,53 @@ public struct ZusammenfuehrenUebersicht: Equatable, Sendable {
     }
 }
 
+/// Die Wirkung eines Imports auf die Standard-Zahlungsquelle (P9.1, E-10).
+///
+/// Wird **vor** der finalen Bestätigung angezeigt: E-10 verlangt ausdrücklich, dass eine durch den
+/// Import verworfene Standardmarkierung ausgewiesen wird, „damit der Wechsel nicht still geschieht".
+///
+/// Berechnet über exakt dieselben reinen Funktionen, die der Schreibvorgang anschließend auf den
+/// tatsächlich geschriebenen Zeilen anwendet (`StandardZahlungsquelle.normalisieren(_:)` bzw.
+/// `.ermitteln(_:)`), angewendet auf denselben maßgeblichen Endbestand. Welche Markierungen verworfen
+/// werden und welche Quelle danach wirksam ist, kann deshalb nicht auseinanderlaufen.
+///
+/// **Eine Einschränkung, die die Zusicherung nicht aufhebt:** Ein „beide behalten"-Duplikat erhält
+/// seine endgültige UUID erst beim Schreiben. Ist ein solches Duplikat nach dem Merge die einzige
+/// aktive Quelle, benennt `wirksameStandardquelleDanach` es mit korrektem Namen, aber mit einer
+/// anderen Identität als die später geschriebene Zeile. Siehe
+/// `ImportOrchestrierung.zahlungsquellenAufloesen(entscheidungen:heute:)`.
+public struct StandardquellenWirkung: Equatable, Sendable {
+    /// Quellen des Endbestands, deren persistierte Markierung die Normalisierung löscht – weil
+    /// mehrere aktive Quellen sie tragen (I-5) oder weil die Quelle archiviert ist (I-6).
+    public let verworfenDurchNormalisierung: [Zahlungsquelle]
+    /// Eingehende, markierte Fassungen, deren „beide behalten"-Duplikat bewusst **unmarkiert**
+    /// entsteht (Neuanlage-Semantik aus E-10 Regel 2, siehe
+    /// `ImportKonfliktAnwendung.beideBehalten(zahlungsquelle:heute:)`). Ohne eigenen Ausweis bliebe
+    /// genau diese Verwerfung still: Die Normalisierung sieht sie nicht, weil das Duplikat die
+    /// Markierung gar nicht erst erhält.
+    public let verworfenDurchDuplikat: [Zahlungsquelle]
+    /// Die wirksame Standardquelle **nach** dem Import (`StandardZahlungsquelle.ermitteln(_:)`) –
+    /// `nil`, wenn es danach keine gibt. Erst diese Angabe macht die Folge einer verworfenen
+    /// Markierung für eine Person lesbar.
+    public let wirksameStandardquelleDanach: Zahlungsquelle?
+
+    public init(
+        verworfenDurchNormalisierung: [Zahlungsquelle],
+        verworfenDurchDuplikat: [Zahlungsquelle],
+        wirksameStandardquelleDanach: Zahlungsquelle?
+    ) {
+        self.verworfenDurchNormalisierung = verworfenDurchNormalisierung
+        self.verworfenDurchDuplikat = verworfenDurchDuplikat
+        self.wirksameStandardquelleDanach = wirksameStandardquelleDanach
+    }
+
+    /// `true`, wenn der Import keine einzige Standardmarkierung verwirft – der Regelfall, in dem die
+    /// Oberfläche nichts Zusätzliches anzeigen muss.
+    public var ohneVerworfeneMarkierung: Bool {
+        verworfenDurchNormalisierung.isEmpty && verworfenDurchDuplikat.isEmpty
+    }
+}
+
 /// Modusabhängige Wirkungsübersicht vor einem Import (ADR-007 §4.6).
 public enum ImportWirkungsUebersicht: Equatable, Sendable {
     case vollstaendigWiederherstellen(VollstaendigWiederherstellenUebersicht)

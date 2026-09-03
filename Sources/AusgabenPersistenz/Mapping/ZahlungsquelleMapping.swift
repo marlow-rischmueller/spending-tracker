@@ -14,6 +14,11 @@ func domaene(_ sd: SDZahlungsquelle) throws -> Zahlungsquelle {
 }
 
 /// Schreibt die Fachfelder von `zahlungsquelle` in `sd`.
+///
+/// `istStandard` wird dabei wortgetreu übernommen – das braucht der Import, der fremde Fassungen
+/// unverändert einspielt und die Einzigkeit erst anschließend über
+/// `standardMarkierungenNormalisieren(heute:)` herstellt. `ZahlungsquelleRepository.speichern(...)`
+/// überschreibt den Wert danach bewusst wieder mit dem gespeicherten (E-10, I-5).
 func schreibeFachfelder(_ sd: SDZahlungsquelle, _ zahlungsquelle: Zahlungsquelle) {
     sd.name = zahlungsquelle.name
     sd.symbol = zahlungsquelle.symbol

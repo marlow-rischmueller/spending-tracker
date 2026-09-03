@@ -91,11 +91,14 @@ public enum ImportKonfliktAnwendung {
     /// markiert, entstünde durch eine Übernahme genau **eine** Markierung und damit kein I-5-Verstoß.
     /// Die Neuanlage-Semantik ist deshalb die tragfähige Begründung, I-5 nur die zusätzliche Absicherung.
     ///
-    /// **Anschluss (Folgearbeit).** E-10 verlangt für die Import-Normalisierung: „Die Wirkungsübersicht
-    /// weist eine dadurch verworfene Markierung aus, damit der Wechsel nicht still geschieht." Dieselbe
-    /// Sichtbarkeit ist für die hier verworfene Markierung vorzusehen. `ImportWirkungsUebersicht` bleibt
-    /// dafür unverändert, bis Schritt 4 die Normalisierung und Schritt 8 die Darstellung einführt – die
-    /// Oberfläche wird hier ausdrücklich nicht vorgezogen.
+    /// **Sichtbarkeit (seit Schritt 4 hergestellt).** E-10 verlangt für die Import-Normalisierung: „Die
+    /// Wirkungsübersicht weist eine dadurch verworfene Markierung aus, damit der Wechsel nicht still
+    /// geschieht." Dieselbe Sichtbarkeit gilt für die hier verworfene Markierung – und sie braucht einen
+    /// **eigenen** Ausweis: Die Normalisierung sieht diesen Fall nicht, weil das Duplikat die Markierung
+    /// gar nicht erst erhält. `StandardquellenWirkung.verworfenDurchDuplikat` führt ihn deshalb getrennt,
+    /// und `ImportAnsicht` zeigt ihn vor der finalen Bestätigung an. Die Darstellung wurde bewusst
+    /// gemeinsam mit der Normalisierung in Schritt 4 eingeführt statt erst in Schritt 8: Andernfalls
+    /// verwürfe Schritt 4 eine Markierung, ohne dass es jemand sehen könnte.
     public static func beideBehalten(zahlungsquelle eingehend: Zahlungsquelle, heute: Kalendertag)
         throws(ZahlungsquelleFehler) -> Zahlungsquelle
     {

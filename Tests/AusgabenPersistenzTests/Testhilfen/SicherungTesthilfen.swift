@@ -73,12 +73,16 @@ func testZahlungsquelle(
     revision: Int64 = 1,
     geraeteID: UUID = UUID(),
     tag: Kalendertag,
-    sortierung: Int = 0
+    sortierung: Int = 0,
+    istStandard: Bool = false,
+    archiviert: Bool = false
 ) throws -> Zahlungsquelle {
     try Zahlungsquelle(
         metadaten: try testFassungMetadaten(id: id, revision: revision, geraeteID: geraeteID, tag: tag),
         name: name,
-        sortierung: sortierung
+        sortierung: sortierung,
+        istStandard: istStandard,
+        archiviert: archiviert
     )
 }
 

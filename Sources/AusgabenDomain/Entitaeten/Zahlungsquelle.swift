@@ -9,8 +9,16 @@ import Foundation
 /// Migration und bleibt CloudKit-tauglich (Vorgabewert, kein `.unique`).
 ///
 /// Das Flag ist **nur eine Vorbelegung**: Ein Standardwechsel verändert nie eine bestehende `Ausgabe`
-/// (I-1a). Die Auswertung des Flags (höchstens eine aktive Quelle trägt es, I-5) sowie das
-/// transaktionale Setzen sind Aufgabe späterer Arbeitspakete; hier existiert ausschließlich das Feld.
+/// (I-1a).
+///
+/// **Das Feld ist kein frei beschreibbares Fachfeld.** Seit P9.1 Schritt 4 leitet
+/// `StandardZahlungsquelle.ermitteln(_:)` daraus die *wirksame* Standardquelle ab, und gesetzt wird es
+/// ausschließlich über `ZahlungsquelleRepository.standardZahlungsquelleSetzen(id:heute:)` bzw.
+/// `archivierenMitStandardwechsel(id:neuerStandard:heute:)` sowie über die Import-Normalisierung –
+/// je in genau einer Transaktion. `ZahlungsquelleRepository.speichern(_:heute:)` übernimmt den Wert
+/// bewusst **nicht** aus der übergebenen Fassung, damit weder eine veraltete Fassung noch ein
+/// Entarchivieren die Einzigkeit (I-5) unterlaufen kann. Wer hier einen Wert setzt, bestimmt die
+/// Markierung also nicht – siehe die Dokumentation von `ZahlungsquelleRepository`.
 public struct Zahlungsquelle: Equatable, Hashable, Sendable {
     public let metadaten: EntitaetsMetadaten
     public let name: String

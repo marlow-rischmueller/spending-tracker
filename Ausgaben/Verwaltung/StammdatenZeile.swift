@@ -10,6 +10,10 @@ struct StammdatenZeile: View {
     /// Anheften-Indikator (F-04), bislang nur für Kategorien relevant. Vorgabe `false`, damit
     /// bestehende Aufrufstellen (Unterkategorien, Zahlungsquellen) unverändert bleiben.
     var istAngeheftet: Bool = false
+    /// Kennzeichnung der **wirksamen** Standard-Zahlungsquelle (P9.1, E-10), nur für Zahlungsquellen
+    /// gesetzt. Vorgabe `false` wie bei `istAngeheftet`, damit Kategorien und Unterkategorien
+    /// unverändert bleiben.
+    var istStandardquelle: Bool = false
 
     var body: some View {
         HStack {
@@ -22,6 +26,12 @@ struct StammdatenZeile: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .accessibilityLabel("stammdaten.kategorie.angeheftet")
+            }
+            if istStandardquelle {
+                Text("stammdaten.zahlungsquelle.standard")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("stammdaten.zahlungsquelle.standard")
             }
             if archiviert {
                 Spacer()

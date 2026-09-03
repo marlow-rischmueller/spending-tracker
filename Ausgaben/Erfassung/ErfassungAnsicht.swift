@@ -194,12 +194,20 @@ private struct ErfassungInhaltAnsicht: View {
             do {
                 let betrag = try Geldbetrag.auswerten(betragEingabe)
                 let heute = uhr.heute()
+                // Die wirksame Standardquelle wird bewusst **hier**, unmittelbar vor dem Speichern,
+                // gelesen und nicht in einem `@State` vorgehalten (E-10): `.task` dieser Ansicht läuft
+                // nur einmal je App-Start (siehe Autofokus-Kommentar oben), eine zwischenzeitliche
+                // Änderung in der Verwaltung würde eine vorgehaltene Fassung sonst dauerhaft veralten
+                // lassen. Ein zusätzlicher Repository-Aufruf je Schnellerfassung ist der ehrlichere
+                // Preis gegenüber einer stillen Vorbelegung mit der falschen Quelle.
+                let aktiveQuellen = try await repositories.zahlungsquellen.alle(einschliesslichArchivierter: false)
                 let ausgabe = try Ausgabe(
                     metadaten: .neuAngelegt(heute: heute),
                     betrag: betrag,
                     datum: heute,
                     heute: heute,
-                    kategorieID: kategorie.metadaten.id
+                    kategorieID: kategorie.metadaten.id,
+                    zahlungsquelleID: StandardZahlungsquelle.ermitteln(aktiveQuellen)?.metadaten.id
                 )
                 let gespeichert = try await repositories.ausgaben.speichern(ausgabe, heute: heute)
                 betragEingabe = ""

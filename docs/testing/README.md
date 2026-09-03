@@ -409,6 +409,30 @@ Fester Prüfkontext: `docs/reviews/p6-akzeptanzmatrix.md`.
 | `PapierkorbUITests.swift` | Eine über eine Schnellkategorie erfasste und unmittelbar per „Rückgängig" gelöschte Ausgabe erscheint im Papierkorb; „Wiederherstellen" bringt sie zurück in die reguläre Ausgabenliste. |
 | `SicherungImportUITests.swift` | „Jetzt sichern" erzeugt sichtbar einen neuen Stand in der Sicherungen-Liste. Für den Import-Ablauf: Die Wirkungsübersicht ist vor jeder Bestätigung sichtbar; ein Abbruch danach hinterlässt keinen neuen Sicherungsstand; eine referentiell unvollständige Testdatei zeigt vor jeder Bestätigung eine deutsche Fehlermeldung und erzeugt ebenfalls keinen neuen Sicherungsstand. Der System-Dateidialog (`UIDocumentPickerViewController`) lässt sich nicht zuverlässig über XCUITest bedienen – `ImportAnsicht` liest deshalb testweise über `UI_TESTS_IMPORT_DATEI_PFAD` eine vorbereitete Testdatei ein, statt den Dialog zu öffnen (analog `UI_TESTS_IN_MEMORY_SPEICHER`). **`testFortfahrenIstBeiUnentschiedenemKonfliktGesperrt`** (P6-Fix-Commit, Opus-Review-Befund B-2 – eine frühere Fassung dieser Zeile behauptete fälschlich, ein echter Merge-Konflikt sei über einen Black-Box-UI-Test nicht erzeugbar): baut einen echten `Vorrang.konflikt` (ADR-009 §4.5) vollständig deterministisch über zwei sequenzielle Importe derselben Test-`id`/`revision` mit abweichender `geraeteID` auf – möglich, weil `zusammenfuehrenSchreiben` die Änderungskennung einer „neu"/„aktualisiert" klassifizierten Fassung unverändert aus der Datei übernimmt (ADR-009 §4.4), der erste Import also eine exakt bekannte lokale Kennung hinterlässt. Prüft: „Fortfahren" ist bei offenem Konflikt gesperrt (`isEnabled == false`), ein Abbruch währenddessen hinterlässt keinen neuen Sicherungsstand, nach einer Sammelentscheidung wird „Fortfahren" nutzbar und der abgeschlossene Import legt eine weitere Sicherung an. |
 
+> **D-8 – drei dieser Import-UI-Tests schlagen seit P9.1 Schritt 2 fehl (offener Defekt, Stand
+> Schritt 4).** `testWirkungsuebersichtIstVorDerBestaetigungSichtbarUndAbbruchHinterlaesstKeineSicherung`,
+> `testReferentiellUnvollstaendigeDateiZeigtFehlermeldungOhneNeuenSicherungsstand` und
+> `testFortfahrenIstBeiUnentschiedenemKonfliktGesperrt` brechen jeweils an
+> `SicherungImportUITests.swift:38` ab – die Verwaltungsliste liefert den Eintrag
+> `verwaltung.sicherung.eintrag` nicht innerhalb der Wartezeit. Die oben beschriebenen Zusicherungen
+> sind damit **derzeit nicht abgesichert**.
+>
+> **Ursache (belegt, nicht vermutet):** Genau diese drei Tests bauen ihre `XCUIApplication` selbst
+> (`SicherungImportUITests.swift:71`, `:101`, `:140`) und setzen `UI_TESTS_AUTOFOKUS_DEAKTIVIERT`
+> **nicht**, das `starteAppFrisch(mitAutofokus:)` für alle übrigen Tests setzt. Der vierte Test
+> derselben Datei, `testJetztSichernErzeugtSichtbarenNeuenStand`, durchläuft dieselbe Hilfsmethode
+> `oeffneSicherungen` bis zur identischen Zeile 38, startet aber über `starteAppNachEinrichtung()` –
+> und ist grün. Das isoliert die Launch-Umgebung als Ursache und passt zu der in
+> `ErfassungAnsicht.swift` (D-5) dokumentierten Simulator-Eigenheit des Autofokus.
+>
+> **Nicht durch Schritt 4 verursacht.** Der Arbeitsbaum von Schritt 4 wurde gestasht und dieselben drei
+> Tests auf dem unveränderten Basis-Commit `1f52326` ausgeführt: identischer Fehlschlag an derselben
+> Zeile. Schritt 4 fasst `SicherungImportUITests.swift` nicht an.
+>
+> **Reparaturweg (eingeplant, nicht Teil von Schritt 4):** den drei Tests dieselbe Launch-Umgebung
+> geben wie den übrigen (`UI_TESTS_AUTOFOKUS_DEAKTIVIERT`), bei Bedarf über eine Variante von
+> `starteAppNachEinrichtung(mitImportDatei:)`.
+
 ### Ein Herkunft-Codable-Fallstrick, per Decodierfehler diagnostiziert
 
 `Herkunft` (`enum Herkunft: Codable`, keine Rohwerte) wird von Swifts automatischer
@@ -949,6 +973,62 @@ durchgehen lassen.
 hinzu kommt der verbindliche Stopp B – die Migration wird vor Schritt 4 auf dem echten Gerät geprüft
 (Übergang zur frischen P9.1-Installation, ab dann gilt I-15). Kein Gerätebuild im Rahmen von
 Schritt 3.
+
+## Testgruppen in P9.1 Schritt 4 (Standard-Zahlungsquelle)
+
+Schritt 4 der P9.1-Akzeptanzmatrix setzt E-10 vollständig um: Ermittlung, Normalisierung, atomarer
+Standardwechsel, Archivierungsfall, Import-Normalisierung, Kennzeichnung in der Verwaltung und
+Vorbelegung in der Erfassung.
+
+| Testgruppe | Prüft |
+|---|---|
+| `StandardZahlungsquelleTests` (**T-06**, **T-06a**) | Die reinen Regeln: genau eine markierte aktive Quelle; keine Markierung bei genau einer aktiven Quelle; keine aktive Quelle; mehrere aktive ohne Markierung; mehrere markierte deterministisch nach `sortierung` und danach UUID – **eingabereihenfolgeunabhängig**; markierte, aber archivierte Quelle ist nie wirksam. Normalisierung: mehrere Markierungen auf genau eine reduziert, Markierung an archivierter Quelle gelöscht, ohne aktiven Gewinner bleibt keine übrig, ein gültiger Bestand bleibt unangetastet, und die Normalisierung vergibt **nie** eine neue Markierung. Ein eigener Test belegt, dass `ermitteln(_:)` vor und nach der Normalisierung dasselbe liefert. |
+| `ZahlungsquelleRepositoryVertragsTests` (erweitert) | Dieselben Zusicherungen gegen `SpeicherFake`: unbekannte und archivierte Ziel-ID abgelehnt; gültiger Wechsel und `id: nil`; `speichern(_:heute:)` kann die Markierung weder setzen noch löschen; Entarchivieren erzeugt keine zweite Markierung; `archivierenMitStandardwechsel(...)` archiviert und setzt gemeinsam um, lehnt sich selbst, Unbekanntes und Archiviertes als Nachfolge ab und lässt nach einer Ablehnung alles unverändert; ein Standardwechsel verändert keine bestehende `Ausgabe`. |
+| `StandardZahlungsquellePersistenzTests` (**T-20**, **T-20a**, **T-21**) | Gegen echte SwiftData: nach jedem Wechsel höchstens eine aktive Markierung – geprüft über denselben **und** einen frischen `SwiftDataSpeicher`; erneutes Festlegen derselben Quelle ist ein No-op ohne neue Änderungskennung; unbekannte/archivierte Ziel-ID verändert nichts und hebt den Zähler nicht; ein injizierter Speicherfehler hinterlässt keinen Teilzustand (T-20). Jede bestehende `SDAusgabe` bleibt bei Standardwechsel **und** Archivierungswechsel unverändert, einschließlich einer Ausgabe ohne Zahlungsquelle (T-20a). Archivieren mit Umsetzung läuft in **genau einem** `sichernMitRollback()` (über `anzahlSpeichernAufrufe` gezählt) und rollt bei injiziertem Fehler beides gemeinsam zurück (T-21). Zwei weitere Tests belegen, dass weder ein reguläres `speichern` einer veralteten oder angemaßten Fassung noch ein Entarchivieren die Einzigkeit umgeht. |
+| `StandardZahlungsquelleImportPersistenzTests` (**T-20b**) | Beide Importmodi normalisieren in derselben Transaktion: mehrere Markierungen der Datei, Markierung an archivierter Quelle, unveränderter Bestand ohne Normalisierungsbedarf. Merge: lokale Markierung gewinnt bzw. verliert je nach Vorrang. Ein injizierter Fehler rollt Import **und** Normalisierung gemeinsam zurück, geprüft über denselben und einen frischen Speicher. Ein eigener Test belegt, dass die entmarkierte Zeile eine **lokale** Änderungskennung oberhalb aller Dateirevisionen erhält, während die gewinnende Zeile unverändert die fremde Fassung bleibt. „Beide behalten": Das Duplikat bleibt unmarkiert, und die dadurch verworfene eingehende Markierung wird gesondert ausgewiesen. |
+| `StandardZahlungsquelleUITests` (gezielt) | Kennzeichnung der einzigen aktiven Quelle ohne Markierung; Wahl und Wechsel in der Verwaltung; Archivieren der Standardquelle öffnet die Nachfolge-Auswahl **ohne Vorauswahl** (Bestätigen gesperrt), Abbrechen verändert nichts, nach der Wahl übernimmt die gewählte Quelle; Vorbelegung im Detailformular und in der Schnellerfassung, und ein späterer Standardwechsel ersetzt die Zahlungsquelle einer bestehenden Ausgabe nicht. |
+
+**Übereinstimmung von Vorschau und Schreibvorgang.** Jeder Test, der einen Import erfolgreich
+abschließt, vergleicht die vorab berechnete `StandardquellenWirkung` mit dem tatsächlich
+gespeicherten Bestand: Die danach wirksame Standardquelle
+muss `StandardZahlungsquelle.ermitteln(...)` über den gespeicherten Zeilen entsprechen, und jede als
+verworfen angekündigte Markierung muss anschließend tatsächlich gelöscht sein. Das ist die
+Testabsicherung dafür, dass Wirkungsübersicht und Schreibvorgang dieselben Regeln auf denselben
+maßgeblichen Endbestand anwenden.
+
+**Vertragstreue zwischen den Implementierungen.** `SpeicherFake` bildet alle drei Zusicherungen nach:
+die Unveränderlichkeit von `istStandard` in `speichern(_:heute:)`, die Vorbedingungsprüfungen beider
+neuen Verträge und – über einen gemeinsamen Schreibdurchlauf statt zweier getrennter Schritte – die
+Vergabe genau **einer** neuen Änderungskennung für eine Quelle, die zugleich archiviert wird und ihre
+Markierung verliert. Ohne diese Angleichung prüften die Vertragstests eine Zusicherung, die nur die
+SwiftData-Umsetzung leistet.
+
+**Ein bewusster Zwischenzustand bis Schritt 5.** E-10 Punkt 1/2 („die Ersteinrichtung legt „Bar" mit
+`istStandard = true` an, weitere Quellen ändern das nicht") gilt erst ab Schritt 5. In Schritt 4 legt
+die Ersteinrichtung noch keine markierte Quelle an: Eine frische Installation verliert ihre wirksame
+Standardquelle deshalb in dem Moment, in dem die zweite Zahlungsquelle angelegt wird – Ableitungsregel
+2 greift dann nicht mehr, und eine Markierung existiert nicht. `testStandardquelleKannAusgewaehltUndGewechseltWerden`
+hält diesen Zwischenzustand fest (`XCTAssertFalse(... "Standard" ...)`). Diese
+Zusicherung ist **kein Regressionsschutz**: Sobald Schritt 5 „Bar" markiert anlegt, muss genau diese
+Erwartung angepasst werden.
+
+**Nachgeforderte, aber zurückgestellte Absicherung (Opus-Befund B-6).** Dass der Abschnitt
+`import.standardquelle` in der Oberfläche tatsächlich vor „Fortfahren" erscheint, prüft heute kein
+UI-Test – abgesichert ist nur die Datenebene (`StandardquellenWirkung`, elf Persistenztests). Ein
+solcher Test gehört in den Import-Ablauf, dessen UI-Abdeckung derzeit durch D-8 (siehe oben) rot ist,
+und liegt zudem außerhalb der für Schritt 4 vereinbarten UI-Testgrenze („nur Standardwahl,
+Archivierung und Erfassungsvorbelegung"). Er wird gemeinsam mit der Reparatur von D-8 eingeplant.
+
+**Bewusst nicht Teil von Schritt 4** (jeweils einem späteren Schritt zugeordnet): die automatische
+Anlage von „Bar" mit gesetzter Markierung und der Wegfall der Ersteinrichtung (Schritt 5), die
+Händlerverwaltung (Schritt 6), Logos (Schritt 7) und die Sicherungs-Formatversion 2 (Schritt 8). Es
+gibt weiterhin keinen Bestands-Backfill und keine weitere Schemaversion.
+
+**Offene P9.1-Geräteprüfungen nach Schritt 4:** unverändert G-0, G-3, G-4 und G-5 aus Schritt 2 sowie
+der Stopp B (Migration auf dem echten Gerät). **Stopp B wurde vom Benutzer ausdrücklich
+zurückgestellt und ist mit Schritt 4 nicht nachgeholt** – Schritt 4 lief ausschließlich gegen
+Simulator-Build und lokale Prüfkette, es gab keinen Gerätebuild. Die Prüfungen werden beim nächsten
+gewünschten iPhone-Build gemeinsam mit dem Benutzer nachgeholt.
 
 ## Prüfkette stellt sicher
 

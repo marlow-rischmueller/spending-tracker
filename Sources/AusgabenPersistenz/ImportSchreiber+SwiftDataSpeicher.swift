@@ -17,6 +17,12 @@ extension SwiftDataSpeicher: ImportSchreiber {
     /// keine Fassungen, jede Fassung der Datei wird unverändert übernommen). Hebt danach
     /// `SDInstallationszustand.lokalerZaehler` auf `max(aktuell, höchste Revision in der Datei)` an,
     /// `geraeteID` bleibt unangetastet. Genau ein `sichernMitRollback()`.
+    ///
+    /// **Eine Ausnahme von „jede Fassung unverändert":** Trägt die Datei mehrere oder archivierte
+    /// Standardmarkierungen, löscht die abschließende Normalisierung die überzähligen (E-10, I-5,
+    /// I-6). Das ist keine Fassungsauswahl im Sinne von Invariante 5, sondern die Wiederherstellung
+    /// einer Invariante, die die Datei verletzt – und sie geschieht sichtbar: Die Wirkungsübersicht
+    /// weist die verworfene Markierung vor der Bestätigung aus.
     public func vollstaendigWiederherstellen(_ datei: SicherungsDatei, heute: Kalendertag) async throws {
         do {
             try loescheAlleZeilen(SDKategorie.self)
@@ -56,9 +62,18 @@ extension SwiftDataSpeicher: ImportSchreiber {
                 schreibeFachfelder(zeile, grabstein)
             }
 
+            // Zähler **vor** der Normalisierung anheben: Eine dort neu vergebene lokale
+            // Änderungskennung muss über allen Revisionen der Datei liegen, sonst könnte sie mit einer
+            // eingespielten fremden Revision kollidieren (siehe `standardMarkierungenNormalisieren`).
             let installationszustandZeile = try installationszustandZeile()
             installationszustandZeile.lokalerZaehler = max(
                 installationszustandZeile.lokalerZaehler, datei.hoechsteRevision())
+
+            // E-10: Eine Sicherungsdatei kann mehrere oder archivierte Standardmarkierungen tragen –
+            // etwa aus einer fremden oder manipulierten Installation. Die Normalisierung läuft in
+            // **derselben** Transaktion wie der Import; ein Fehlschlag rollt beides gemeinsam zurück
+            // (I-5, I-6, T-20b).
+            try standardMarkierungenNormalisieren(heute: heute)
 
             try sichernMitRollback()
         } catch {
@@ -166,11 +181,19 @@ extension SwiftDataSpeicher: ImportSchreiber {
                 }
             }
 
+            // Zähler **vor** der Normalisierung anheben, Begründung wie in
+            // `vollstaendigWiederherstellen(_:heute:)`.
             let installationszustandZeile = try installationszustandZeile()
             installationszustandZeile.lokalerZaehler = max(
                 installationszustandZeile.lokalerZaehler,
                 plan.hoechsteGesehenRevision
             )
+
+            // E-10: Nach dem Anwenden des Schreibplans können mehrere aktive Quellen die Markierung
+            // tragen (eingehende und lokale Fassung unterschiedlicher Quellen) oder eine archivierte
+            // Quelle sie führen. Dieselbe Transaktion, dieselbe reine Regel wie die Wirkungsübersicht
+            // (I-5, I-6, T-20b).
+            try standardMarkierungenNormalisieren(heute: heute)
 
             try sichernMitRollback()
         } catch {

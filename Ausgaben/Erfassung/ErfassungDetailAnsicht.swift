@@ -54,6 +54,13 @@ struct ErfassungDetailAnsicht: View {
     @State private var ausgewaehlterHaendlerName: String?
     @State private var haendlerVorschlaege: [Haendler] = []
     @State private var zahlungsquelleID: UUID?
+    /// `true`, sobald `zahlungsquelleID` einen feststehenden Wert hat – entweder durch die einmalige
+    /// Vorbelegung mit der wirksamen Standardquelle (E-10) oder durch eine ausdrückliche Wahl bzw.
+    /// Leerung im Picker. Verhindert, dass ein späteres Nachladen eine getroffene Entscheidung
+    /// überschreibt; insbesondere darf eine bewusste Leerung („keine Zahlungsquelle") nicht
+    /// stillschweigend wieder auf den Standard zurückspringen. Beim Bearbeiten (`.bearbeiten`) steht
+    /// der Wert von Beginn an fest, dort findet nie eine Vorbelegung statt.
+    @State private var zahlungsquelleSteht = false
     @State private var notiz: String
 
     @State private var unterkategorien: [Unterkategorie] = []
@@ -177,6 +184,12 @@ struct ErfassungDetailAnsicht: View {
             .onChange(of: kategorieID) { _, neueKategorieID in
                 unterkategorieID = nil
                 Task { await unterkategorienLaden(kategorieID: neueKategorieID, einschliesslichAktueller: nil) }
+            }
+            .onChange(of: zahlungsquelleID) { _, _ in
+                // Jede Änderung – auch die Rückkehr auf „keine" – macht den Wert endgültig. Die
+                // einmalige Vorbelegung unten löst dies ebenfalls aus, was unschädlich ist: Danach
+                // gibt es ohnehin nichts mehr vorzubelegen.
+                zahlungsquelleSteht = true
             }
             .onChange(of: haendlerText) { _, neuerText in
                 guard neuerText != ausgewaehlterHaendlerName else { return }
@@ -355,6 +368,7 @@ struct ErfassungDetailAnsicht: View {
     private func initialLaden() async {
         do {
             zahlungsquellen = try await repositories.zahlungsquellen.alle(einschliesslichArchivierter: true)
+            zahlungsquelleVorbelegen()
             await unterkategorienLaden(kategorieID: kategorieID, einschliesslichAktueller: unterkategorieID)
 
             if case .bearbeiten(let ausgabe) = modus {
@@ -371,6 +385,22 @@ struct ErfassungDetailAnsicht: View {
         } catch {
             fehlermeldung = error.localizedDescription
         }
+    }
+
+    /// Belegt eine **neue** Ausgabe mit der wirksamen Standard-Zahlungsquelle vor (E-10) – genau
+    /// einmal, und nur solange im Formular noch keine Entscheidung feststeht.
+    ///
+    /// Beim Bearbeiten einer bestehenden Ausgabe passiert hier nichts: Deren gespeicherte
+    /// Zahlungsquelle bleibt erhalten und wird nie durch den aktuellen Standard ersetzt – ein
+    /// Standardwechsel verändert keine bestehende Ausgabe (I-1a).
+    ///
+    /// `ermitteln(_:)` filtert archivierte Quellen selbst heraus; die hier geladene Liste enthält sie
+    /// bewusst weiterhin, weil der Picker die archivierte Quelle einer bearbeiteten Ausgabe zeigen
+    /// können muss (`anzeigbareZahlungsquellen`).
+    private func zahlungsquelleVorbelegen() {
+        guard case .neu = modus, !zahlungsquelleSteht else { return }
+        zahlungsquelleID = StandardZahlungsquelle.ermitteln(zahlungsquellen)?.metadaten.id
+        zahlungsquelleSteht = true
     }
 
     private func unterkategorienLaden(kategorieID: UUID?, einschliesslichAktueller aktuelleUnterkategorieID: UUID?)

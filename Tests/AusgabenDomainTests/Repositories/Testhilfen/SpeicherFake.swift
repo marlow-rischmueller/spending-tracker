@@ -195,12 +195,25 @@ extension SpeicherFake: ZahlungsquelleRepository {
         zahlungsquellen[id]
     }
 
+    /// Spiegelt die E-10-Zusicherung der SwiftData-Umsetzung: `istStandard` ist über diesen Pfad nicht
+    /// änderbar – der gespeicherte Wert gewinnt, eine archivierte Fassung verliert die Markierung.
+    /// Ohne diese Nachbildung würde der Vertragstest gegen den Fake eine Zusicherung bestätigen, die
+    /// nur die echte Implementierung leistet.
     @discardableResult
     func speichern(_ entitaet: Zahlungsquelle, heute: Kalendertag) async throws -> Zahlungsquelle {
+        let bestehende = zahlungsquellen[entitaet.metadaten.id]
+        let wirksameMarkierung = (bestehende?.istStandard ?? false) && !entitaet.archiviert
         let ergebnis = try vorbereitetZumSchreiben(
-            entitaet,
+            try Zahlungsquelle(
+                metadaten: entitaet.metadaten,
+                name: entitaet.name,
+                symbol: entitaet.symbol,
+                sortierung: entitaet.sortierung,
+                istStandard: wirksameMarkierung,
+                archiviert: entitaet.archiviert
+            ),
             heute: heute,
-            bestehend: zahlungsquellen[entitaet.metadaten.id]
+            bestehend: bestehende
         )
         zahlungsquellen[ergebnis.metadaten.id] = ergebnis
         return ergebnis
@@ -216,6 +229,51 @@ extension SpeicherFake: ZahlungsquelleRepository {
         let referenziert = ausgaben.values.contains { $0.zahlungsquelleID == zahlungsquelleID }
         guard !referenziert else { throw StammdatenLoeschFehler.nochReferenziert }
         zahlungsquellen.removeValue(forKey: zahlungsquelleID)
+    }
+
+    /// Wie die SwiftData-Umsetzung: Vorbedingungen zuerst, danach genau ein Durchlauf über **alle**
+    /// Quellen. Der Fake modelliert bewusst keine Transaktionsgrenze (dafür gibt es die
+    /// Fehlerinjektionstests gegen `SwiftDataSpeicher`), wohl aber dieselbe Prüf- und
+    /// Metadatensemantik: unveränderte Quellen bleiben unberührt, jede geänderte Quelle erhält genau
+    /// **eine** neue Änderungskennung, und keine `Ausgabe` wird angefasst (I-1a).
+    func standardZahlungsquelleSetzen(id: UUID?, heute: Kalendertag) async throws {
+        if let id {
+            guard let ziel = zahlungsquellen[id] else { throw ZahlungsquelleStandardFehler.zahlungsquelleUnbekannt }
+            guard !ziel.archiviert else { throw ZahlungsquelleStandardFehler.zahlungsquelleArchiviert }
+        }
+        try zustandSchreiben(archivieren: nil, markieren: id, heute: heute)
+    }
+
+    func archivierenMitStandardwechsel(id: UUID, neuerStandard: UUID?, heute: Kalendertag) async throws {
+        guard zahlungsquellen[id] != nil else { throw ZahlungsquelleStandardFehler.zahlungsquelleUnbekannt }
+        if let neuerStandard {
+            guard neuerStandard != id else { throw ZahlungsquelleStandardFehler.zahlungsquelleArchiviert }
+            guard let ziel = zahlungsquellen[neuerStandard] else {
+                throw ZahlungsquelleStandardFehler.zahlungsquelleUnbekannt
+            }
+            guard !ziel.archiviert else { throw ZahlungsquelleStandardFehler.zahlungsquelleArchiviert }
+        }
+        try zustandSchreiben(archivieren: id, markieren: neuerStandard, heute: heute)
+    }
+
+    /// Gemeinsamer Schreibdurchlauf beider Standardquellen-Verträge – dieselbe Struktur wie die eine
+    /// Schleife der SwiftData-Umsetzung, damit eine Quelle, die zugleich archiviert wird und ihre
+    /// Markierung verliert, auch hier genau eine neue Änderungskennung erhält statt zwei.
+    private func zustandSchreiben(archivieren: UUID?, markieren: UUID?, heute: Kalendertag) throws {
+        for (quellenID, quelle) in zahlungsquellen {
+            let sollArchiviert = quelle.archiviert || quellenID == archivieren
+            let sollMarkiert = quellenID == markieren
+            guard quelle.archiviert != sollArchiviert || quelle.istStandard != sollMarkiert else { continue }
+            let geaendert = try Zahlungsquelle(
+                metadaten: quelle.metadaten,
+                name: quelle.name,
+                symbol: quelle.symbol,
+                sortierung: quelle.sortierung,
+                istStandard: sollMarkiert,
+                archiviert: sollArchiviert
+            )
+            zahlungsquellen[quellenID] = try vorbereitetZumSchreiben(geaendert, heute: heute, bestehend: quelle)
+        }
     }
 }
 

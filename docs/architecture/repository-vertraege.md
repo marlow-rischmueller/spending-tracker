@@ -314,6 +314,70 @@ bloße Aktor-Isolation dafür nicht ausreicht, sind ausführlich in
 `Sources/AusgabenDomain/Wiederholung/WiederholungsErzeugungsLauf.swift` dokumentiert. Details in
 [`persistenz-schema.md`](persistenz-schema.md), Abschnitt „P7: Wiederkehrende Ausgaben".
 
+## Standard-Zahlungsquelle (P9.1 Schritt 4, E-10)
+
+`ZahlungsquelleRepository` erhält zwei zusätzliche Verträge und eine geschärfte Zusicherung für
+`speichern(_:heute:)`. Alle drei setzen die Invarianten **I-5** („höchstens eine *aktive* Quelle trägt
+`istStandard`") und **I-6** („eine archivierte Quelle ist nie Standardquelle") in der
+Repository-Schicht durch, nicht in der Datenbank – ADR-004 §4 verbietet `@Attribute(.unique)` und
+vergleichbare Datenbankzusicherungen aus CloudKit-Gründen.
+
+**Persistierte Markierung und wirksame Standardquelle sind zwei verschiedene Dinge.** Die reine
+Domänenfunktion `StandardZahlungsquelle.ermitteln(_:)`
+(`Sources/AusgabenDomain/Einrichtung/StandardZahlungsquelle.swift`) leitet die *wirksame* Quelle ab:
+genau eine markierte aktive Quelle, sonst die einzige aktive Quelle, sonst keine; mehrere markierte
+aktive Quellen werden deterministisch über `sortierung`, dann `metadaten.id.uuidString` aufgelöst.
+Eine archivierte Quelle ist nie wirksam. Deshalb bedeutet „keine Markierung" **nicht** „keine
+Standardquelle": Ein Bestand mit genau einer aktiven, unmarkierten Quelle hat sehr wohl eine.
+
+- **`standardZahlungsquelleSetzen(id:heute:)`** setzt in einer Transaktion das Flag der Zielzeile und
+  löscht es bei allen anderen; `id: nil` löscht alle Markierungen. Unbekannte und archivierte Ziel-IDs
+  werden **vor** jeder Kontextmutation abgelehnt. Zeilen, deren Flag sich nicht ändert, bleiben
+  unberührt und erhalten keine neue Änderungskennung – ein erneutes Festlegen derselben Quelle ist ein
+  echtes No-op. Kein Schreibpfad berührt `SDAusgabe` (I-1a): Die Standardquelle ist ausschließlich
+  Vorbelegung für **neue** Erfassungen.
+- **`archivierenMitStandardwechsel(id:neuerStandard:heute:)`** archiviert eine Quelle und setzt die
+  Nachfolge in **derselben** Transaktion und derselben Schleife. Zwei getrennte Aufrufe könnten
+  dazwischen scheitern und den nach I-6 verbotenen Zustand „archivierte Standardquelle" hinterlassen.
+  Eine Zeile, die zugleich archiviert wird und ihre Markierung verliert, erhält genau **eine** neue
+  Änderungskennung.
+- **`speichern(_:heute:)` übernimmt `istStandard` nie aus der übergebenen Fassung.** Eine Neuanlage
+  entsteht unmarkiert; bei einer Aktualisierung gewinnt der gespeicherte Wert gegenüber dem
+  übergebenen. Der einzige Fall, in dem sich der Wert über diesen Pfad überhaupt ändert, ist das
+  Archivieren: Dann fällt die Markierung, weil eine archivierte Standardquelle nach I-6 nicht
+  existieren darf. Eine Markierung **entsteht** hier nie. Ohne diese Regel könnte das Speichern einer veralteten Fassung (ein länger
+  offenes Formular, die Sortierschleife der Verwaltung) eine inzwischen gesetzte Markierung still
+  löschen, und ein Entarchivieren könnte eine zweite aktive Markierung zurückbringen. Die
+  Rückgabefassung wird deshalb aus der geschriebenen Zeile gelesen, nicht aus dem Argument gebildet.
+
+**Import und Normalisierung.** Beide Importmodi rufen vor ihrem einen `sichernMitRollback()`
+`standardMarkierungenNormalisieren(heute:)` auf. Diese Hilfsfunktion wendet exakt dieselbe reine Regel
+(`StandardZahlungsquelle.normalisieren(_:)`) auf die tatsächlich geschriebenen Zeilen an, die die
+Wirkungsübersicht zuvor auf den vorhergesagten Endbestand angewendet hat – welche Markierungen
+verworfen werden und welche Quelle danach wirksam ist, kann deshalb nicht auseinanderlaufen. Ein
+Fehlschlag rollt Import **und** Normalisierung gemeinsam zurück (T-20b). Auch
+`ErsteinrichtungAbschluss` normalisiert, weil er der dritte Schreibpfad für Zahlungsquellen-Zeilen ist.
+
+Geteilt ist dabei die Auflösungs**logik**, nicht das Ergebnisobjekt: Vorschau und Schreibplan lösen
+den Merge je einmal eigenständig auf, und ein „beide behalten"-Duplikat erhält seine endgültige UUID
+erst beim Schreiben. Für die Standardquellen-Regeln ist das folgenlos (Duplikate sind stets
+unmarkiert, der Vorrang nach E-10 Regel 4 entscheidet nur unter markierten Quellen). Sichtbar bleibt
+ein Fall: Ist ein Duplikat nach dem Merge die einzige aktive Quelle, benennt die Vorschau es über
+Ableitungsregel 2 mit korrektem Namen, aber mit anderer Identität als die später geschriebene Zeile.
+
+Eine von der Normalisierung gelöschte Markierung ist eine **lokale** fachliche Änderung an einer
+Zeile, die sonst die fremde Kennung ihrer Dateifassung trüge. Sie erhält deshalb nach ADR-009 §4.3
+eine neu vergebene lokale Änderungskennung; andernfalls hätte dieselbe Revision hier einen anderen
+Inhalt als auf dem Ursprungsgerät und ein späterer Merge würde die Abweichung als „unverändert"
+einstufen. Damit die neue Kennung über allen Revisionen der Datei liegt, heben beide Importmodi
+`lokalerZaehler` **vor** der Normalisierung an.
+
+`ImportOrchestrierung.standardquellenWirkung(modus:entscheidungen:heute:)` liefert der Oberfläche die
+verworfenen Markierungen und die danach wirksame Standardquelle. Sie weist zwei Ursachen getrennt aus:
+die von der Normalisierung gelöschten Markierungen und die eingehende Markierung, die ein „beide
+behalten"-Duplikat bewusst nicht erbt (Neuanlage-Semantik, E-10 Regel 2) – letztere sieht die
+Normalisierung nicht, sie bliebe ohne eigenen Ausweis still.
+
 ## Nicht Teil dieses Pakets
 
 - UI, Fachdaten-Attrappen, konkrete P4–P9-Features.

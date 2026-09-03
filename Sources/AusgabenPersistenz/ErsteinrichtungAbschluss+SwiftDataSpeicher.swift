@@ -50,6 +50,14 @@ extension SwiftDataSpeicher: ErsteinrichtungAbschluss {
                 schreibeFachfelder(zeile, zahlungsquelle)
                 schreibeMetadaten(zeile, neueMetadaten)
             }
+            // E-10/I-5: Der Ersteinrichtungsabschluss ist der dritte Schreibpfad für
+            // Zahlungsquellen-Zeilen (neben `speichern(_:heute:)` und dem Import). Er läuft zwar nur
+            // bei leerem Kategorienbestand, der Zahlungsquellen-Bestand kann dabei aber bereits
+            // Zeilen enthalten – etwa nach einer vollständigen Wiederherstellung aus einer Datei ohne
+            // Kategorien. Dieselbe Normalisierung in derselben Transaktion schließt aus, dass hier
+            // eine zweite aktive Markierung entsteht.
+            try standardMarkierungenNormalisieren(heute: heute)
+
             try sichernMitRollback()
             return true
         } catch {

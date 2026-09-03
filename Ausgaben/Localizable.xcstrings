@@ -1561,6 +1561,61 @@
         }
       }
     },
+    "import.standardquelle.danach": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard danach"
+          }
+        }
+      }
+    },
+    "import.standardquelle.keine": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine"
+          }
+        }
+      }
+    },
+    "import.standardquelle.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard-Zahlungsquelle"
+          }
+        }
+      }
+    },
+    "import.standardquelle.verworfen": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markierung wird verworfen"
+          }
+        }
+      }
+    },
+    "import.standardquelle.verworfen_duplikat": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markierung des Duplikats wird verworfen"
+          }
+        }
+      }
+    },
     "import.titel": {
       "extractionState": "manual",
       "localizations": {
@@ -2991,6 +3046,17 @@
         }
       }
     },
+    "stammdaten.zahlungsquelle.standard": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
+          }
+        }
+      }
+    },
     "uebersicht.anzahl.titel": {
       "extractionState": "manual",
       "localizations": {
@@ -3185,6 +3251,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zahlungsquellen"
+          }
+        }
+      }
+    },
+    "zahlungsquelle.standard.aktiv": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für neue Ausgaben"
+          }
+        }
+      }
+    },
+    "zahlungsquelle.standard.festlegen": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Standard für neue Ausgaben festlegen"
+          }
+        }
+      }
+    },
+    "zahlungsquelle.standard.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard-Zahlungsquelle"
+          }
+        }
+      }
+    },
+    "zahlungsquelle.uebergabe.auswahl.hinweis": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Zahlungsquelle ist der Standard für neue Ausgaben. Wählen Sie, welche Quelle den Standard übernimmt."
+          }
+        }
+      }
+    },
+    "zahlungsquelle.uebergabe.keine.hinweis": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Zahlungsquelle ist der Standard für neue Ausgaben. Danach existiert keine Standardquelle mehr; neue Ausgaben werden ohne Zahlungsquelle vorbelegt."
+          }
+        }
+      }
+    },
+    "zahlungsquelle.uebergabe.nachfolge": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Standard"
+          }
+        }
+      }
+    },
+    "zahlungsquelle.uebergabe.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standardquelle archivieren"
+          }
+        }
+      }
+    },
+    "zahlungsquelle.uebergabe.uebernahme.hinweis": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Zahlungsquelle ist der Standard für neue Ausgaben. Nach dem Archivieren übernimmt die oben genannte Quelle den Standard."
           }
         }
       }

@@ -40,6 +40,19 @@ private struct VerwaltungInhaltAnsicht: View {
     @State private var zeigtNeueZahlungsquelle = false
     @State private var fehlermeldung: String?
 
+    /// Die **wirksame** Standard-Zahlungsquelle (E-10), nicht bloß die persistierte Markierung: Bei
+    /// genau einer aktiven Quelle ist diese auch ohne Markierung die Standardquelle. Berechnet über
+    /// `aktiveZahlungsquellen`, damit das Ergebnis unabhängig davon ist, ob die Liste gerade
+    /// archivierte Einträge mit anzeigt.
+    private var wirksameStandardquelleID: UUID? {
+        StandardZahlungsquelle.ermitteln(aktiveZahlungsquellen)?.metadaten.id
+    }
+
+    /// Der aktive Zahlungsquellen-Bestand. Wird getrennt von `zahlungsquellen` geführt, weil die
+    /// Anzeige archivierte Quellen enthalten kann, die Ableitungsregel 2 aus E-10 aber ausschließlich
+    /// aktive Quellen zählen darf.
+    @State private var aktiveZahlungsquellen: [Zahlungsquelle] = []
+
     var body: some View {
         NavigationStack {
             List {
@@ -81,7 +94,8 @@ private struct VerwaltungInhaltAnsicht: View {
                                 name: zahlungsquelle.name,
                                 symbol: zahlungsquelle.symbol,
                                 farbeHex: nil,
-                                archiviert: zahlungsquelle.archiviert
+                                archiviert: zahlungsquelle.archiviert,
+                                istStandardquelle: wirksameStandardquelleID == zahlungsquelle.metadaten.id
                             )
                         }
                     }
@@ -178,6 +192,8 @@ private struct VerwaltungInhaltAnsicht: View {
                 einschliesslichArchivierter: !nurAktiveAnzeigen)
             kategorien = try await geladeneKategorien
             zahlungsquellen = try await geladeneZahlungsquellen
+            aktiveZahlungsquellen =
+                nurAktiveAnzeigen ? zahlungsquellen : zahlungsquellen.filter { !$0.archiviert }
         } catch {
             fehlermeldung = error.localizedDescription
         }
@@ -265,6 +281,11 @@ private struct VerwaltungInhaltAnsicht: View {
                     name: zahlungsquelle.name,
                     symbol: zahlungsquelle.symbol,
                     sortierung: index,
+                    // Ohne diese Weitergabe trüge die neu gebaute Fassung den Vorgabewert `false` und
+                    // hätte die Standardmarkierung beim Umsortieren still gelöscht.
+                    // `speichern(_:heute:)` ignoriert das Feld inzwischen ohnehin (E-10); beides
+                    // zusammen macht den Pfad unabhängig von einer einzelnen Schutzschicht.
+                    istStandard: zahlungsquelle.istStandard,
                     archiviert: zahlungsquelle.archiviert
                 )
                 _ = try await repositories.zahlungsquellen.speichern(aktualisiert, heute: heute)

@@ -224,6 +224,8 @@ struct ImportAnsicht: View {
                 }
             }
 
+            standardquellenAbschnitt
+
             Section {
                 Button("import.fortfahren") {
                     Task { await importDurchfuehren() }
@@ -231,6 +233,61 @@ struct ImportAnsicht: View {
                 .disabled(wirdImportiert || !alleKonflikteEntschieden)
                 .accessibilityIdentifier("import.fortfahren.schaltflaeche")
             }
+        }
+    }
+
+    /// Die Wirkung des Imports auf die Standard-Zahlungsquelle (E-10) – unmittelbar über „Fortfahren",
+    /// also als letztes vor der finalen Bestätigung. Erscheint nur, wenn tatsächlich eine Markierung
+    /// verworfen wird; im Regelfall bleibt der Ablauf unverändert.
+    @ViewBuilder
+    private var standardquellenAbschnitt: some View {
+        if let wirkung = standardquellenWirkung, !wirkung.ohneVerworfeneMarkierung {
+            Section("import.standardquelle.titel") {
+                ForEach(wirkung.verworfenDurchNormalisierung, id: \.metadaten.id) { quelle in
+                    LabeledContent("import.standardquelle.verworfen", value: quelle.name)
+                }
+                ForEach(wirkung.verworfenDurchDuplikat, id: \.metadaten.id) { quelle in
+                    LabeledContent("import.standardquelle.verworfen_duplikat", value: quelle.name)
+                }
+                LabeledContent(
+                    "import.standardquelle.danach",
+                    value: wirkung.wirksameStandardquelleDanach?.name
+                        ?? String(localized: "import.standardquelle.keine")
+                )
+            }
+            .accessibilityIdentifier("import.standardquelle")
+        }
+    }
+
+    /// Berechnet als abgeleiteter Wert statt als `@State`: Die Wirkung hängt von Modus **und** allen
+    /// Konfliktentscheidungen ab, die sich bis zuletzt ändern können. Ein zwischengespeicherter Wert
+    /// müsste an jeder dieser Stellen nachgezogen werden und könnte veralten – genau das darf hier
+    /// nicht passieren, weil die Anzeige die tatsächliche Wirkung des folgenden Schreibvorgangs
+    /// zusichert. Der Vergleich betrifft nur die Zahlungsquellen-Listen und ist entsprechend klein.
+    ///
+    /// `nil`, solange nicht jeder Konflikt entschieden ist: Vorher lässt sich die Wirkung nicht
+    /// wahrheitsgemäß angeben, und „Fortfahren" ist ohnehin gesperrt.
+    private var standardquellenWirkung: StandardquellenWirkung? {
+        guard let orchestrierung, alleKonflikteEntschieden else { return nil }
+        do {
+            return try orchestrierung.standardquellenWirkung(
+                modus: modus,
+                entscheidungen: entscheidungen,
+                heute: uhr.heute()
+            )
+        } catch ImportFehler.entscheidungenUnvollstaendig {
+            // Erwarteter Fall, solange nicht jeder Konflikt entschieden ist. `alleKonflikteEntschieden`
+            // oben deckt das bereits ab; dieser Zweig ist die Absicherung dagegen, dass beide
+            // Bedingungen einmal auseinanderlaufen.
+            return nil
+        } catch {
+            // Jeder andere Fehler (etwa eine fachlich ungültige eingehende Fassung beim Bau eines
+            // „beide behalten"-Duplikats) bleibt hier bewusst stumm: Eine berechnete Eigenschaft kann
+            // während des Render-Durchlaufs keine Meldung einblenden, ohne Zustand zu ändern. Er geht
+            // nicht verloren – `importDurchfuehren()` löst denselben Fehler beim Fortfahren erneut aus
+            // und zeigt ihn dort über die reguläre Fehlermeldung an, **bevor** irgendetwas geschrieben
+            // wird.
+            return nil
         }
     }
 

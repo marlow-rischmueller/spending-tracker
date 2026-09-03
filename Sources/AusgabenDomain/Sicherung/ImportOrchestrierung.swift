@@ -225,15 +225,7 @@ public struct ImportOrchestrierung: Sendable {
             entscheidungen: entscheidungen.haendler
         ) { eingehend in try ImportKonfliktAnwendung.beideBehalten(haendler: eingehend, heute: heute) }
 
-        let zahlungsquellenErgebnis = Zusammenfuehrung.zusammenfuehren(
-            lokal: bestand.zahlungsquellen,
-            eingehend: datei.zahlungsquellen
-        )
-        let zahlungsquellenAufgeloest = try aufloesen(
-            lokal: bestand.zahlungsquellen,
-            ergebnis: zahlungsquellenErgebnis,
-            entscheidungen: entscheidungen.zahlungsquellen
-        ) { eingehend in try ImportKonfliktAnwendung.beideBehalten(zahlungsquelle: eingehend, heute: heute) }
+        let zahlungsquellenAufgeloest = try zahlungsquellenAufloesen(entscheidungen: entscheidungen, heute: heute)
 
         let lokaleAusgaben = lokaleAusgabeFassungen()
         let ausgabenErgebnis = Zusammenfuehrung.zusammenfuehren(
@@ -320,6 +312,85 @@ public struct ImportOrchestrierung: Sendable {
             grabsteineLoeschen: grabsteineLoeschen,
             hoechsteGesehenRevision: datei.hoechsteRevision()
         )
+    }
+
+    // MARK: - Standard-Zahlungsquelle (E-10)
+
+    /// Was dieser Import mit den Standardmarkierungen tut – Grundlage der Wirkungsübersicht, damit
+    /// eine verworfene Markierung nicht still geschieht (E-10).
+    ///
+    /// Wendet dieselben reinen Regeln auf denselben maßgeblichen Endbestand an, den der
+    /// Schreibvorgang anschließend erzeugt:
+    ///
+    /// - „vollständig wiederherstellen": Der Endbestand **ist** der Dateiinhalt, weil dieser Modus den
+    ///   lokalen Bestand 1:1 ersetzt.
+    /// - „zusammenführen": Der Endbestand ist der aufgelöste Bestand aus lokalen, gewinnenden und neu
+    ///   entstehenden Fassungen – genau die Menge, die nach dem Schreibvorgang in der Datenbank steht.
+    ///
+    /// - Throws: `ImportFehler.entscheidungenUnvollstaendig`, solange im Modus „zusammenführen" nicht
+    ///   für jeden Zahlungsquellen-Konflikt eine Entscheidung vorliegt. Die Wirkung auf die
+    ///   Standardquelle hängt von diesen Entscheidungen ab und lässt sich vorher nicht wahrheitsgemäß
+    ///   angeben – eine Vorschau „auf Verdacht" wäre schlechter als keine.
+    public func standardquellenWirkung(
+        modus: Modus,
+        entscheidungen: KonfliktEntscheidungen,
+        heute: Kalendertag
+    ) throws -> StandardquellenWirkung {
+        let endbestand: [Zahlungsquelle]
+        var verworfenDurchDuplikat: [Zahlungsquelle] = []
+        switch modus {
+        case .vollstaendigWiederherstellen:
+            endbestand = datei.zahlungsquellen
+        case .zusammenfuehren:
+            endbestand = try zahlungsquellenAufloesen(entscheidungen: entscheidungen, heute: heute).alle
+            let ergebnis = Zusammenfuehrung.zusammenfuehren(
+                lokal: bestand.zahlungsquellen,
+                eingehend: datei.zahlungsquellen
+            )
+            verworfenDurchDuplikat =
+                ergebnis.konflikte
+                .filter { entscheidungen.zahlungsquellen[$0.lokal.id] == .beideBehalten && $0.eingehend.istStandard }
+                .map(\.eingehend)
+                .sorted { $0.metadaten.id.uuidString < $1.metadaten.id.uuidString }
+        }
+        // `ermitteln(_:)` liefert auf dem noch nicht normalisierten Endbestand dasselbe Ergebnis wie
+        // auf dem normalisierten: Beide wählen unter mehreren markierten aktiven Quellen denselben
+        // Vorrang (E-10 Regel 4), und eine archivierte Markierung ignoriert `ermitteln(_:)` ohnehin.
+        return StandardquellenWirkung(
+            verworfenDurchNormalisierung: StandardZahlungsquelle.normalisieren(endbestand).markierungenLoeschen,
+            verworfenDurchDuplikat: verworfenDurchDuplikat,
+            wirksameStandardquelleDanach: StandardZahlungsquelle.ermitteln(endbestand)
+        )
+    }
+
+    /// Der aufgelöste Zahlungsquellen-Endbestand – gemeinsam genutzt von `standardquellenWirkung(...)`
+    /// und `schreibplanFuerZusammenfuehren(...)`, damit beide dieselbe Auflösungs**logik** verwenden
+    /// statt zweier getrennter, auseinanderdriftender Kopien.
+    ///
+    /// **Geteilt ist die Funktion, nicht das Ergebnisobjekt.** Beide Aufrufer rufen sie je einmal
+    /// eigenständig auf, und ein „beide behalten"-Duplikat entsteht dabei über
+    /// `.neuAngelegt(heute:)` – also **je Aufruf mit einer neuen UUID**. Fachlich ist der Endbestand
+    /// identisch (gleiche Anzahl, gleiche Namen, Duplikate stets unmarkiert), die Identität eines
+    /// Duplikats ist es nicht. Für die Standardquellen-Regeln ist das folgenlos, weil ein Duplikat nie
+    /// markiert ist und der Vorrang nach E-10 Regel 4 nur unter **markierten** Quellen entscheidet;
+    /// die endgültigen Duplikat-IDs vergibt ohnehin erst der Schreibvorgang. Ein Fall bleibt sichtbar:
+    /// Ist ein Duplikat nach dem Merge die einzige aktive Quelle, benennt die Vorschau es über
+    /// Regel 2 als künftige Standardquelle – mit demselben Namen, aber einer anderen UUID als die
+    /// später geschriebene Zeile (geprüft in
+    /// `testDuplikatAlsKuenftigeStandardquelleTraegtInDerVorschauEineAndereIdentitaet`).
+    private func zahlungsquellenAufloesen(
+        entscheidungen: KonfliktEntscheidungen,
+        heute: Kalendertag
+    ) throws -> AufgeloesteZusammenfuehrung<Zahlungsquelle> {
+        let ergebnis = Zusammenfuehrung.zusammenfuehren(
+            lokal: bestand.zahlungsquellen,
+            eingehend: datei.zahlungsquellen
+        )
+        return try aufloesen(
+            lokal: bestand.zahlungsquellen,
+            ergebnis: ergebnis,
+            entscheidungen: entscheidungen.zahlungsquellen
+        ) { eingehend in try ImportKonfliktAnwendung.beideBehalten(zahlungsquelle: eingehend, heute: heute) }
     }
 
     /// Ergebnis der Auflösung eines Merge-Vergleichs für einen Typ: `alle` ist der vollständige
