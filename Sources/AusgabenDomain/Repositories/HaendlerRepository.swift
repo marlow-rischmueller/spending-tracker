@@ -1,5 +1,23 @@
 import Foundation
 
+/// Fehler beim Speichern eines `Haendler`.
+public enum HaendlerSpeichernFehler: Error, Equatable, Sendable {
+    /// Die gesetzte `standardKategorieID` zeigt auf keine vorhandene Kategorie (E-1). Die Prüfung ist
+    /// Aufgabe der Repository-Schicht, weil sie einen Bestand über mehrere Datensätze hinweg
+    /// voraussetzt – das Schema selbst trägt aus CloudKit-Gründen keine harte Fremdschlüssel-Zusicherung
+    /// (ADR-004 §4), analog zu `UnterkategorieSpeichernFehler.nameBereitsVergeben`.
+    case standardKategorieUnbekannt
+}
+
+extension HaendlerSpeichernFehler: LocalizedError {
+    public var errorDescription: String? {
+        switch self {
+        case .standardKategorieUnbekannt:
+            return "Die gewählte Standardkategorie existiert nicht mehr."
+        }
+    }
+}
+
 /// Repository-Schnittstelle für `Haendler` (F-05).
 ///
 /// Siehe `KategorieRepository` zur Begründung, warum dies kein generisches Basisprotokoll mit den
@@ -11,6 +29,13 @@ public protocol HaendlerRepository: Sendable {
     /// Legt den Händler an oder aktualisiert einen bestehenden (Unterscheidung anhand
     /// `metadaten.id`). Semantik von Atomarität und Metadatenvergabe wie bei
     /// `KategorieRepository.speichern(_:heute:)`.
+    ///
+    /// Berührt ausschließlich die Händlerzeile: Eine geänderte `standardKategorieID` ist eine reine
+    /// Vorbelegung für **künftige** Erfassungen und schreibt niemals eine bestehende `Ausgabe` um
+    /// (I-1, E-1).
+    ///
+    /// - Throws: `HaendlerSpeichernFehler.standardKategorieUnbekannt`, wenn `standardKategorieID`
+    ///   gesetzt ist und auf keine vorhandene Kategorie zeigt.
     @discardableResult
     func speichern(_ haendler: Haendler, heute: Kalendertag) async throws -> Haendler
 

@@ -1,7 +1,9 @@
 import Foundation
 import SwiftData
 
-/// Schemaversion 5 der lokalen Persistenz – aktuell verwendete Version (siehe `AktuellesSchema`).
+/// Schemaversion 5 der lokalen Persistenz – historische Version, seit P9.1 durch `SchemaV6` abgelöst
+/// (siehe `AktuellesSchema`). Bleibt als Migrationsausgangspunkt und für den eingecheckten
+/// `SchemaV5`-Fixture-Store erhalten.
 ///
 /// Sieben Modelle unverändert aus `SchemaV4` (SwiftData verlangt eine eigene Deklaration je
 /// `VersionedSchema`) + vier neue `@Model`-Klassen für wiederkehrende Ausgaben (P7, F-11 bis F-16,

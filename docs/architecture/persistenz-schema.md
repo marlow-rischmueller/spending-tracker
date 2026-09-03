@@ -207,9 +207,10 @@ F-09-Fall „bestehende Ausgabe nachträglich mit einem Händler versehen").
 | `SchemaV2` (2.0.0) | `SDAusgabe` erhält `waehrungscode: String = "EUR"`. |
 | `SchemaV3` (3.0.0, P5) | `SDKategorie` erhält `istAngeheftet: Bool = false` (F-04, `Kategorie.istAngeheftet`). |
 | `SchemaV4` (4.0.0, P6) | Neu: `SDGrabstein` (`id`, `entitaetsTyp: String`, `revision: Int64`, `geraeteID: UUID`) – der Rest einer endgültig gelöschten `Ausgabe` (F-10, ADR-009 §4.7). Rein additiv, alle sechs übrigen Modelle unverändert. |
-| `SchemaV5` (5.0.0, aktuell, P7) | Neu: vier Wiederholungs-Tabellen `SDWiederholungsSerie`, `SDWiederholungsRegelVersion`, `SDWiederholungsVorkommnis`, `SDWiederholungspause` (F-11 bis F-16, ADR-005). Rein additiv, alle sieben übrigen Modelle unverändert. |
+| `SchemaV5` (5.0.0, P7) | Neu: vier Wiederholungs-Tabellen `SDWiederholungsSerie`, `SDWiederholungsRegelVersion`, `SDWiederholungsVorkommnis`, `SDWiederholungspause` (F-11 bis F-16, ADR-005). Rein additiv, alle sieben übrigen Modelle unverändert. |
+| `SchemaV6` (6.0.0, aktuell, P9.1) | `SDHaendler` erhält `standardKategorieID: UUID?`, `symbol: String?` und die vier Logo-Deskriptorfelder `logoFormat`/`logoKantenlaenge`/`logoByteGroesse`/`logoPruefsumme`; `SDZahlungsquelle` erhält `istStandard: Bool = false` (E-1, E-3, E-10). Rein additiv, alle neun übrigen Modelle unverändert. |
 
-`AktuellesSchema.swift` bündelt Typaliase auf die jeweils aktuelle Version (`SchemaV5`), damit
+`AktuellesSchema.swift` bündelt Typaliase auf die jeweils aktuelle Version (`SchemaV6`), damit
 `SwiftDataSpeicher` und die Mapping-Schicht nicht direkt auf eine konkrete Versionsnummer verweisen.
 
 **Warum es in P3 bereits eine zweite Version gibt.** ADR-003 §6 verlangt: „Ein Migrationstest lädt
@@ -320,6 +321,55 @@ reinen, persistenzfreien `AusgabenDomain`-Funktionen (`WiederholungsRegelAnlageP
 `WiederholungsRegelAenderungPlanung`), die sowohl `SwiftDataSpeicher` als auch der
 Domain-Test-Doppelgänger aufrufen – analog `Aenderungskennungsvergabe`.
 
+## P9.1: Händlerdarstellung, Standardkategorie und Standard-Zahlungsquelle (`SchemaV6`)
+
+`SchemaV6` ist rein additiv und ändert keinen einzigen Bestandswert. Die Migrationsstufe
+`migrationV5ZuV6` ist deshalb `.lightweight` – aus demselben Grund wie `migrationV3ZuV4`/
+`migrationV4ZuV5`: Jedes neue Attribut ist optional oder trägt einen CloudKit-tauglichen
+Vorgabewert, es gibt nichts zu transformieren.
+
+**Ausdrücklich kein `didMigrate`** (P9.1 E-18, Invariante I-11): Die Stufe legt weder eine
+Zahlungsquelle „Bar" an, noch setzt sie rückwirkend eine Standardquelle oder eine
+Händler-Standardkategorie. Beides wäre eine Wertänderung an Bestandsdaten. Nach der Migration gilt
+für jede vorhandene Zeile: Händler ohne Standardkategorie, ohne Symbol, ohne Logo; Zahlungsquelle mit
+`istStandard == false`.
+
+**Der Logo-Deskriptor liegt flach, die Bildbytes liegen gar nicht in der Datenbank** (E-3).
+`SDHaendler` trägt vier optionale Felder (`logoFormat`, `logoKantenlaenge`, `logoByteGroesse`,
+`logoPruefsumme`) statt eines eingebetteten Wertetyps – dieselbe Linie wie `Aenderungskennung` und
+`SDWiederholungsRegelVersion`. Die Bilddatei selbst liegt unter
+`Application Support/Haendlerlogos/<haendlerUUID>.jpg`; **auch ihr Pfad wird nicht gespeichert**, er
+wird aus `id` abgeleitet, weil ein persistierter absoluter Pfad nach einer App-Neuinstallation (neuer
+Container-Pfad) ins Leere liefe. Der Grund für die Ablage außerhalb der Datenbank ist der heiße
+Lesepfad: `HaendlerRepository.alle(...)` wird von Filterleiste, Auswertung und Export aufgerufen und
+darf keine Blobs materialisieren (K14).
+
+`HaendlerMapping.swift` kapselt die Zusammensetzung: **alle vier Felder gesetzt** → `HaendlerLogo`,
+**alle vier `nil`** → kein Logo, **jede Mischform** → `HaendlerMappingFehler.unvollstaendigerLogoDeskriptor`.
+Bewusst ein gemeldeter Lesefehler statt eines still verworfenen halben Deskriptors: Der Deskriptor ist
+der Anker, an dem ein erneuter Import die Datei wiederherstellt (E-9) – ihn unbemerkt fallen zu lassen
+wäre ein stiller Datenverlust. Über die Repository-Schreibpfade kann eine Mischform nicht entstehen,
+weil `schreibeFachfelder(_:_:)` die vier Felder stets gemeinsam setzt oder gemeinsam löscht.
+
+**Referentielle Integrität der Standardkategorie liegt in der Repository-Schicht** (E-1, ADR-004 §4):
+`HaendlerRepository.speichern(...)` lehnt eine `standardKategorieID` ab, die auf keine vorhandene
+Kategorie zeigt (`HaendlerSpeichernFehler.standardKategorieUnbekannt`), geprüft **vor** jeder
+Kontextmutation, damit der Installationszustand unberührt bleibt. Umgekehrt ist eine als
+Standardkategorie referenzierte Kategorie nicht löschbar (`StammdatenLoeschFehler.nochReferenziert`) –
+dieselbe Regel wie für Ausgaben- und Unterkategorieverweise. Kein Schreibpfad in
+`HaendlerRepository`/`SwiftDataSpeicher` fasst beim Speichern eines Händlers `SDAusgabe`-Zeilen an;
+eine geänderte Standardkategorie ist ausschließlich Vorbelegung für künftige Erfassungen (I-1).
+
+`Zahlungsquelle.istStandard` liegt an der Entität statt in `Installationszustand` oder einer eigenen
+Einstellungstabelle (E-10): So reist die Markierung ohne Sonderbehandlung durch Export, Import,
+Zusammenführung und Migration. Dass höchstens **eine aktive** Zeile sie trägt (I-5), ist eine
+Repository-Zusicherung, keine Datenbankzusicherung – ihre Durchsetzung und Ermittlung gehören zum
+Folgeschritt und sind in `SchemaV6` bewusst noch nicht enthalten.
+
+**Rückwärtskompatibilität der Sicherungsdatei.** `Haendler.init(from:)` liest die drei neuen Felder
+über `decodeIfPresent`, `Zahlungsquelle.init(from:)` liest `istStandard` über
+`decodeIfPresent(...) ?? false`. Eine vor P9.1 exportierte Datei bleibt damit vollständig importierbar.
+
 ## Fixture-Store
 
 `Tests/AusgabenPersistenzTests/Fixtures/SchemaV1/ausgaben-schema-v1.store` ist ein kleiner,
@@ -349,28 +399,53 @@ vierten, dauerhaften Ausgangsstand direkt in `SchemaV4` – der Migrationsplan u
 zusätzlich mit einem Grabstein (existiert als Konzept seit `SchemaV4`), bewusst **ohne**
 Wiederholungs-Zeile – die Migration prüft hier die reine additive Struktur-Erweiterung.
 
+`Tests/AusgabenPersistenzTests/Fixtures/SchemaV5/ausgaben-schema-v5.store` (P9.1) ergänzt einen
+fünften, dauerhaften Ausgangsstand direkt in `SchemaV5` – der Migrationsplan umfasst mit `SchemaV6`
+erstmals fünf Stufen. Anders als die vier älteren Fixtures ist dieser Stand bewusst **vollständig
+belegt**: alle elf `SchemaV5`-Tabellen tragen Zeilen, einschließlich Papierkorb, Grabstein und
+sämtlicher Wiederholungsdaten (Serie, Regelversion, zwei Vorkommnisse, Pause). Grund ist die
+Update-Zusicherung I-15 der P9.1-Akzeptanzmatrix: Genau diese Migration läuft auf dem Gerät über einen
+gewachsenen Bestand; ein Fixture, das nur Stammdaten abdeckt, könnte einen Verlust in den Tabellen
+nicht aufdecken, die dort am meisten wiegen.
+
 Nur die SwiftData-Hauptdatei wird eingecheckt, keine `-shm`/`-wal`-Begleitdateien: Ein frisch
 geschriebener, sauber geschlossener Store lässt sich beim erneuten Öffnen allein aus der
 Hauptdatei rekonstruieren (empirisch verifiziert, bevor die Datei übernommen wurde).
 
-`Tests/AusgabenPersistenzTests/Testhilfen/SchemaV1FixtureDaten.swift`, `SchemaV2FixtureDaten.swift`,
-`SchemaV3FixtureDaten.swift` und `SchemaV4FixtureDaten.swift` enthalten je die festen, dokumentierten
-IDs/Werte für Testassertions sowie `erzeugeSchemaV1FixtureStore(an:)`/`erzeugeSchemaV2FixtureStore(an:)`/
-`erzeugeSchemaV3FixtureStore(an:)`/`erzeugeSchemaV4FixtureStore(an:)`, die die jeweiligen Stores
-erzeugt haben. Diese Funktionen sind **kein** laufender Test – sie werden nur manuell aufgerufen,
-falls ein künftiges `SchemaV6` einen weiteren Fixture-Stand braucht.
+`Tests/AusgabenPersistenzTests/Testhilfen/SchemaV1FixtureDaten.swift` bis `SchemaV5FixtureDaten.swift`
+enthalten je die festen, dokumentierten IDs/Werte für Testassertions sowie
+`erzeugeSchemaV1FixtureStore(an:)` … `erzeugeSchemaV5FixtureStore(an:)`, die die jeweiligen Stores
+erzeugt haben. Der **eingecheckte** Store wird von keinem laufenden Test neu erzeugt – die Funktionen
+werden dafür nur manuell aufgerufen, falls ein künftiges `SchemaV7` einen weiteren Fixture-Stand
+braucht. Ein bestehender Fixture-Store wird dabei nie überschrieben: Er ist der historische
+Ausgangsstand, dessen Neuerzeugung genau die Regression verdecken würde, die er nachweisen soll.
+Einzige Ausnahme in der Nutzung – nicht in der Datei – ist die Update-Simulation T-44 (siehe unten),
+die `erzeugeSchemaV5FixtureStore(an:)` bewusst gegen ein **temporäres** Verzeichnis aufruft.
 
-Migrationstests (`MigrationTests.swift`, vier `@Suite`s – „Migration SchemaV1 -> SchemaV3", „Migration
-SchemaV2 -> SchemaV3", „Migration SchemaV3 -> SchemaV4" und „Migration SchemaV4 -> SchemaV5")
-kopieren den jeweils eingecheckten, schreibgeschützten Fixture in ein temporäres Verzeichnis, öffnen
-ihn dort mit `AusgabenModelContainer.erzeugeAnURL(_:)` (`SchemaV5` + `AusgabenMigrationPlan`) und
+Migrationstests (`MigrationTests.swift`, seit P9.1 fünf `@Suite`s – „Migration SchemaV1 -> SchemaV6"
+bis „Migration SchemaV5 -> SchemaV6") kopieren den jeweils eingecheckten, schreibgeschützten Fixture
+in ein temporäres Verzeichnis, öffnen ihn dort mit `AusgabenModelContainer.erzeugeAnURL(_:)`
+(`SchemaV6` + `AusgabenMigrationPlan`) und
 prüfen anschließend konkrete Datenwerte aller migrierten Entitäten – nicht nur, dass der Store sich
 öffnen lässt. Die ersten beiden Suiten prüfen zusätzlich, dass migrierte Kategorien
 `istAngeheftet == false` tragen (Attribut-Vorgabewert der `.lightweight`-Stufe `migrationV2ZuV3`); die
 dritte Suite prüft, dass die `SDGrabstein`-Tabelle nach der Migration leer, aber lesbar ist und
 `endgueltigLoeschen(...)` auf dem migrierten Bestand unmittelbar funktioniert; die vierte Suite prüft
 entsprechend für die vier neuen Wiederholungs-Tabellen sowie, dass ein vollständiger Erzeugungslauf
-unmittelbar nach der Migration funktioniert.
+unmittelbar nach der Migration funktioniert. Jede der fünf Suiten prüft zusätzlich, dass die in
+`SchemaV6` neu hinzugekommenen Attribute nach der Migration ihre Vorgabewerte tragen – kein Händler
+hat eine Standardkategorie, ein Symbol oder ein Logo, keine Zahlungsquelle ist Standardquelle, und
+„Bar" entsteht nicht (I-11).
+
+**Update-Simulation (`@Suite` „T-44 – Update-Simulation SchemaV5 -> SchemaV6").** Zusätzlich zu den
+Fixture-Suiten bildet eine eigene Suite nach, was auf dem Gerät bei einem Build über die vorhandene
+Installation geschieht: Ein dateibasierter Store mit vollständigem Bestand entsteht **im Testlauf**
+in `SchemaV5`, wird geschlossen, mit `SchemaV6` erneut geöffnet und Feld für Feld gegen den
+Ausgangsbestand verglichen (Stammdaten, Ausgaben, Papierkorb, Grabsteine, Wiederholungsdaten,
+Installationszähler). Ein zweiter Öffnungszyklus belegt zusätzlich, dass wiederholtes Öffnen den
+Bestand nicht verändert. Der Unterschied zur Fixture-Suite ist bewusst: Dort ist der Ausgangsstand die
+eingecheckte, unveränderliche Datei, hier entsteht er frisch – ein künftiger Fehler im
+Fixture-Generator selbst kann so nicht beide Prüfungen gleichzeitig blind machen.
 
 ## Testabdeckung: Haltbarkeit und Nebenläufigkeit
 

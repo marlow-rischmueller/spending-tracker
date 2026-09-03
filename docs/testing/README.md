@@ -884,6 +884,41 @@ oben) und G-5 (Sichtbarkeit der Detailfelder über der echten Tastatur, D-7) ble
 offen. Beim nächsten iPhone-Build müssen sie gemeinsam mit dem Benutzer vorgeführt und bestätigt
 werden; keine Geräteinstallation und keine Aufforderung, das iPhone vorher anzuschließen.
 
+## Testgruppen in P9.1 Schritt 3 (SchemaV6, Migration und Domänenfelder)
+
+Schritt 3 der P9.1-Akzeptanzmatrix führt das Datenmodell ein, auf dem die späteren Schritte aufsetzen –
+noch ohne jede Oberfläche. Er ist der schwerst reversible Teil des Pakets (Stopp B), weshalb die
+Prüfungen ausdrücklich Datenwerte vergleichen und nicht nur ein gelingendes Öffnen des Stores.
+
+| Testgruppe | Prüft |
+|---|---|
+| `HaendlerTests` (erweitert, **T-11**) | `symbol` und `logo` gleichzeitig werden abgelehnt (`HaendlerFehler.symbolUndLogoGleichzeitig`, I-4); jedes für sich und keines von beiden bleibt gültig; `archivieren()`/`entarchivieren()`/`mitMetadaten(...)` erhalten Standardkategorie, Symbol und Logo; Codable-Rundlauf mit den neuen Feldern; ein Händler-JSON **ohne** die neuen Felder (Formatversion 1) bleibt lesbar. |
+| `ZahlungsquelleTests` (erweitert) | `istStandard` hat den Vorgabewert `false`; `archivieren()` lässt die Markierung bewusst unverändert (die Auflösung „archivierte Standardquelle" gehört nach E-10/I-6 in **eine** Transaktion mit der Umsetzung); Codable-Rundlauf; ein Zahlungsquellen-JSON ohne `istStandard` bleibt lesbar. |
+| `HaendlerStandardkategorieUndLogoPersistenzTests` (neu, **T-12** bis **T-15**) | Vollständiger Logo-Deskriptor überlebt Schreiben und Lesen unverändert; Symbol statt Logo liefert kein Logo; das Entfernen des Logos löscht **alle vier** Deskriptorfelder; **jede** der acht partiellen Feldkombinationen wird als `HaendlerMappingFehler.unvollstaendigerLogoDeskriptor` gemeldet statt still verworfen; alle vier `nil` bedeutet schlicht „kein Logo"; das Ändern der Händler-Standardkategorie lässt **jede** bestehende Ausgabe – aktive wie im Papierkorb – im Vollwertvergleich inklusive Revision unverändert (I-1); eine unbekannte `standardKategorieID` wird abgelehnt, ohne den Installationszustand zu berühren; eine vorhandene, auch archivierte Kategorie wird angenommen; eine als Standardkategorie referenzierte Kategorie ist nicht löschbar und wird es nach dem Lösen des Verweises. |
+| `MigrationTests.swift`, fünfte `@Suite` („Migration SchemaV5 -> SchemaV6", **T-18**) | Neuer, dauerhaft eingecheckter und **vollständig belegter** `SchemaV5`-Fixture-Store: Installationszustand, drei Kategorien (inkl. archivierter), Unterkategorie, zwei Händler (inkl. archivierter), zwei Zahlungsquellen, drei Ausgaben (regulär, wiederkehrend, im Papierkorb), Grabstein sowie Serie, Regelversion, zwei Vorkommnisse und Pause – jeweils wertgenau nach der Migration geprüft. Zusätzlich: keine Zahlungsquelle ist Standard, kein Händler hat eine Standardkategorie, „Bar" entsteht nicht (I-11), und auf dem migrierten Bestand lässt sich unmittelbar schreiben. |
+| `MigrationTests.swift`, alle fünf Suiten (**T-18a**) | Die vier bestehenden Fixture-Stände (`SchemaV1`–`SchemaV4`) migrieren weiterhin durch – seit P9.1 bis `SchemaV6`. Je Suite prüft ein eigener Test, dass die neuen `SchemaV6`-Attribute ihre Vorgabewerte tragen. Die Suiten heißen entsprechend „Migration SchemaVn -> SchemaV6". |
+| `MigrationTests.swift`, `@Suite` „T-44 – Update-Simulation SchemaV5 -> SchemaV6" (**T-44**) | Bildet den Gerätefall nach: dateibasierter Store mit vollständigem Bestand entsteht **im Testlauf** in `SchemaV5`, wird geschlossen, mit `SchemaV6` erneut geöffnet und Feld für Feld gegen den Ausgangsbestand verglichen (Stammdaten, Ausgaben, Papierkorb, Grabsteine, Wiederholungsdaten, Installationszähler). Ein zweiter Öffnungszyklus belegt, dass wiederholtes Öffnen den Bestand nicht verändert (I-15). |
+
+**Warum ein im Testlauf erzeugter Store zusätzlich zum eingecheckten Fixture.** Beide Prüfungen
+stützen sich auf `SchemaV5FixtureDaten`. Läge nur die eingecheckte Datei zugrunde, könnte ein
+künftiger Fehler im Generator unbemerkt bleiben; entstünde der Store nur im Testlauf, fehlte der
+historische, unveränderliche Ausgangsstand, den ADR-003 §6 verlangt. Die beiden Suiten decken deshalb
+bewusst dieselbe Migration aus zwei Richtungen ab.
+
+**Bewusst nicht Teil von Schritt 3** (jeweils einem späteren Schritt der P9.1-Akzeptanzmatrix
+zugeordnet): Ermittlung und Normalisierung der Standard-Zahlungsquelle samt
+`standardZahlungsquelleSetzen(id:heute:)` (Schritt 4), sämtliche Logo-Dateioperationen, Bilddaten und
+die Fallbackkette E-7 (Schritt 7) sowie die Erweiterung der Sicherungsdatei auf Formatversion 2 mit
+`haendlerLogos` (Schritt 8). Ebenfalls offen bleibt die referentielle Prüfung einer
+Händler-`standardKategorieID` beim **Import** (`ReferentielleValidierung`): Sie setzt die
+Formatversion 2 voraus und wird mit Schritt 8 nachgezogen – bis dahin kann keine exportierte Datei
+das Feld überhaupt tragen.
+
+**Offene P9.1-Geräteprüfungen nach Schritt 3:** unverändert G-0, G-3, G-4 und G-5 aus Schritt 2;
+hinzu kommt der verbindliche Stopp B – die Migration wird vor Schritt 4 auf dem echten Gerät geprüft
+(Übergang zur frischen P9.1-Installation, ab dann gilt I-15). Kein Gerätebuild im Rahmen von
+Schritt 3.
+
 ## Prüfkette stellt sicher
 
 Die lokale Prüfkette `scripts/pruefen.sh` erzwingt:

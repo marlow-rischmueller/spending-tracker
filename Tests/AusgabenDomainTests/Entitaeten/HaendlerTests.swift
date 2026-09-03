@@ -82,4 +82,106 @@ struct HaendlerTests {
         let dekodiert = try JSONDecoder().decode(Haendler.self, from: daten)
         #expect(dekodiert == original)
     }
+
+    // MARK: - P9.1: Standardkategorie, Symbol und Logo
+
+    /// T-11 (I-4): Symbol und eigenes Logo schließen einander aus – sonst wäre die Darstellungsreihenfolge
+    /// der Fallbackkette (E-7) von der Aufrufstelle abhängig.
+    @Test("T-11: Ein Händler mit Symbol UND Logo wird abgelehnt")
+    func testSymbolUndLogoGleichzeitigAbgelehnt() throws {
+        #expect(throws: HaendlerFehler.symbolUndLogoGleichzeitig) {
+            _ = try Haendler(
+                metadaten: try testMetadaten(),
+                anzeigename: "Edeka",
+                symbol: "storefront",
+                logo: testLogo()
+            )
+        }
+    }
+
+    @Test("T-11: Symbol allein und Logo allein sind jeweils gültig")
+    func testSymbolOderLogoEinzelnGueltig() throws {
+        let mitSymbol = try Haendler(metadaten: testMetadaten(), anzeigename: "Edeka", symbol: "storefront")
+        #expect(mitSymbol.symbol == "storefront")
+        #expect(mitSymbol.logo == nil)
+
+        let mitLogo = try Haendler(metadaten: testMetadaten(), anzeigename: "Edeka", logo: testLogo())
+        #expect(mitLogo.symbol == nil)
+        #expect(mitLogo.logo == testLogo())
+    }
+
+    @Test("T-11: Ein Händler ganz ohne Symbol und Logo bleibt gültig")
+    func testWederSymbolNochLogoGueltig() throws {
+        let haendler = try Haendler(metadaten: testMetadaten(), anzeigename: "Edeka")
+        #expect(haendler.symbol == nil)
+        #expect(haendler.logo == nil)
+        #expect(haendler.standardKategorieID == nil)
+    }
+
+    @Test("archivieren()/entarchivieren() lassen Standardkategorie, Symbol und Logo unverändert")
+    func testArchivierenBehaeltNeueFelder() throws {
+        let kategorieID = UUID()
+        let haendler = try Haendler(
+            metadaten: testMetadaten(),
+            anzeigename: "Edeka",
+            standardKategorieID: kategorieID,
+            logo: testLogo()
+        )
+        let archiviert = haendler.archivieren()
+        #expect(archiviert.standardKategorieID == kategorieID)
+        #expect(archiviert.logo == testLogo())
+        #expect(archiviert.symbol == nil)
+        #expect(archiviert.entarchivieren().standardKategorieID == kategorieID)
+    }
+
+    @Test("mitMetadaten behält Standardkategorie, Symbol und Logo")
+    func testMitMetadatenBehaeltNeueFelder() throws {
+        let kategorieID = UUID()
+        let original = try Haendler(
+            metadaten: try testMetadaten(revision: 1),
+            anzeigename: "Edeka",
+            standardKategorieID: kategorieID,
+            symbol: "cart"
+        )
+        let ersetzt = original.mitMetadaten(try testMetadaten(revision: 5))
+        #expect(ersetzt.standardKategorieID == kategorieID)
+        #expect(ersetzt.symbol == "cart")
+    }
+
+    @Test("Codable-Roundtrip erhält Standardkategorie und Logo-Deskriptor")
+    func testCodableRoundtripMitNeuenFeldern() throws {
+        let original = try Haendler(
+            metadaten: try testMetadaten(revision: 7),
+            anzeigename: "Café Müller",
+            standardKategorieID: UUID(),
+            logo: testLogo(),
+            archiviert: true
+        )
+        let daten = try JSONEncoder().encode(original)
+        #expect(try JSONDecoder().decode(Haendler.self, from: daten) == original)
+    }
+
+    /// Rückwärtskompatibilität (E-4, T-22): Eine Sicherungsdatei der Formatversion 1 kennt
+    /// `standardKategorieID`, `symbol` und `logo` nicht. Sie muss weiterhin vollständig lesbar sein und
+    /// die drei Felder als `nil` liefern – nicht als Dekodierfehler.
+    @Test("Ein Händler-JSON ohne die neuen Felder bleibt lesbar (Formatversion 1)")
+    func testDecodeOhneNeueFelder() throws {
+        let metadaten = try testMetadaten(revision: 3)
+        let alt = """
+            {
+              "metadaten": \(String(data: try JSONEncoder().encode(metadaten), encoding: .utf8)!),
+              "anzeigename": "Edeka",
+              "archiviert": false
+            }
+            """
+        let dekodiert = try JSONDecoder().decode(Haendler.self, from: Data(alt.utf8))
+        #expect(dekodiert.anzeigename == "Edeka")
+        #expect(dekodiert.standardKategorieID == nil)
+        #expect(dekodiert.symbol == nil)
+        #expect(dekodiert.logo == nil)
+    }
+
+    private func testLogo() -> HaendlerLogo {
+        HaendlerLogo(format: "jpeg", kantenlaenge: 512, byteGroesse: 42_137, pruefsumme: "a1b2c3")
+    }
 }

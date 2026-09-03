@@ -161,11 +161,18 @@ ihn korrekt ignoriert.
 
 - `StammdatenLoeschFehler.nochReferenziert`: gemeinsamer Fehler für alle vier
   Stammdaten-`loeschen`-Methoden, wenn noch mindestens eine Ausgabe (oder bei `Kategorie` zusätzlich
-  eine Unterkategorie) verweist.
+  eine Unterkategorie bzw. seit P9.1 ein Händler über seine `standardKategorieID`) verweist.
 - `UnterkategorieSpeichernFehler.nameBereitsVergeben`: Eindeutigkeit des Namens innerhalb der
   Elternkategorie (Kapitel 5) wird beim Speichern geprüft.
+- `HaendlerSpeichernFehler.standardKategorieUnbekannt` (P9.1, E-1): `HaendlerRepository.speichern(...)`
+  lehnt eine `standardKategorieID` ab, die auf keine vorhandene Kategorie zeigt. Geprüft **vor** jeder
+  Kontextmutation, damit ein rein fachlicher Fehler den Installationszustand nicht berührt und keine
+  Lücke in der Revisionsfolge hinterlässt. Die Standardkategorie bleibt dabei eine reine Vorbelegung
+  für künftige Erfassungen: Kein Schreibpfad des Händler-Speicherns fasst eine bestehende `SDAusgabe`
+  an (Invariante I-1 der P9.1-Akzeptanzmatrix). Archivieren einer Kategorie bleibt erlaubt und macht
+  den Händler lediglich schnellzugriffs-untauglich.
 
-Beide sind Beispiele für „Fachliche Eindeutigkeit wird in der Repository-Schicht durchgesetzt" aus
+Alle sind Beispiele für „Fachliche Eindeutigkeit wird in der Repository-Schicht durchgesetzt" aus
 ADR-004/ADR-003 §6 – das SwiftData-Schema selbst darf ab Schemaversion 1 keine
 `@Attribute(.unique)`-Zusicherung tragen (CloudKit-Tauglichkeit).
 

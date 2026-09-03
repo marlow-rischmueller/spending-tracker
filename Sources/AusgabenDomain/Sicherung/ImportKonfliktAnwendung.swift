@@ -45,16 +45,27 @@ public enum ImportKonfliktAnwendung {
         )
     }
 
+    /// `standardKategorieID` und `symbol` reisen mit; `logo` bewusst **nicht**: Die Logodatei ist über
+    /// `metadaten.id` adressiert (E-3), und die Kopie erhält per Konstruktion eine neue ID. Ein
+    /// übernommener Deskriptor zeigte damit dauerhaft auf eine nicht existierende Datei – die Kopie
+    /// fällt stattdessen auf das Ersatzsymbol zurück (E-7). Bytes für die Kopie mitzuschreiben wäre
+    /// eine Dateioperation und gehört in den Import-Ablauf (E-9), nicht in diese reine Funktion.
     public static func beideBehalten(haendler eingehend: Haendler, heute: Kalendertag) throws(HaendlerFehler)
         -> Haendler
     {
         try Haendler(
             metadaten: .neuAngelegt(heute: heute),
             anzeigename: eingehend.anzeigename + namenssuffix,
+            standardKategorieID: eingehend.standardKategorieID,
+            symbol: eingehend.symbol,
+            logo: nil,
             archiviert: eingehend.archiviert
         )
     }
 
+    /// Die Kopie trägt bewusst **keine** Standardmarkierung: Zwei gleichzeitig markierte aktive Quellen
+    /// wären ein Verstoß gegen I-5, und die Entscheidung, welche Quelle Standard ist, gehört zur
+    /// ausdrücklichen Wahl (E-10), nicht zu einer Duplikatauflösung.
     public static func beideBehalten(zahlungsquelle eingehend: Zahlungsquelle, heute: Kalendertag)
         throws(ZahlungsquelleFehler) -> Zahlungsquelle
     {
@@ -63,6 +74,7 @@ public enum ImportKonfliktAnwendung {
             name: eingehend.name + namenssuffix,
             symbol: eingehend.symbol,
             sortierung: eingehend.sortierung,
+            istStandard: false,
             archiviert: eingehend.archiviert
         )
     }

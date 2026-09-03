@@ -48,6 +48,7 @@ extension SwiftDataSpeicher: ZahlungsquelleRepository {
             name: "",
             symbol: nil,
             sortierung: 0,
+            istStandard: false,
             archiviert: false
         )
         context.insert(neue)

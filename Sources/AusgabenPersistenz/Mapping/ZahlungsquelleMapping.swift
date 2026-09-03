@@ -8,6 +8,7 @@ func domaene(_ sd: SDZahlungsquelle) throws -> Zahlungsquelle {
         name: sd.name,
         symbol: sd.symbol,
         sortierung: sd.sortierung,
+        istStandard: sd.istStandard,
         archiviert: sd.archiviert
     )
 }
@@ -17,5 +18,6 @@ func schreibeFachfelder(_ sd: SDZahlungsquelle, _ zahlungsquelle: Zahlungsquelle
     sd.name = zahlungsquelle.name
     sd.symbol = zahlungsquelle.symbol
     sd.sortierung = zahlungsquelle.sortierung
+    sd.istStandard = zahlungsquelle.istStandard
     sd.archiviert = zahlungsquelle.archiviert
 }

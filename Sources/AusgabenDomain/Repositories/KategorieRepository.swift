@@ -35,8 +35,9 @@ public protocol KategorieRepository: Sendable {
 
     /// Löscht die Kategorie mit der gegebenen ID endgültig.
     ///
-    /// - Throws: `StammdatenLoeschFehler.nochReferenziert`, solange noch mindestens eine Ausgabe oder
-    ///   Unterkategorie auf diese Kategorie verweist – auch wenn diese Ausgabe im Papierkorb liegt.
+    /// - Throws: `StammdatenLoeschFehler.nochReferenziert`, solange noch mindestens eine Ausgabe,
+    ///   Unterkategorie oder – seit P9.1 (E-1) – ein Händler über seine `standardKategorieID` auf diese
+    ///   Kategorie verweist; auch wenn eine solche Ausgabe im Papierkorb liegt.
     ///   Die Kategorie „Sonstiges" ist über `Kategorie.archivieren()` bereits vor dem Archivieren
     ///   geschützt (F-07); ein zusätzlicher Schutz vor dem Löschen ist hier nicht nötig, da sie
     ///   praktisch immer referenziert sein wird.

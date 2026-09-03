@@ -18,6 +18,16 @@ extension SwiftDataSpeicher: HaendlerRepository {
 
     @discardableResult
     public func speichern(_ haendler: Haendler, heute: Kalendertag) async throws -> Haendler {
+        // Referentielle Integrität der Standardkategorie liegt in der Repository-Schicht, nicht in der
+        // Datenbank (E-1, ADR-004 §4: kein harter Fremdschlüssel im Schema). Vor jeder Kontextmutation
+        // geprüft, damit ein Verstoß den Installationszustand nicht berührt – dieselbe Reihenfolge wie
+        // die Namensprüfung in `UnterkategorieRepository.speichern(_:heute:)`.
+        if let standardKategorieID = haendler.standardKategorieID {
+            guard try zeile(kategorieID: standardKategorieID) != nil else {
+                throw HaendlerSpeichernFehler.standardKategorieUnbekannt
+            }
+        }
+
         let bestehendeZeile = try zeile(haendlerID: haendler.metadaten.id)
         let bestehendeMetadaten = try bestehendeZeile.map(leseMetadaten)
         do {
@@ -48,6 +58,12 @@ extension SwiftDataSpeicher: HaendlerRepository {
             revision: 0,
             geraeteID: UUID(),
             anzeigename: "",
+            standardKategorieID: nil,
+            symbol: nil,
+            logoFormat: nil,
+            logoKantenlaenge: nil,
+            logoByteGroesse: nil,
+            logoPruefsumme: nil,
             archiviert: false
         )
         context.insert(neue)

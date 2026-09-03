@@ -227,7 +227,14 @@ extension SwiftDataSpeicher: KategorieRepository {
         let referenziertVonUnterkategorie = try zeileExistiert(
             FetchDescriptor<SDUnterkategorie>(predicate: #Predicate { $0.elternKategorieID == kategorieID })
         )
-        guard !referenziertVonAusgabe, !referenziertVonUnterkategorie else {
+        // Seit `SchemaV6` (E-1) kann auch ein Händler auf eine Kategorie verweisen. Dieselbe Regel wie
+        // für die beiden übrigen Verweise: „nur löschbar, solange kein einziger Verweis existiert"
+        // (Doc 02). Archivieren bleibt erlaubt und macht den Händler lediglich
+        // schnellzugriffs-untauglich.
+        let referenziertVonHaendler = try zeileExistiert(
+            FetchDescriptor<SDHaendler>(predicate: #Predicate { $0.standardKategorieID == kategorieID })
+        )
+        guard !referenziertVonAusgabe, !referenziertVonUnterkategorie, !referenziertVonHaendler else {
             throw StammdatenLoeschFehler.nochReferenziert
         }
         context.delete(zielZeile)
