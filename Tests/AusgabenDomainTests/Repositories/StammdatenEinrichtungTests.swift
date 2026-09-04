@@ -93,6 +93,25 @@ struct StammdatenEinrichtungTests {
         #expect(bestandNachZweitemAufruf.count == StandardKategorien.alle.count)
     }
 
+    @Test("Reicht istStandard nur für Eingaben weiter, die es ausdrücklich anfordern (P9.1 Schritt 5)")
+    func testGibtIstStandardNurFuerAusdruecklichAngeforderteEingabenWeiter() async throws {
+        let speicher = SpeicherFake()
+        let zahlungsquelleRepo: any ZahlungsquelleRepository = speicher
+        let eingaben = [
+            StammdatenEinrichtung.ZahlungsquelleEingabe(name: "Bar", istStandard: true),
+            StammdatenEinrichtung.ZahlungsquelleEingabe(name: "Girokonto"),
+        ]
+
+        try await dienst(speicher).abschliessen(zahlungsquellen: eingaben, heute: heute())
+
+        let zahlungsquellen = try await zahlungsquelleRepo.alle(einschliesslichArchivierter: true)
+        #expect(zahlungsquellen.first { $0.name == "Bar" }?.istStandard == true)
+        #expect(
+            zahlungsquellen.first { $0.name == "Girokonto" }?.istStandard == false,
+            "Eine Eingabe ohne istStandard bleibt unmarkiert – unverändertes Verhalten bestehender Aufrufer."
+        )
+    }
+
     @Test("Ist bei bereits vorhandenem, abweichendem Bestand ein No-op")
     func testNoOpBeiVorhandenemBestand() async throws {
         let speicher = SpeicherFake()

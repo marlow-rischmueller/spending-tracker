@@ -149,6 +149,104 @@ struct ErsteinrichtungAbschlussPersistenzTests {
                 == StandardKategorien.alle.count)
     }
 
+    @Test(
+        "Ein erfolgreicher Abschluss mit markierter „Bar“-Eingabe schreibt Standardkategorien und Standardmarkierung atomar mit genau einem Speichervorgang (P9.1 Schritt 5)"
+    )
+    func testErfolgreicherAbschlussMarkiertBarAtomarMitGenauEinemSpeichervorgang() async throws {
+        let speicher = try neuerSpeicher()
+        let kategorieRepo: any KategorieRepository = speicher
+        let zahlungsquelleRepo: any ZahlungsquelleRepository = speicher
+        let eingaben = [StammdatenEinrichtung.ZahlungsquelleEingabe(name: "Bar", istStandard: true)]
+
+        let hatEingerichtet = try await dienst(speicher).abschliessen(zahlungsquellen: eingaben, heute: heute())
+
+        #expect(hatEingerichtet)
+        let kategorien = try await kategorieRepo.alle(einschliesslichArchivierter: true)
+        #expect(kategorien.map(\.name) == StandardKategorien.alle.map(\.name))
+
+        let zahlungsquellen = try await zahlungsquelleRepo.alle(einschliesslichArchivierter: true)
+        #expect(zahlungsquellen.map(\.name) == ["Bar"])
+        #expect(zahlungsquellen.first?.istStandard == true)
+
+        // Genau ein `save()` für Standardkategorien und markiertes „Bar“ gemeinsam.
+        #expect(await speicher.anzahlSpeichernAufrufe == 1)
+    }
+
+    @Test(
+        "Ein injizierter Speicherfehler bei markierter „Bar“-Eingabe hinterlässt keinen Teilbestand; die Wiederholung erzeugt genau eine markierte „Bar“-Quelle (P9.1 Schritt 5)"
+    )
+    func testInjizierterFehlerBeiMarkierterBarEingabeHinterlaesstKeinenTeilbestand() async throws {
+        let container = try AusgabenModelContainer.erzeugeInMemory()
+        let speicher = SwiftDataSpeicher(container: container)
+        let kategorieRepo: any KategorieRepository = speicher
+        let zahlungsquelleRepo: any ZahlungsquelleRepository = speicher
+        let eingaben = [StammdatenEinrichtung.ZahlungsquelleEingabe(name: "Bar", istStandard: true)]
+
+        await speicher.setzeNaechstenTestFehlerBeimSpeichern(InjizierterTestFehler.absichtlich)
+        await #expect(throws: InjizierterTestFehler.absichtlich) {
+            try await dienst(speicher).abschliessen(zahlungsquellen: eingaben, heute: heute())
+        }
+
+        // Kein Teilbestand nach dem Fehlschlag – weder Kategorien noch „Bar“.
+        #expect(try await kategorieRepo.alle(einschliesslichArchivierter: true).isEmpty)
+        #expect(try await zahlungsquelleRepo.alle(einschliesslichArchivierter: true).isEmpty)
+
+        // Kein injizierter Fehler mehr – die Wiederholung muss regulär durchlaufen und darf „Bar“
+        // nicht doppelt anlegen.
+        let hatEingerichtet = try await dienst(speicher).abschliessen(zahlungsquellen: eingaben, heute: heute())
+
+        #expect(hatEingerichtet)
+        let zahlungsquellenNachWiederholung = try await zahlungsquelleRepo.alle(einschliesslichArchivierter: true)
+        #expect(zahlungsquellenNachWiederholung.map(\.name) == ["Bar"])
+        #expect(zahlungsquellenNachWiederholung.first?.istStandard == true)
+        #expect(
+            try await kategorieRepo.alle(einschliesslichArchivierter: true).count == StandardKategorien.alle.count
+        )
+    }
+
+    @Test(
+        "Bei vorhandenem Kategorienbestand bleibt der Abschluss mit markierter „Bar“-Eingabe ein No-op und lässt eine bereits markierte Quelle unverändert (P9.1 Schritt 5, I-11)"
+    )
+    func testNoOpBeiVorhandenemBestandAendertVorhandeneMarkierungNicht() async throws {
+        let speicher = try neuerSpeicher()
+        let kategorieRepo: any KategorieRepository = speicher
+        let zahlungsquelleRepo: any ZahlungsquelleRepository = speicher
+        let tag = try heute()
+
+        let vorhandeneKategorie = try await kategorieRepo.speichern(
+            Kategorie(metadaten: try testMetadaten(tag: tag), name: "Eigene Kategorie", sortierung: 0),
+            heute: tag
+        )
+        let angelegteZahlungsquelle = try await zahlungsquelleRepo.speichern(
+            Zahlungsquelle(metadaten: try testMetadaten(tag: tag), name: "Girokonto", sortierung: 0),
+            heute: tag
+        )
+        // Markierung über den regulären Vertrag setzen, nicht über `speichern(_:heute:)` – der
+        // übernimmt `istStandard` bei einer Neuanlage nie (siehe `ZahlungsquelleRepository`-Doku).
+        try await zahlungsquelleRepo.standardZahlungsquelleSetzen(id: angelegteZahlungsquelle.metadaten.id, heute: tag)
+        let vorhandeneZahlungsquelle = try #require(
+            try await zahlungsquelleRepo.finden(id: angelegteZahlungsquelle.metadaten.id)
+        )
+        #expect(vorhandeneZahlungsquelle.istStandard == true)
+
+        let speichervorgaengeVorher = await speicher.anzahlSpeichernAufrufe
+        let eingaben = [StammdatenEinrichtung.ZahlungsquelleEingabe(name: "Bar", istStandard: true)]
+
+        let hatEingerichtet = try await dienst(speicher).abschliessen(zahlungsquellen: eingaben, heute: tag)
+
+        #expect(!hatEingerichtet)
+        let kategorien = try await kategorieRepo.alle(einschliesslichArchivierter: true)
+        #expect(kategorien.map(\.metadaten.id) == [vorhandeneKategorie.metadaten.id])
+
+        let zahlungsquellenNachher = try await zahlungsquelleRepo.alle(einschliesslichArchivierter: true)
+        #expect(
+            zahlungsquellenNachher.map(\.name) == ["Girokonto"],
+            "Kein „Bar“-Backfill in einem bereits befüllten Bestand (I-11)."
+        )
+        #expect(zahlungsquellenNachher == [vorhandeneZahlungsquelle], "Weder Markierung noch Metadaten ändern sich.")
+        #expect(await speicher.anzahlSpeichernAufrufe == speichervorgaengeVorher, "Kein zusätzlicher Speichervorgang.")
+    }
+
     @Test("Wiederholung nach einem Fehler legt bei erneutem Versuch den vollständigen Bestand ohne Duplikate an")
     func testWiederholungNachFehlerBleibtKorrekt() async throws {
         let container = try AusgabenModelContainer.erzeugeInMemory()

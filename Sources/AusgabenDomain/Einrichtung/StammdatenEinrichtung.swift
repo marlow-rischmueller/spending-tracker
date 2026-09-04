@@ -27,13 +27,19 @@ public struct StammdatenEinrichtung: Sendable {
     }
 
     /// Eine im Einrichtungsablauf einzutragende Zahlungsquelle, noch ohne Entitätsmetadaten.
+    ///
+    /// `istStandard` ist bewusst `false` vorbelegt: Nur die automatische Anlage von „Bar“ (P9.1
+    /// Schritt 5) verlangt eine markierte Quelle; jede andere, hier eingetragene Zahlungsquelle bleibt
+    /// ohne ausdrückliche Angabe unmarkiert – unverändertes Verhalten für alle bestehenden Aufrufer.
     public struct ZahlungsquelleEingabe: Sendable {
         public let name: String
         public let symbol: String?
+        public let istStandard: Bool
 
-        public init(name: String, symbol: String? = nil) {
+        public init(name: String, symbol: String? = nil, istStandard: Bool = false) {
             self.name = name
             self.symbol = symbol
+            self.istStandard = istStandard
         }
     }
 
@@ -62,7 +68,8 @@ public struct StammdatenEinrichtung: Sendable {
                 metadaten: .neuAngelegt(heute: heute),
                 name: eingabe.name,
                 symbol: eingabe.symbol,
-                sortierung: index
+                sortierung: index,
+                istStandard: eingabe.istStandard
             )
         }
 

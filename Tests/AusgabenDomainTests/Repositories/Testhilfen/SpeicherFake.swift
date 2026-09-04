@@ -300,8 +300,18 @@ extension SpeicherFake: ErsteinrichtungAbschluss {
         for kategorie in kategorien {
             _ = try await speichern(kategorie, heute: heute)
         }
+        // Bewusst **nicht** über `speichern(_:heute:)`: Dieser Pfad legt ausschließlich neue Zeilen an
+        // (siehe Typdokumentation von `ErsteinrichtungAbschluss`) und übernimmt `istStandard` deshalb
+        // wie die echte `ErsteinrichtungAbschluss+SwiftDataSpeicher`-Umsetzung unverändert aus der
+        // übergebenen Fassung – `speichern(_:heute:)` würde die Markierung einer neuen Zeile hier sonst
+        // immer auf `false` zurücksetzen (E-10 Regel 2/3) und „Bar“ könnte über diesen Fake nie markiert
+        // ankommen (P9.1 Schritt 5).
         for zahlungsquelle in neueZahlungsquellen {
-            _ = try await speichern(zahlungsquelle, heute: heute)
+            zahlungsquellen[zahlungsquelle.metadaten.id] = try vorbereitetZumSchreiben(
+                zahlungsquelle,
+                heute: heute,
+                bestehend: nil
+            )
         }
         return true
     }
