@@ -20,6 +20,10 @@ final class RegelnUITests: XCTestCase {
         XCTAssertTrue(verwaltungTab.waitForExistence(timeout: 3))
         verwaltungTab.tap()
         let eintrag = app.descendants(matching: .any)["verwaltung.regeln.eintrag"]
+        // Seit P9.1 Schritt 5 existiert „Bar" bereits als zusätzliche Zeile vor diesem Eintrag –
+        // Scroll-Ausweich gegen den dokumentierten Fallstrick „Lists sind lazy"
+        // (`docs/testing/README.md`) über den bereits in dieser Datei vorhandenen Helfer.
+        scrolleBisSichtbar(eintrag, in: app, maxVersuche: 4)
         XCTAssertTrue(eintrag.waitForExistence(timeout: 3))
         eintrag.tap()
     }
@@ -504,6 +508,11 @@ final class RegelnUITests: XCTestCase {
     func testEinzelinstanzBearbeitenZeigtWiederkehrendHinweis() throws {
         let app = XCUIApplication()
         app.launchEnvironment["UI_TESTS_IN_MEMORY_SPEICHER"] = "1"
+        // Wie alle fachfremden UI-Tests (`starteAppFrisch`-Vorgabe): Diese Tests prüfen die
+        // Regelverwaltung, nicht den Erfassungsfokus (D-5) – ohne diese Variable öffnet das
+        // automatisch fokussierte Betragsfeld die Tastatur und beeinträchtigt die nachfolgende
+        // Navigation/Scroll-Interaktion.
+        app.launchEnvironment["UI_TESTS_AUTOFOKUS_DEAKTIVIERT"] = "1"
         app.launchEnvironment["UI_TESTS_WIEDERHOLUNG_FAELLIGE_SERIE"] = "1"
         app.launch()
 
@@ -549,6 +558,11 @@ final class RegelnUITests: XCTestCase {
     func testKuenftigenTerminUeberspringenBleibtDauerhaftSichtbar() throws {
         let app = XCUIApplication()
         app.launchEnvironment["UI_TESTS_IN_MEMORY_SPEICHER"] = "1"
+        // Wie alle fachfremden UI-Tests (`starteAppFrisch`-Vorgabe): Diese Tests prüfen die
+        // Regelverwaltung, nicht den Erfassungsfokus (D-5) – ohne diese Variable öffnet das
+        // automatisch fokussierte Betragsfeld die Tastatur und beeinträchtigt die nachfolgende
+        // Navigation/Scroll-Interaktion.
+        app.launchEnvironment["UI_TESTS_AUTOFOKUS_DEAKTIVIERT"] = "1"
         app.launchEnvironment["UI_TESTS_WIEDERHOLUNG_FAELLIGE_SERIE"] = "1"
         app.launch()
 
@@ -593,6 +607,11 @@ final class RegelnUITests: XCTestCase {
     func testNichtNacherzeugteTermineWerdenAusgewiesen() throws {
         let app = XCUIApplication()
         app.launchEnvironment["UI_TESTS_IN_MEMORY_SPEICHER"] = "1"
+        // Wie alle fachfremden UI-Tests (`starteAppFrisch`-Vorgabe): Diese Tests prüfen die
+        // Regelverwaltung, nicht den Erfassungsfokus (D-5) – ohne diese Variable öffnet das
+        // automatisch fokussierte Betragsfeld die Tastatur und beeinträchtigt die nachfolgende
+        // Navigation/Scroll-Interaktion.
+        app.launchEnvironment["UI_TESTS_AUTOFOKUS_DEAKTIVIERT"] = "1"
         app.launchEnvironment["UI_TESTS_WIEDERHOLUNG_FAELLIGE_SERIE"] = "1"
         app.launch()
 

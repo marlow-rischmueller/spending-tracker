@@ -1,0 +1,53 @@
+Building for debugging...
+[0/2] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.12s)
+Test Suite 'Selected tests' started at 2026-09-04 16:37:00.410.
+Test Suite 'AusgabenPackageTests.xctest' started at 2026-09-04 16:37:00.411.
+Test Suite 'AusgabenPackageTests.xctest' passed at 2026-09-04 16:37:00.411.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-09-04 16:37:00.412.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite "StammdatenEinrichtung" started.
+◇ Test "Legt bei leerem Bestand genau die neun Standardkategorien in Reihenfolge an" started.
+✔ Test "Legt bei leerem Bestand genau die neun Standardkategorien in Reihenfolge an" passed after 0.001 seconds.
+◇ Test "Legt zusätzlich die übergebenen Zahlungsquellen ohne Duplikate an" started.
+✔ Test "Legt zusätzlich die übergebenen Zahlungsquellen ohne Duplikate an" passed after 0.001 seconds.
+◇ Test "Sonstiges ist als einzige Kategorie eine Systemkategorie und nicht archivierbar" started.
+✔ Test "Sonstiges ist als einzige Kategorie eine Systemkategorie und nicht archivierbar" passed after 0.001 seconds.
+◇ Test "Ist idempotent: wiederholter Aufruf erzeugt keine Duplikate" started.
+✔ Test "Ist idempotent: wiederholter Aufruf erzeugt keine Duplikate" passed after 0.001 seconds.
+◇ Test "Reicht istStandard nur für Eingaben weiter, die es ausdrücklich anfordern (P9.1 Schritt 5)" started.
+✔ Test "Reicht istStandard nur für Eingaben weiter, die es ausdrücklich anfordern (P9.1 Schritt 5)" passed after 0.001 seconds.
+◇ Test "Ist bei bereits vorhandenem, abweichendem Bestand ein No-op" started.
+✔ Test "Ist bei bereits vorhandenem, abweichendem Bestand ein No-op" passed after 0.001 seconds.
+✔ Suite "StammdatenEinrichtung" passed after 0.001 seconds.
+◇ Suite "ErsteinrichtungAbschluss – Persistenz" started.
+◇ Test "Ein erfolgreicher Abschluss legt exakt die neun Standardkategorien und die gewählten Zahlungsquellen ohne Duplikate an" started.
+✔ Test "Ein erfolgreicher Abschluss legt exakt die neun Standardkategorien und die gewählten Zahlungsquellen ohne Duplikate an" passed after 0.017 seconds.
+◇ Test "Zwei zeitgleiche Abschlussversuche legen die Standardkategorien nur einmal an (kein TOCTOU)" started.
+✔ Test "Zwei zeitgleiche Abschlussversuche legen die Standardkategorien nur einmal an (kein TOCTOU)" passed after 0.005 seconds.
+◇ Test "Ein injizierter Speicherfehler hinterlässt weder einen Kategorien- noch einen Zahlungsquellen-Teilbestand" started.
+✔ Test "Ein injizierter Speicherfehler hinterlässt weder einen Kategorien- noch einen Zahlungsquellen-Teilbestand" passed after 0.004 seconds.
+◇ Test "Ein Neustart nach dem fehlgeschlagenen Abschluss zeigt die Einrichtung erneut" started.
+✔ Test "Ein Neustart nach dem fehlgeschlagenen Abschluss zeigt die Einrichtung erneut" passed after 0.017 seconds.
+◇ Test "Ein erfolgreicher Abschluss mit markierter „Bar“-Eingabe schreibt Standardkategorien und Standardmarkierung atomar mit genau einem Speichervorgang (P9.1 Schritt 5)" started.
+✔ Test "Ein erfolgreicher Abschluss mit markierter „Bar“-Eingabe schreibt Standardkategorien und Standardmarkierung atomar mit genau einem Speichervorgang (P9.1 Schritt 5)" passed after 0.006 seconds.
+◇ Test "Ein injizierter Speicherfehler bei markierter „Bar“-Eingabe hinterlässt keinen Teilbestand; die Wiederholung erzeugt genau eine markierte „Bar“-Quelle (P9.1 Schritt 5)" started.
+✔ Test "Ein injizierter Speicherfehler bei markierter „Bar“-Eingabe hinterlässt keinen Teilbestand; die Wiederholung erzeugt genau eine markierte „Bar“-Quelle (P9.1 Schritt 5)" passed after 0.007 seconds.
+◇ Test "Bei vorhandenem Kategorienbestand bleibt der Abschluss mit markierter „Bar“-Eingabe ein No-op und lässt eine bereits markierte Quelle unverändert (P9.1 Schritt 5, I-11)" started.
+✔ Test "Bei vorhandenem Kategorienbestand bleibt der Abschluss mit markierter „Bar“-Eingabe ein No-op und lässt eine bereits markierte Quelle unverändert (P9.1 Schritt 5, I-11)" passed after 0.005 seconds.
+◇ Test "T-25: Eine Bestandsinstallation bleibt über einen echten Neustart (neuer SwiftDataSpeicher an derselben Store-Datei) unverändert – kein „Bar“, keine Duplizierung" started.
+✔ Test "T-25: Eine Bestandsinstallation bleibt über einen echten Neustart (neuer SwiftDataSpeicher an derselben Store-Datei) unverändert – kein „Bar“, keine Duplizierung" passed after 0.012 seconds.
+◇ Test "Wiederholung nach einem Fehler legt bei erneutem Versuch den vollständigen Bestand ohne Duplikate an" started.
+✔ Test "Wiederholung nach einem Fehler legt bei erneutem Versuch den vollständigen Bestand ohne Duplikate an" passed after 0.007 seconds.
+✔ Suite "ErsteinrichtungAbschluss – Persistenz" passed after 0.084 seconds.
+◇ Suite "T-45/T-46 – Update-Fähigkeit nach Wegfall der Ersteinrichtung" started.
+◇ Test "T-45: Zweiter Start auf befülltem SchemaV6-Bestand erhält den vollständigen Bestand unverändert" started.
+✔ Test "T-45: Zweiter Start auf befülltem SchemaV6-Bestand erhält den vollständigen Bestand unverändert" passed after 0.024 seconds.
+◇ Test "T-46: Drei aufeinanderfolgende Öffnungszyklen verändern den vollständigen Bestand nicht" started.
+✔ Test "T-46: Drei aufeinanderfolgende Öffnungszyklen verändern den vollständigen Bestand nicht" passed after 0.027 seconds.
+✔ Suite "T-45/T-46 – Update-Fähigkeit nach Wegfall der Ersteinrichtung" passed after 0.051 seconds.
+✔ Test run with 17 tests in 3 suites passed after 0.137 seconds.

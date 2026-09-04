@@ -18,7 +18,7 @@ import XCTest
 ///   ausdrücklich. Das Produktverhalten selbst ändert sich dadurch nicht; die Variable unterdrückt
 ///   ausschließlich diese eine Fokuszuweisung.
 /// - Parameter mitImportDatei: Setzt zusätzlich `UI_TESTS_IMPORT_DATEI_PFAD` (`ImportAnsicht.swift`)
-///   auf den übergebenen Pfad, sodass „Datei wählen" im Import-Ablauf ohne den nicht automatisierbaren
+///   auf den übergebenen Pfad, sodass „Datei wählen“ im Import-Ablauf ohne den nicht automatisierbaren
 ///   System-Dateidialog eine vorbereitete Testdatei einliest. `nil` (Vorgabe) lässt die Variable
 ///   ungesetzt, für alle Tests ohne Import-Bezug.
 @MainActor
@@ -35,18 +35,14 @@ func starteAppFrisch(mitAutofokus: Bool = false, mitImportDatei pfad: String? = 
     return app
 }
 
-/// Startet die App wie `starteAppFrisch(mitAutofokus:mitImportDatei:)`, überspringt aber sofort den
-/// Einrichtungsablauf, falls er erscheint – für Tests, die einen bereits eingerichteten Bestand
-/// (Standardkategorien, keine Zahlungsquellen) voraussetzen und nicht selbst den Einrichtungsablauf
-/// prüfen.
+/// Startet die App wie `starteAppFrisch(mitAutofokus:mitImportDatei:)`. Seit P9.1 Schritt 5 entfällt
+/// der überspringbare Einrichtungsbildschirm: Jeder frische Start legt die Standardkategorien und die
+/// Zahlungsquelle „Bar“ (als Standardquelle markiert) automatisch an – dieser Alias bleibt für die
+/// bestehenden Aufrufstellen bestehen, die einen bereits eingerichteten Bestand voraussetzen und nicht
+/// selbst den Einrichtungspfad prüfen (dafür: `AppStartUITests`).
 @MainActor
 func starteAppNachEinrichtung(mitAutofokus: Bool = false, mitImportDatei pfad: String? = nil) -> XCUIApplication {
-    let app = starteAppFrisch(mitAutofokus: mitAutofokus, mitImportDatei: pfad)
-    let ueberspringen = app.buttons["einrichtung.ueberspringen"]
-    if ueberspringen.waitForExistence(timeout: 3) {
-        ueberspringen.tap()
-    }
-    return app
+    starteAppFrisch(mitAutofokus: mitAutofokus, mitImportDatei: pfad)
 }
 
 extension XCUIApplication {

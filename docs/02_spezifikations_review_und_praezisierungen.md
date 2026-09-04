@@ -200,7 +200,7 @@ Diese Punkte sind reversibel und mit den Projektregeln vereinbar; sie wurden ohn
 - **Ausnahmemarkierung:** wird beim Bearbeiten einer wiederkehrenden Instanz ausdrücklich gesetzt, nicht durch Vergleich mit der Vorlage erkannt (der bei späterer Vorlagenänderung falsch liegt).
 - **Rückgängig-Fenster:** 6 Sekunden, genau eine Aktion, nicht stapelbar.
 - **Papierkorb-Bereinigung:** läuft beim App-Start, spätestens beim nächsten Start nach Ablauf der 30 Tage.
-- **Standardkategorien** für den Einrichtungsablauf (F-01): Lebensmittel, Restaurant & Café, Wohnen, Mobilität, Gesundheit, Freizeit, Anschaffungen, Abos & Verträge, Sonstiges.
+- **Standardkategorien** für die automatische Ersteinrichtung (F-01, P9.1 Schritt 5): Lebensmittel, Restaurant & Café, Wohnen, Mobilität, Gesundheit, Freizeit, Anschaffungen, Abos & Verträge, Sonstiges.
 - **Testframework:** Swift Testing für Unit- und Integrationstests, XCUITest für die kritischen Oberflächenabläufe.
 
 ## Bewusste Abweichungen von der Spezifikation

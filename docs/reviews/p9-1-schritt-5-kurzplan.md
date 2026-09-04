@@ -3,11 +3,14 @@
 Geprüfter Stand: `674c50a` (Schritt 4, `APPROVED`), Arbeitsbaum bei Planerstellung sauber. Bezug:
 `docs/reviews/p9-1-akzeptanzmatrix.md` E-10, E-11, E-18, E-19, I-11, I-15, Abschnitt 12 Zeile „5“.
 
-**Status:** Paket A ist implementiert und gegengeprüft **APPROVED** (die Gegenprüfung hat die 14 Tests
-der beiden betroffenen Suiten selbst erfolgreich ausgeführt; Details in dessen Abschnitt) und wird als
-`P9.1 Schritt 5A: Standardmarkierung bei der Einrichtung vorbereiten` committet. **Paket B ist nicht
-freigegeben** – weder implementiert noch zur Implementierung freigegeben, unabhängig vom Ausgang der
-Paket-A-Prüfung.
+**Status (aktualisiert nach Umsetzung):** Paket A ist committet als `41be0c6`, gegengeprüft
+**APPROVED** (die Gegenprüfung hat die 14 Tests der beiden betroffenen Suiten selbst erfolgreich
+ausgeführt). **Paket B ist implementiert**, zweimal gegengeprüft und nachgebessert
+(`REVISION_REQUIRED` → Startreihenfolge/Wiedereintrittssperre; `REVISION_REQUIRED` →
+UI-Test-Präzision/Fixture-Vollständigkeit/Baseline-Nachweis), Ergebnis der integrierten
+Schritt-5-Risikoprüfung siehe `docs/reviews/p9-1-schritt-5-review.md`. Der Rest dieses Dokuments
+beschreibt den Planungsstand vor der Umsetzung und wird nicht rückwirkend an jede Nachbesserung
+angepasst.
 
 **v1 war `REVISION_REQUIRED`** (drei Befunde). Diese Fassung behebt sie konkret:
 
@@ -118,17 +121,9 @@ vorbereiten` (die vier Code-/Testdateien plus dieser Plan).
 
 ### Paket B – App-Start: automatische Einrichtung, Wegfall der Ansicht, Starthelfer/Tests
 
-**Noch nicht freigegeben.** Vor Beginn muss zusätzlich zur unten stehenden Startreihenfolge geklärt
-werden, wie die Veröffentlichung von `repositories` und der Start der Hintergrundauslöser
-(`ausloeser.beiStart()`, `PapierkorbBereinigung`) sich zu einem **später** – nach einem zunächst
-erfolgreichen Durchlauf – auftretenden Initialisierungsfehler und einem anschließenden Retry
-verhalten: Ein Retry ruft `initialisieren()` laut `guard repositories == nil` nur erneut vollständig
-auf, wenn `repositories` tatsächlich `nil` geblieben ist. Offen ist, ob es einen Zwischenzustand geben
-kann, in dem Hintergrundauslöser bereits liefen, `repositories` aber (durch einen späteren Fehler in
-Schritt 6/7 der Reihenfolge unten) doch nicht gesetzt wird, und was ein Retry dann mit den bereits
-gestarteten Auslösern macht (erneuter, zweiter `beiStart()`-Lauf auf einer neuen `WiederholungsErzeugungsLauf`-
-Instanz aus einem verworfenen Versuch). Diese Klärung ist Voraussetzung für die Freigabe von Paket B,
-nicht Teil der unten dokumentierten, bereits feststehenden Reihenfolge für den regulären Erfolgsfall.
+**Historischer Planungsstand vor der Freigabe.** Die hier gelöste Start-/Retry-Frage war die
+Voraussetzung für die spätere Freigabe und Umsetzung von Paket B – **inzwischen erteilt und
+umgesetzt**, siehe Statuszeile am Kopf dieses Dokuments und `docs/reviews/p9-1-schritt-5-review.md`.
 
 **Dateien:** `Ausgaben/AusgabenApp.swift`; löschen `Ausgaben/Einrichtung/EinrichtungAnsicht.swift`,
 `AusgabenUITests/EinrichtungUITests.swift`; `AusgabenUITests/UITestUnterstuetzung.swift`;
@@ -138,40 +133,117 @@ nicht Teil der unten dokumentierten, bereits feststehenden Reihenfolge für den 
 Schritt 3); Doku `docs/01_…`, `docs/02_…`, `docs/architecture/systemuebersicht.md`,
 `docs/architecture/projektstruktur.md`.
 
-**Festgelegte Startreihenfolge in `initialisieren()`** (ersetzt die bisherige Reihenfolge):
+#### Zwei-Phasen-Aufbau von `initialisieren()` (löst die offene Frage)
+
+**Phase 1 – ausschließlich fehlschlagfähige Vorbereitung; nichts wird veröffentlicht, kein
+Hintergrundlauf startet:**
 
 1. `container`/`speicher` erzeugen (unverändert).
-2. **Sofort danach, awaited, vor allem Weiteren:**
-   `try await StammdatenEinrichtung(abschluss: speicher).abschliessen(zahlungsquellen: [.init(name: "Bar", istStandard: true)], heute: uhr.heute())`.
-   Schlägt dieser Aufruf fehl, springt der bestehende `catch`-Block direkt ein – `wiederholungsAusloeser`
-   ist noch nicht gesetzt, kein Hintergrund-Task ist gestartet, `repositories` bleibt `nil`. Ein
-   folgender Tap auf „Erneut versuchen“ ruft `initialisieren()` vollständig neu auf (bestehendes
-   Muster, `guard repositories == nil`) und beginnt wieder bei Schritt 1 – nicht nur bei diesem Aufruf.
-3. Wiederholungs-Objekte aufbauen (`wiederholungsErzeugungsLauf`, `wiederholungsRegelverwaltung`,
-   `ausloeser`), `wiederholungsAusloeser = ausloeser` (unverändert, jetzt aber erst nach Schritt 2).
-4. `if verwendetTestSpeicher { try await seedeWiederholungsTestserieFallsAngefordert(...) }` –
-   **automatische Einrichtung liegt vor dem Wiederholungs-Testseed.** Kategorien und „Bar“ existieren
-   bereits garantiert; der interne Aufruf
+2. `try await StammdatenEinrichtung(abschluss: speicher).abschliessen(zahlungsquellen: [.init(name: "Bar", istStandard: true)], heute: uhr.heute())`.
+3. `if verwendetTestSpeicher { try await seedeWiederholungsTestserieFallsAngefordert(...) }`.
+   **Automatische Einrichtung liegt vor dem Wiederholungs-Testseed.** Der interne Aufruf
    `StammdatenEinrichtung(...).abschliessen(zahlungsquellen: [], heute:)` in dieser Funktion wird
-   dadurch selbst zu einem garantierten No-op – bleibt unverändert im Code stehen (kleinstmögliche
-   Diff), aber mit einem Kommentar, der das ausdrücklich als No-op dokumentiert statt stillschweigend
-   redundant wirken zu lassen.
-5. `Task { await ausloeser.beiStart() }` – **erst jetzt**, nachdem Kategorien/„Bar“/ggf. Testserie
-   sicher stehen; der bislang bereits bestehende Grundsatz „App-Start-Auslöser blockiert nichts“
-   bleibt unverändert (weiterhin `Task { }`, kein `await` auf dessen Abschluss).
-6. `sicherungsVerzeichnis`/`sicherungsVerwaltung`/`neueRepositories` aufbauen (unverändert).
-7. `repositories = neueRepositories` – **erst hier werden Repositories für die UI veröffentlicht**;
-   `WurzelAnsicht` erscheint direkt, kein `erfordertEinrichtung`-Zweig mehr.
-8. `Task { try? await PapierkorbBereinigung().bereinigen(...) }` – unverändert danach.
+   dadurch zu einem garantierten No-op – bleibt unverändert im Code stehen (kleinstmögliche Diff),
+   aber mit einem Kommentar, der das ausdrücklich als No-op dokumentiert.
+4. `sicherungsVerzeichnis` ermitteln, `sicherungsVerwaltung = try DateibasierteSicherungsVerwaltung(verzeichnis:)`.
+5. `wiederholungsErzeugungsLauf`, `wiederholungsRegelverwaltung`, `ausloeser`, `neueRepositories`
+   lokal bauen – reine, nicht werfende Initialisierer; noch keine Zustandszuweisung, kein `Task`.
+6. **Entfällt gegenüber heute:** `let bestand = try await neueRepositories.kategorien.alle(...)`.
+   Diente bisher ausschließlich der Ermittlung von `erfordertEinrichtung`, das mit Paket B komplett
+   wegfällt (die Bar-Einrichtung in Schritt 2 macht einen leeren Bestand strukturell unmöglich) –
+   Streichung reduziert die fehlschlagfähige Fläche zusätzlich, statt sie nur umzusortieren.
 
-**Ausdrücklich nicht behauptet:** Die Atomarität von `abschliessen(...)` (Schritt 2) sichert nur zu,
-dass Kategorien/Zahlungsquellen nie in einem Teilzustand landen. Sie sagt nichts über Container-Öffnen,
-Sicherungsverzeichnis oder Repository-Aufbau (Schritte 1, 6) aus – deren Fehlschläge werden weiterhin
-vom selben äußeren `catch` aufgefangen wie heute, unabhängig von Schritt 2. Beide Fehlerursachen
-führen zum selben `ContentUnavailableView` mit „Erneut versuchen“, nicht zu unterschiedlichem
-Verhalten.
+**Phase 2 – ausschließlich Veröffentlichung und Hintergrundstarts; nicht mehr fehlschlagfähig, läuft
+nur, wenn Phase 1 vollständig durchgelaufen ist:**
 
-**Pflicht-Tests (zusätzlich zu Befund 1/2 und den bereits in Paket A gedeckten):**
+7. `wiederholungsAusloeser = ausloeser`.
+8. `repositories = neueRepositories` – einzige Stelle, die `WurzelAnsicht` sichtbar macht, kein
+   `erfordertEinrichtung`-Zweig mehr.
+9. `Task { await ausloeser.beiStart() }`.
+10. `Task { try? await PapierkorbBereinigung().bereinigen(...) }`.
+
+Jeder Fehler in Phase 1 springt in den bestehenden `catch`-Block, **bevor** Phase 2 beginnt: kein
+`wiederholungsAusloeser`, kein `repositories`, kein Hintergrund-`Task`. Ein fehlgeschlagener Versuch
+hinterlässt damit strukturell keine weiterlaufenden alten Auslöser – es gab nie welche, weil Phase 2
+nicht teilweise ausgeführt werden kann (sie enthält selbst keine `throw`-fähige Operation mehr).
+
+**Ausdrücklich nicht behauptet:** Die Atomarität von `abschliessen(...)` (Phase-1-Schritt 2) sichert
+nur zu, dass Kategorien/Zahlungsquellen nie in einem Teilzustand landen. Sie sagt nichts über
+Container-Öffnen, Sicherungsverzeichnis oder Repository-Aufbau (Phase-1-Schritte 1, 4, 5) aus – deren
+Fehlschläge werden vom selben äußeren `catch` aufgefangen, unabhängig von Schritt 2. Alle
+Fehlerursachen führen zum selben `ContentUnavailableView` mit „Erneut versuchen“.
+
+#### Wiedereintritts-Sperre gegen parallele Retry-Versuche
+
+`guard repositories == nil else { return }` allein reicht nicht: `initialisieren()` enthält vor der
+ersten `await`-Stelle bereits mehrere synchrone `try`-Schritte (u. a. Container öffnen). Der
+MainActor kooperiert nur an `await`-Grenzen, nicht dazwischen – zwei rasch aufeinanderfolgende Aufrufe
+(z. B. ein Doppeltipp auf „Erneut versuchen“) können die Guard beide passieren, bevor der erste seinen
+ersten Suspension Point erreicht. Ohne weitere Sperre könnten zwei vollständige Phase-1-Durchläufe
+parallel laufen und am Ende zwei `beiStart()`- sowie zwei `PapierkorbBereinigung()`-Hintergrundläufe
+auslösen. Die bereits `APPROVED`-geprüfte Paket-A-Zusicherung
+(`testGleichzeitigeAufrufeVerhindernDoppeltenBestand`, TOCTOU-Schutz von
+`ErsteinrichtungAbschluss.abschliessen(...)`) deckt nur die Kategorien-/Zahlungsquellen-Persistenz
+selbst ab, nicht diese App-seitigen Hintergrundläufe.
+
+**Fix – kein neuer allgemeiner Mechanismus, sondern derselbe Sperr-/Deaktivierungs-Ansatz wie an den
+bestehenden Stellen `wirdGespeichert` (`EinrichtungAnsicht`, entfällt zwar mit Paket B, aber das
+Muster bleibt) bzw. `laeuftSchreibvorgang` (`ZahlungsquelleDetailAnsicht`):** ein zusätzliches
+`@State private var initialisierungLaeuft = false`, synchron als Teil der bestehenden Guard-Zeile
+geprüft und gesetzt, bevor irgendein `try`/`await` beginnt, und in einem `defer` am Funktionsende
+zurückgesetzt:
+
+```swift
+guard repositories == nil, !initialisierungLaeuft else { return }
+initialisierungLaeuft = true
+defer { initialisierungLaeuft = false }
+```
+
+Da diese drei Zeilen vollständig synchron vor der ersten `await`-Stelle laufen, sieht ein zweiter,
+während des ersten Versuchs ausgelöster Aufruf `initialisierungLaeuft == true` und kehrt sofort
+zurück – keine zwei parallelen Phase-1-Durchläufe, also auch keine zwei Hintergrundläufe.
+
+**Fehlerzustand bei Retry, sichtbar gemacht:** Die Retry-Schaltfläche erhält `disabled(initialisierungLaeuft)`
+plus ein `ProgressView`-Overlay während eines laufenden Versuchs – dasselbe Muster wie
+`EinrichtungAnsicht.wirdGespeichert` heute. Ein zweiter Tipp ist damit UI-seitig gar nicht erst
+möglich, nicht nur durch die Sperre im Hintergrund abgefangen. `initialisierungsFehler` wird am
+Anfang von Phase 2 (nur bei Erfolg) explizit auf `nil` gesetzt, statt sich allein auf die
+Vorrangregel `if let repositories` im `Group`-Branching zu verlassen – macht das Verhalten
+unabhängig von dessen Reihenfolge, statt sich impliziten Nebeneffekten zu überlassen.
+
+**Veröffentlichung der fertigen Repositories:** `repositories = neueRepositories` bleibt der einzige
+Punkt, an dem `WurzelAnsicht` sichtbar wird, und läuft laut Phase 2 grundsätzlich erst, nachdem jede
+fehlschlagfähige Vorbereitung (Bar-Einrichtung, Sicherungsverzeichnis, Repository-Aufbau) bereits
+erfolgreich war – nie ein teilweise nutzbares `AppRepositories`.
+
+#### Kleinster passender Nachweis: Fehler → Retry → erfolgreicher Start
+
+**Ein einzelner neuer UI-Test**, direkt neben T-36 (kein neuer allgemeiner Testbaustein – ein
+zusätzliches, minimales Test-Only-Launch-Flag nach demselben etablierten Muster wie
+`UI_TESTS_IN_MEMORY_SPEICHER`/`UI_TESTS_WIEDERHOLUNG_FAELLIGE_SERIE`/`UI_TESTS_IMPORT_DATEI_PFAD`):
+z. B. `UI_TESTS_ERSTVERSUCH_EINRICHTUNG_SCHLAEGT_FEHL=1` lässt genau den ersten Aufruf von
+`StammdatenEinrichtung.abschliessen(...)` in Phase 1 einmalig einen festen Testfehler werfen (Zähler,
+kein wiederkehrender Fehler). Der Test:
+1. startet die App frisch mit diesem Flag,
+2. erwartet den Fehlerzustand mit „Erneut versuchen“,
+3. tippt genau einmal auf „Erneut versuchen“,
+4. erwartet den erfolgreichen Start (Tab-Leiste direkt, kein Einrichtungsbildschirm) und dass „Bar“
+   in der Verwaltungsliste **genau einmal** und als Standard erscheint.
+
+**Korrigiert nach Umsetzung (Opus-Nachprüfung, siehe `docs/reviews/p9-1-schritt-5-review.md`):** Der
+Test ist **kein** Nachweis gegen einen doppelten Durchlauf oder für die Wiedereintritts-Sperre.
+`AusgabenModelContainer.erzeugeInMemory()` liefert je Aufruf einen frischen, leeren Container – der
+Retry beginnt strukturell mit leerem Bestand, eine Dublette aus dem ersten Versuch wäre über diesen
+Test gar nicht beobachtbar. Er belegt ausschließlich den sichtbaren Fehler-/Retry-Ablauf (Fehlerzustand
+→ ein Tap → sichtbar erfolgreicher Start mit korrekt markiertem „Bar"). Die Atomaritäts-/
+Wiederholungszusicherung selbst (kein Teilbestand, keine doppelte „Bar“-Zeile) ist durch die
+`APPROVED`-geprüften Paket-A-Persistenztests
+(`testInjizierterFehlerBeiMarkierterBarEingabeHinterlaesstKeinenTeilbestand`,
+`testNeustartNachFehlgeschlagenemAbschlussZeigtEinrichtungErneut`) abgedeckt; die Wiedereintritts-Sperre
+selbst bleibt ausschließlich durch Codeprüfung abgesichert, nicht durch einen Test.
+
+**Pflicht-Tests (zusätzlich zu Befund 1/2, dem Retry-Nachweis oben und den bereits in Paket A
+gedeckten):**
 - **T-25 (app-startnah):** Persistenztest, der einen `SwiftDataSpeicher` mit bereits vorhandenem
   Kategorien- **und** Zahlungsquellenbestand öffnet und denselben Aufruf wie Schritt 2 oben ausführt –
   kein „Bar“, keine Duplizierung, keine veränderte Stammdatenzeile. Das ist die App-Start-Ebene der
@@ -187,8 +259,8 @@ Verhalten.
 
 **Stopp nach Paket B:** Kein pauschaler „Fix-Commit vor Erstprüfung". Nach Abschluss von Paket B
 (Implementierung + Tests, uncommittet) folgt zuerst **eine** gezielte lesende Opus-Prüfung für das
-**integrierte** Start-/Persistenzrisiko aus Paket A+B zusammen (Reihenfolge in `initialisieren()`,
-Atomarität/Retry inkl. der oben genannten offenen Klärung, Backfill-Freiheit I-11, die beiden
+**integrierte** Start-/Persistenzrisiko aus Paket A+B zusammen (Zwei-Phasen-Aufbau von
+`initialisieren()`, Wiedereintritts-Sperre `initialisierungLaeuft`, Backfill-Freiheit I-11, die beiden
 angepassten `StandardZahlungsquelleUITests` und der B-6-Fix aus Befund 1/2, T-45/T-46-Abdeckung) –
 **keine** separate Routine-Prüfung von Paket A allein. Erst danach werden etwaige Befunde in **einem**
 gebündelten Nachbesserungs-Commit behoben und gezielt nachgeprüft; der Abschlusscommit für Schritt 5
@@ -203,5 +275,6 @@ kein Gerätecheck (G-6/G-9), kein Vorziehen von Stopp B, kein Eingriff in `.clau
 
 Zum Zeitpunkt der Ersterstellung dieses Plans galt: Nur der Plan wird abgelegt, keine
 Implementierung, kein Testlauf, kein Commit. **Überholt** – siehe den Statussatz am Kopf dieses
-Dokuments und „Stopp nach Paket A": Paket A ist inzwischen implementiert, gegengeprüft `APPROVED`
-und committet. Paket B bleibt bis zu einer gesonderten Freigabe unimplementiert.
+Dokuments: Paket A ist committet (`41be0c6`, `APPROVED`), Paket B ist implementiert, zweimal
+nachgebessert und Gegenstand der integrierten Risikoprüfung in
+`docs/reviews/p9-1-schritt-5-review.md`.

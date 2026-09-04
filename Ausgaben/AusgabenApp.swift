@@ -13,8 +13,17 @@ import SwiftUI
 @main
 struct AusgabenApp: App {
     @State private var repositories: AppRepositories?
-    @State private var erfordertEinrichtung = false
     @State private var initialisierungsFehler: String?
+    /// Synchron vor der ersten `await`-Stelle in `initialisieren()` geprüft/gesetzt und per `defer`
+    /// zurückgesetzt – schließt die Lücke, dass ein zweiter Aufruf (Doppeltipp auf „Erneut versuchen“)
+    /// während einer laufenden Unterbrechung des ersten Aufrufs eintreten könnte. Siehe Dokumentation
+    /// von `initialisieren()`.
+    @State private var initialisierungLaeuft = false
+    /// Nur für den UI-Test des Fehler-/Retry-Pfads (`UI_TESTS_ERSTVERSUCH_EINRICHTUNG_SCHLAEGT_FEHL`):
+    /// verhindert, dass ein erfolgreicher Retry denselben Testfehler ein zweites Mal auslöst. Als
+    /// `@State` überlebt der Wert den erneuten `initialisieren()`-Aufruf innerhalb derselben
+    /// App-Sitzung; ohne produktive Wirkung, siehe `wirfUITestFehlerFallsAngefordert(...)`.
+    @State private var uiTestEinrichtungsfehlerBereitsAusgeloest = false
     /// Seit P7: hält die app-weit geteilte `WiederholungsErzeugungsLauf`-Instanz (Entscheidung 8/10
     /// der P7-Akzeptanzmatrix) und leitet die automatischen Auslöser aus ADR-005 §4.5 weiter.
     @State private var wiederholungsAusloeser: WiederholungsErzeugungsAusloeser?
@@ -26,21 +35,30 @@ struct AusgabenApp: App {
         WindowGroup {
             Group {
                 if let repositories {
-                    if erfordertEinrichtung {
-                        EinrichtungAnsicht(
-                            ersteinrichtungAbschluss: repositories.ersteinrichtungAbschluss,
-                            uhr: uhr
-                        ) {
-                            erfordertEinrichtung = false
-                        }
-                    } else {
-                        WurzelAnsicht()
-                    }
+                    WurzelAnsicht()
                 } else if let initialisierungsFehler {
+                    // Der Identifier sitzt bewusst auf dem Beschreibungstext, nicht auf dem
+                    // `ContentUnavailableView`-Container selbst: Ein Identifier direkt auf dem
+                    // Container würde dessen Kinder – hier die Retry-Schaltfläche in `actions:` –
+                    // zu einem kombinierten Element zusammenfassen und dadurch für
+                    // `app.buttons[...]` unerreichbar machen (dasselbe Muster wie bei einem
+                    // `VStack`, siehe `AusgabenUITests.swift`).
                     ContentUnavailableView {
                         Label("fehler.datenbank.titel", systemImage: "exclamationmark.triangle")
                     } description: {
                         Text(initialisierungsFehler)
+                            .accessibilityIdentifier("initialisierung.fehler")
+                    } actions: {
+                        Button("initialisierung.erneut_versuchen") {
+                            Task { await initialisieren() }
+                        }
+                        .accessibilityIdentifier("initialisierung.erneut_versuchen")
+                    }
+                    .disabled(initialisierungLaeuft)
+                    .overlay {
+                        if initialisierungLaeuft {
+                            ProgressView()
+                        }
                     }
                 } else {
                     ProgressView()
@@ -60,19 +78,45 @@ struct AusgabenApp: App {
         }
     }
 
-    /// Öffnet den produktiven `ModelContainer` und ermittelt anhand des Kategorienbestands, ob der
-    /// überspringbare Einrichtungsablauf (F-01) gezeigt werden muss. Läuft genau einmal beim
-    /// App-Start – ein erneuter `.task`-Aufruf (z. B. nach Szenenwechsel) findet `repositories`
-    /// bereits gesetzt vor und bricht sofort ab.
+    /// Öffnet den produktiven `ModelContainer`, legt automatisch die Standardkategorien und die
+    /// Zahlungsquelle „Bar“ an (F-01, P9.1 Schritt 5 – der überspringbare Einrichtungsbildschirm
+    /// entfällt) und macht danach die Wurzelansicht sichtbar.
+    ///
+    /// **Zwei Phasen, strikt getrennt.** Phase 1 (alles bis einschließlich
+    /// `wirfUITestFehlerFallsAngefordert(...)` unten) baut jeden Wert rein lokal auf und kann an
+    /// jeder Stelle fehlschlagen, ohne dass etwas veröffentlicht oder gestartet wurde. Phase 2 (die
+    /// letzten fünf Zeilen des `do`-Blocks) weist nur noch bereits fertige lokale Werte
+    /// `@State`-Eigenschaften zu und startet die beiden Hintergrund-`Task`s – keine dieser Zeilen kann
+    /// selbst werfen, sie laufen deshalb ohne dazwischenliegendes `await` durch. Ein Fehler in Phase 1
+    /// springt in den `catch`-Block, **bevor** Phase 2 beginnt: kein `wiederholungsAusloeser`, kein
+    /// `repositories`, kein Hintergrund-`Task` – ein fehlgeschlagener Versuch hinterlässt damit
+    /// strukturell keine weiterlaufenden alten Auslöser, weil es nie welche gab.
+    ///
+    /// **`initialisierungLaeuft` schließt eine andere Lücke.** Der MainActor führt den synchronen
+    /// Code eines Aufrufs ununterbrochen bis zu dessen erster `await`-Stelle aus – ein zweiter
+    /// `initialisieren()`-Aufruf kann also nicht *vor* dem ersten Suspension Point des ersten Aufrufs
+    /// einsteigen. Er kann aber sehr wohl *während* einer laufenden Unterbrechung dieses ersten
+    /// Aufrufs eintreten, z. B. wenn währenddessen ein zweites Mal auf „Erneut versuchen“ getippt
+    /// wird (Phase 1 enthält mehrere `await`-Stellen ab der Ersteinrichtung; Container/Store öffnen
+    /// selbst ist synchron und nicht die erste Unterbrechung).
+    /// Ohne eine zusätzliche Sperre könnten dann zwei vollständige Phase-1-Durchläufe parallel bis
+    /// Phase 2 kommen und zwei `beiStart()`- sowie zwei `PapierkorbBereinigung()`-Hintergrundläufe
+    /// auslösen. Prüfung und Setzen von `initialisierungLaeuft` laufen deshalb synchron als Teil der
+    /// bestehenden Guard-Zeile, **vor** der ersten `await`-Stelle – ein währenddessen eintreffender
+    /// zweiter Aufruf findet `initialisierungLaeuft == true` bereits vor und kehrt sofort zurück. Die
+    /// Retry-Schaltfläche ist zusätzlich UI-seitig deaktiviert, solange ein Versuch läuft – ein
+    /// zweiter Tipp ist dadurch gar nicht erst möglich, nicht nur durch die Sperre im Hintergrund
+    /// abgefangen.
     private func initialisieren() async {
-        guard repositories == nil else { return }
+        guard repositories == nil, !initialisierungLaeuft else { return }
+        initialisierungLaeuft = true
+        defer { initialisierungLaeuft = false }
         do {
             // UI-Tests setzen diese Launch-Umgebungsvariable (`AusgabenUITests`), damit jeder Testlauf
             // mit einem leeren, isolierten Bestand startet – unabhängig davon, was auf dem realen
-            // Simulator-Gerät aus einem früheren Lauf noch gespeichert ist. Ohne das wäre der
-            // Einrichtungsablauf (F-01) nach dem ersten erfolgreichen Testlauf nie wieder reproduzierbar
-            // zu beobachten. Dieselbe Isolation gilt für die Sicherungsstände (P6): ein eigenes,
-            // temporäres Verzeichnis statt `Application Support/Sicherungen/`.
+            // Simulator-Gerät aus einem früheren Lauf noch gespeichert ist. Dieselbe Isolation gilt für
+            // die Sicherungsstände (P6): ein eigenes, temporäres Verzeichnis statt
+            // `Application Support/Sicherungen/`.
             let verwendetTestSpeicher = ProcessInfo.processInfo.environment["UI_TESTS_IN_MEMORY_SPEICHER"] == "1"
             let container =
                 try
@@ -80,10 +124,24 @@ struct AusgabenApp: App {
                 ? AusgabenModelContainer.erzeugeInMemory() : AusgabenModelContainer.erzeugeProduktiv())
             let speicher = SwiftDataSpeicher(container: container)
 
+            // Automatische Ersteinrichtung (F-01, P9.1 Schritt 5): legt bei leerem Kategorienbestand
+            // die Standardkategorien und „Bar“ (als Standardquelle markiert) atomar an; bei bereits
+            // vorhandenem Bestand ein garantiertes No-op (I-11) – unschädlich bei jedem App-Start und
+            // jedem Retry (E-11, T-19, T-25).
+            try await StammdatenEinrichtung(abschluss: speicher).abschliessen(
+                zahlungsquellen: [StammdatenEinrichtung.ZahlungsquelleEingabe(name: "Bar", istStandard: true)],
+                heute: uhr.heute()
+            )
+
+            if verwendetTestSpeicher {
+                try await seedeWiederholungsTestserieFallsAngefordert(speicher: speicher, heute: uhr.heute())
+            }
+
             // Eine einzige, app-weite `WiederholungsErzeugungsLauf`-Instanz (Entscheidung 8/10 der
             // P7-Akzeptanzmatrix), injiziert sowohl in den Auslöser unten als auch in
             // `WiederholungsRegelverwaltung` – zwei unabhängig konstruierte Instanzen hätten je ihr
-            // eigenes `laufenderTask` und würden zwei gleichzeitige vollständige Läufe nicht verhindern.
+            // eigenes `laufenderTask` und würden zwei gleichzeitige vollständige Läufe nicht
+            // verhindern. Reine, nicht werfende Initialisierer – noch keine Zustandszuweisung.
             let wiederholungsErzeugungsLauf = WiederholungsErzeugungsLauf(erzeugung: speicher)
             let wiederholungsRegelverwaltung = WiederholungsRegelverwaltung(
                 anlage: speicher,
@@ -91,19 +149,6 @@ struct AusgabenApp: App {
                 lauf: wiederholungsErzeugungsLauf
             )
             let ausloeser = WiederholungsErzeugungsAusloeser(lauf: wiederholungsErzeugungsLauf, uhr: uhr)
-            wiederholungsAusloeser = ausloeser
-
-            if verwendetTestSpeicher {
-                try await seedeWiederholungsTestserieFallsAngefordert(speicher: speicher, heute: uhr.heute())
-            }
-            // App-Start-Auslöser (ADR-005 §4.5) – läuft losgelöst im Hintergrund, analog
-            // `PapierkorbBereinigung` unten: Ein automatischer Auslöser darf laut Matrix §3.3 nie den
-            // App-Start oder eine Bedienung blockieren (Opus-Review-Befund B-3). Ein Fehlschlag wird
-            // von `WiederholungsErzeugungsAusloeser` selbst geloggt und blockiert nichts; der nächste
-            // Auslöser holt eine unterbliebene Erzeugung idempotent nach.
-            Task {
-                await ausloeser.beiStart()
-            }
 
             let sicherungsVerzeichnis =
                 verwendetTestSpeicher
@@ -117,7 +162,6 @@ struct AusgabenApp: App {
                 ausgaben: speicher,
                 haendler: speicher,
                 ausgabeErfassung: speicher,
-                ersteinrichtungAbschluss: speicher,
                 grabsteine: speicher,
                 installationszustand: speicher,
                 importSchreiber: speicher,
@@ -129,10 +173,23 @@ struct AusgabenApp: App {
                 wiederholungsRegelverwaltung: wiederholungsRegelverwaltung,
                 wiederholungsAusnahmeBearbeitung: speicher
             )
-            let bestand = try await neueRepositories.kategorien.alle(einschliesslichArchivierter: true)
-            repositories = neueRepositories
-            erfordertEinrichtung = bestand.isEmpty
 
+            // Letzte fehlschlagfähige Stelle in Phase 1 – siehe Typdokumentation dieser Methode.
+            try wirfUITestFehlerFallsAngefordert(verwendetTestSpeicher: verwendetTestSpeicher)
+
+            // Phase 2 – ab hier ausschließlich Veröffentlichung und Hintergrundstarts, nichts davon
+            // kann mehr werfen oder muss auf ein `await` warten, bevor die nächste Zeile läuft.
+            initialisierungsFehler = nil
+            wiederholungsAusloeser = ausloeser
+            repositories = neueRepositories
+            // App-Start-Auslöser (ADR-005 §4.5) – läuft losgelöst im Hintergrund, analog
+            // `PapierkorbBereinigung` unten: Ein automatischer Auslöser darf laut Matrix §3.3 nie den
+            // App-Start oder eine Bedienung blockieren (Opus-Review-Befund B-3). Ein Fehlschlag wird
+            // von `WiederholungsErzeugungsAusloeser` selbst geloggt und blockiert nichts; der nächste
+            // Auslöser holt eine unterbliebene Erzeugung idempotent nach.
+            Task {
+                await ausloeser.beiStart()
+            }
             // Automatische 30-Tage-Papierkorb-Bereinigung beim App-Start (F-10, K5, P6). Best-Effort im
             // Hintergrund: Ein Fehlschlag hier darf den App-Start nicht blockieren – der nächste Start
             // holt fällige Einträge unverändert nach (Invariante 13, `PapierkorbBereinigung`).
@@ -144,19 +201,36 @@ struct AusgabenApp: App {
         }
     }
 
+    /// UI-Test-Hook für den Fehler-/Retry-Pfad (`UI_TESTS_ERSTVERSUCH_EINRICHTUNG_SCHLAEGT_FEHL`,
+    /// analog `UI_TESTS_WIEDERHOLUNG_FAELLIGE_SERIE`): wirft **einmalig** – nach der bereits
+    /// erfolgreich abgeschlossenen Ersteinrichtung, unmittelbar vor der Veröffentlichung in Phase 2 –
+    /// einen festen Testfehler. Bildet damit gezielt den zuvor ungeprüften „späten“ Fehlerpfad nach:
+    /// ein Fehlschlag, nachdem alle fachlichen Daten (Standardkategorien, „Bar“) bereits geschrieben
+    /// sind, aber bevor irgendetwas veröffentlicht oder gestartet wurde. Nur wirksam gemeinsam mit dem
+    /// isolierten UI-Test-Speicher (`verwendetTestSpeicher`), niemals im produktiven Start.
+    private func wirfUITestFehlerFallsAngefordert(verwendetTestSpeicher: Bool) throws {
+        guard verwendetTestSpeicher,
+            ProcessInfo.processInfo.environment["UI_TESTS_ERSTVERSUCH_EINRICHTUNG_SCHLAEGT_FEHL"] == "1",
+            !uiTestEinrichtungsfehlerBereitsAusgeloest
+        else { return }
+        uiTestEinrichtungsfehlerBereitsAusgeloest = true
+        throw UITestErsterEinrichtungsversuchFehler.absichtlich
+    }
+
+    private enum UITestErsterEinrichtungsversuchFehler: Error, LocalizedError {
+        case absichtlich
+        var errorDescription: String? {
+            "UI-Test: absichtlicher Fehlschlag des ersten Einrichtungsversuchs."
+        }
+    }
+
     /// Testbares Auslösen ohne Regelverwaltungs-UI (Entscheidung 12 der P7-Akzeptanzmatrix, analog
-    /// `UI_TESTS_IMPORT_DATEI_PFAD`): Nur wirksam gemeinsam mit `UI_TESTS_IN_MEMORY_SPEICHER=1`. Legt
-    /// zunächst die Standardkategorien an (wie ein regulärer Ersteinrichtungs-Abschluss), damit die
-    /// anschließend geseedete, rückdatierte Beispielserie tatsächlich ohne den überspringbaren
-    /// Einrichtungsablauf (F-01) sichtbar wird, und danach eine feste monatliche Serie mit
-    /// Startdatum vor zwei Monaten.
-    ///
-    /// Ruft absichtlich **nicht** selbst `WiederholungsErzeugungsLauf.durchfuehren(...)` auf (gezielte
-    /// Nachbesserung: Ein direkter Aufruf hier hätte den eigentlichen App-Start-Auslöser aus dem
-    /// UI-Test-Beweis herausgenommen, statt ihn zu prüfen). Die Serie liegt nur bereits an, bevor der
-    /// reguläre, jetzt losgelöst laufende `beiStart()` unten sie erzeugt; `AusgabenListeAnsicht` macht
-    /// das Ergebnis über `Notification.Name.wiederholungsErzeugungAbgeschlossen` sichtbar, sobald
-    /// dieser Lauf tatsächlich fertig ist.
+    /// `UI_TESTS_IMPORT_DATEI_PFAD`): Nur wirksam gemeinsam mit `UI_TESTS_IN_MEMORY_SPEICHER=1`. Die
+    /// Standardkategorien existieren zu diesem Zeitpunkt bereits garantiert (automatische
+    /// Ersteinrichtung oben, P9.1 Schritt 5) – der eigene `abschliessen(...)`-Aufruf hier ist dadurch
+    /// ein garantiertes No-op und bleibt nur zur Wahrung des kleinstmöglichen Diffs bestehen, statt der
+    /// dahinterliegenden Voraussetzung („Standardkategorien vorhanden“) einen zweiten, nun
+    /// überflüssigen Schreibpfad zu geben.
     private func seedeWiederholungsTestserieFallsAngefordert(speicher: SwiftDataSpeicher, heute: Kalendertag)
         async throws
     {

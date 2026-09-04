@@ -19,7 +19,7 @@ final class AusgabenUITests: XCTestCase {
     /// Schnellerfassung – identifiziert über das Betragsfeld (`erfassung.betrag`), nicht über einen
     /// Identifier auf dem umgebenden `VStack`: Ein `.accessibilityIdentifier(...)` auf einem
     /// `VStack`-Container überschreibt dort die Identifier mehrerer Kindelemente (u. a. TextField und
-    /// Button), anders als bei einem `List`/`Form`-Container (z. B. `einrichtung.ansicht`), dessen
+    /// Button), anders als bei einem `List`/`Form`-Container (z. B. `verwaltung.liste`), dessen
     /// Zeilen eigene, unabhängige Accessibility-Elemente bleiben (per `app.debugDescription`
     /// verifiziert). „Auswertungen“ zeigt seit P9 Schritt 3 den echten Auswertungsbildschirm,
     /// identifiziert über die äußere Liste (`auswertungen.ansicht`), analog „Übersicht“ auch bei

@@ -19,15 +19,19 @@ final class WiederholungErzeugungAppStartUITests: XCTestCase {
     func testFaelligeSerieErzeugtBeimAppStartSichtbareAusgabenOhneManuelleInteraktion() throws {
         let app = XCUIApplication()
         app.launchEnvironment["UI_TESTS_IN_MEMORY_SPEICHER"] = "1"
+        // Wie alle fachfremden UI-Tests (`starteAppFrisch`-Vorgabe): Der Test prüft die
+        // Wiederholungserzeugung, nicht den Erfassungsfokus (D-5) – ohne diese Variable öffnet das
+        // automatisch fokussierte Betragsfeld die Tastatur und beeinträchtigt den Tab-Wechsel unten.
+        app.launchEnvironment["UI_TESTS_AUTOFOKUS_DEAKTIVIERT"] = "1"
         app.launchEnvironment["UI_TESTS_WIEDERHOLUNG_FAELLIGE_SERIE"] = "1"
         app.launch()
 
-        // Die geseedete Serie legt intern bereits die Standardkategorien an (Voraussetzung, damit die
-        // wiederkehrend erzeugten Ausgaben ohne den überspringbaren Einrichtungsablauf sichtbar
-        // werden). Der stärkere Nachweis dafür ist unten die tatsächlich erscheinende Tableiste –
-        // ein separates, kurz getimtes `XCTAssertFalse(ueberspringen.waitForExistence(...))` wäre
-        // schwächer: Bliebe `erfordertEinrichtung` fälschlich `true`, existiert die Tableiste nie und
-        // `ausgabenTab.waitForExistence(...)` unten schlägt mit eindeutiger Ursache fehl.
+        // Die automatische Ersteinrichtung (P9.1 Schritt 5) legt die Standardkategorien bereits vor
+        // diesem Seed an; der interne `abschliessen(...)`-Aufruf in
+        // `seedeWiederholungsTestserieFallsAngefordert(...)` ist dadurch ein garantiertes No-op (siehe
+        // dessen Dokumentation in `AusgabenApp.swift`). Der Nachweis unten ist die tatsächlich
+        // erscheinende Tableiste, nicht das Fehlen eines Einrichtungsbildschirms – den gibt es seit
+        // Schritt 5 ohnehin nicht mehr.
         let ausgabenTab = app.tabBars.buttons["Ausgaben"]
         XCTAssertTrue(ausgabenTab.waitForExistence(timeout: 3))
         ausgabenTab.tap()

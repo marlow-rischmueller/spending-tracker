@@ -110,13 +110,15 @@ struct ErsteinrichtungAbschlussPersistenzTests {
         #expect(try await frischesZahlungsquelleRepo.alle(einschliesslichArchivierter: true).isEmpty)
     }
 
-    @Test("Ein Neustart nach dem fehlgeschlagenen Abschluss zeigt die Einrichtung erneut")
+    @Test(
+        "Ein Neustart nach dem fehlgeschlagenen Abschluss lässt den Kategorienbestand leer und die Einrichtung erneut zulässig"
+    )
     func testNeustartNachFehlgeschlagenemAbschlussZeigtEinrichtungErneut() async throws {
-        // „Zeigt die Einrichtung erneut" ist exakt die Bedingung, die `AusgabenApp.initialisieren()`
-        // prüft: ein leerer Kategorienbestand beim nächsten Start. Der entscheidende Nachweis ist daher
-        // nicht die UI selbst (dort bereits durch `EinrichtungUITests.swift` abgedeckt), sondern dass
-        // dieser Bestand über einen echten Neustart – neuer `ModelContainer` an derselben Store-Datei –
-        // tatsächlich leer bleibt, nachdem ein Abschlussversuch fehlgeschlagen ist.
+        // Ein leerer Kategorienbestand ist die Bedingung, unter der `ErsteinrichtungAbschluss` einen
+        // erneuten Aufruf nicht als No-op behandelt (I-11). Der entscheidende Nachweis ist daher nicht
+        // die UI selbst (der sichtbare Fehler-/Retry-Ablauf ist Sache von `AppStartUITests.swift`),
+        // sondern dass dieser Bestand über einen echten Neustart – neuer `ModelContainer` an derselben
+        // Store-Datei – tatsächlich leer bleibt, nachdem ein Abschlussversuch fehlgeschlagen ist.
         let verzeichnis = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: verzeichnis, withIntermediateDirectories: true)
         let url = verzeichnis.appendingPathComponent("ersteinrichtung-fehlschlag.store")
@@ -245,6 +247,70 @@ struct ErsteinrichtungAbschlussPersistenzTests {
         )
         #expect(zahlungsquellenNachher == [vorhandeneZahlungsquelle], "Weder Markierung noch Metadaten ändern sich.")
         #expect(await speicher.anzahlSpeichernAufrufe == speichervorgaengeVorher, "Kein zusätzlicher Speichervorgang.")
+    }
+
+    @Test(
+        "T-25: Eine Bestandsinstallation bleibt über einen echten Neustart (neuer SwiftDataSpeicher an derselben Store-Datei) unverändert – kein „Bar“, keine Duplizierung"
+    )
+    func testBestandsinstallationBleibtUeberEchtenNeustartUnveraendert() async throws {
+        // App-Start-Ebene der Bar-spezifischen No-op-Zusicherung aus
+        // `testNoOpBeiVorhandenemBestandAendertVorhandeneMarkierungNicht`: Hier nicht derselbe Actor
+        // in einem In-Memory-Store, sondern ein dateibasierter Store, der geschlossen und mit einem
+        // komplett frischen `SwiftDataSpeicher` erneut geöffnet wird – exakt das Muster, das
+        // `AusgabenApp.initialisieren()` bei jedem echten App-Start durchläuft.
+        let verzeichnis = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: verzeichnis, withIntermediateDirectories: true)
+        let url = verzeichnis.appendingPathComponent("t25-bestandsinstallation.store")
+        let tag = try heute()
+
+        let vorhandeneKategorie: Kategorie
+        let vorhandeneZahlungsquellen: [Zahlungsquelle]
+        do {
+            let ersterContainer = try AusgabenModelContainer.erzeugeAnURL(url)
+            let ersterSpeicher = SwiftDataSpeicher(container: ersterContainer)
+            let kategorieRepo: any KategorieRepository = ersterSpeicher
+            let zahlungsquelleRepo: any ZahlungsquelleRepository = ersterSpeicher
+
+            vorhandeneKategorie = try await kategorieRepo.speichern(
+                Kategorie(metadaten: try testMetadaten(tag: tag), name: "Fremde Kategorie", sortierung: 0),
+                heute: tag
+            )
+            let girokonto = try await zahlungsquelleRepo.speichern(
+                Zahlungsquelle(metadaten: try testMetadaten(tag: tag), name: "Girokonto", sortierung: 0),
+                heute: tag
+            )
+            try await zahlungsquelleRepo.standardZahlungsquelleSetzen(id: girokonto.metadaten.id, heute: tag)
+            vorhandeneZahlungsquellen = try await zahlungsquelleRepo.alle(einschliesslichArchivierter: true)
+        }
+
+        // „Neustart": komplett neuer Container/Speicher an derselben Datei, wie ihn ein echter
+        // App-Start erzeugen würde – derselbe Aufruf wie in `AusgabenApp.initialisieren()`.
+        let neustartContainer = try AusgabenModelContainer.erzeugeAnURL(url)
+        let neustartSpeicher = SwiftDataSpeicher(container: neustartContainer)
+        let neustartKategorieRepo: any KategorieRepository = neustartSpeicher
+        let neustartZahlungsquelleRepo: any ZahlungsquelleRepository = neustartSpeicher
+
+        let hatEingerichtet = try await dienst(neustartSpeicher).abschliessen(
+            zahlungsquellen: [StammdatenEinrichtung.ZahlungsquelleEingabe(name: "Bar", istStandard: true)],
+            heute: tag
+        )
+
+        #expect(!hatEingerichtet)
+        let kategorienNachher = try await neustartKategorieRepo.alle(einschliesslichArchivierter: true)
+        #expect(
+            kategorienNachher == [vorhandeneKategorie],
+            "Weder Werte noch Metadaten der Bestandskategorie ändern sich über den Neustart."
+        )
+
+        let zahlungsquellenNachher = try await neustartZahlungsquelleRepo.alle(einschliesslichArchivierter: true)
+        #expect(
+            zahlungsquellenNachher.map(\.name) == ["Girokonto"],
+            "Kein „Bar“ entsteht bei einer Bestandsinstallation, auch nicht über einen echten Neustart (I-11)."
+        )
+        #expect(
+            zahlungsquellenNachher == vorhandeneZahlungsquellen,
+            "Weder Markierung noch Metadaten der Bestandsquelle ändern sich über den Neustart."
+        )
     }
 
     @Test("Wiederholung nach einem Fehler legt bei erneutem Versuch den vollständigen Bestand ohne Duplikate an")

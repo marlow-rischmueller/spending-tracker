@@ -38,7 +38,7 @@ Es gibt im MVP genau eine Rolle: die private Eigentümerin bzw. der private Eige
 
 | ID | Anforderung |
 |---|---|
-| F-01 | Die App stellt beim ersten Start einen überspringbaren, kurzen Einrichtungsablauf für Standardkategorien und optionale Zahlungsquellen bereit. |
+| F-01 | Die App legt beim ersten Start die Standardkategorien und die Zahlungsquelle „Bar“ automatisch und atomar an (P9.1 Schritt 5). Ein Einrichtungsablauf entfällt; Händler und weitere Zahlungsquellen werden unter „Verwaltung“ gepflegt. |
 | F-02 | Eine einmalige Ausgabe benötigt Betrag und Kategorie. Datum ist standardmäßig heute, aber bis einschließlich heute änderbar. Unterkategorie, Händler, Zahlungsquelle und Notiz sind optional und unabhängig voneinander. |
 | F-03 | Beträge werden in Euro und centgenau gespeichert. 0 EUR und negative Beträge sind ungültig. |
 | F-04 | Häufig verwendete Kategorien erscheinen als Schnellaktionen. Angeheftete Favoriten stehen zuerst; weitere Plätze werden aus der Nutzungshäufigkeit ergänzt. Auf dem iPhone sind sechs bis acht Aktionen sichtbar. |
@@ -274,7 +274,7 @@ Ein Feature gilt erst als fertig, wenn alle folgenden Punkte erfüllt sind:
 | P1 Architektur- und Datenmodellbasis | P0; ADR-001 bis ADR-008 konkretisieren. | Modellgrenzen, Migrationskonzept, Testdatenstrategie und Entscheidungsprotokolle stehen. | Hauptagent implementiert selbst wegen domänenübergreifender Entscheidungen; kein paralleler Produktcode. |
 | P2 App-Skelett und Designsystem | P1. | iOS-26-Projekt (ADR-001), minimale Navigation, Hell/Dunkel, Bedienhilfen, deutsche Strings, keine Fachdaten als Attrappe. | Hauptagent implementiert selbst; optionale Delegation an einen Haiku-Worker, sobald die Schnittstellen zu P3 stabil sind und keine Dateiüberschneidung besteht. |
 | P3 Lokale Persistenz und Migration | P1. | Persistenzadapter, atomare Transaktionen, Versionierung, Migrationstests. | Hauptagent implementiert selbst; hoher Datenrisikoanteil, nicht parallel zu widersprüchlichen Modelländerungen. |
-| P4 Stammdaten und Einrichtungsablauf | P2 + P3. | Kategorien, Unterkategorien, Zahlungsquellen, Archivierung, Standarddaten, überspringbares Onboarding. | Hauptagent implementiert selbst; optionale Delegation an einen Haiku-Worker möglich, da klar abgegrenzt. |
+| P4 Stammdaten und Einrichtungsablauf | P2 + P3. | Kategorien, Unterkategorien, Zahlungsquellen, Archivierung, Standarddaten, überspringbares Onboarding (**das Onboarding entfällt wieder in P9.1 Schritt 5**, siehe F-01 oben). | Hauptagent implementiert selbst; optionale Delegation an einen Haiku-Worker möglich, da klar abgegrenzt. |
 | P5 Einmalige Ausgaben und Schnellerfassung | P2–P4. | Zwei-Schritt-Erfassung, Details, Händler-Vorschläge, Validierung, Rückgängig, Bearbeiten. | Hauptagent implementiert selbst; mehrere Schichten und hoher UX-Wert. |
 | P6 Papierkorb, Backup und JSON | P3 + P5. | 30-Tage-Papierkorb, Sicherungsstände, vollständiger Export sowie sicherer Wiederherstellungs-/Merge-Import. | Hauptagent implementiert selbst; keine Abkürzungen bei Datenverlust. |
 | P7 Wiederkehrende Fachlogik | P3–P5. | Versionierte Regeln, Erzeugung, Ausnahmen, Pausen, Kündigung, Monatsende, Vorschau und umfangreiche Tests. | Hauptagent implementiert selbst; kritisch und weitgehend sequenziell. |

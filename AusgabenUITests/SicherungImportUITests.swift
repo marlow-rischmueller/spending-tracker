@@ -16,7 +16,7 @@ import XCTest
 /// Ein echter UUID-Gleichstand-Konflikt mit dem lokalen Bestand **ist** über einen reinen
 /// Black-Box-UI-Test deterministisch erreichbar (Opus-Review-Befund B-2, gezielte Nachprüfung des
 /// P6-Reviews – eine frühere Fassung dieses Kommentars behauptete fälschlich das Gegenteil):
-/// `zusammenfuehrenSchreiben` schreibt die Änderungskennung einer „neu" oder „aktualisiert"
+/// `zusammenfuehrenSchreiben` schreibt die Änderungskennung einer „neu“ oder „aktualisiert“
 /// klassifizierten Fassung **unverändert** aus der Datei (ADR-009 §4.4/§4.5, siehe
 /// `ImportSchreiber+SwiftDataSpeicher.swift`). Ein erster Import einer Testdatei mit fest
 /// hartkodierter `id`/`revision`/`geraeteID` hinterlässt also lokal exakt diese Kennung. Ein zweiter
@@ -35,7 +35,7 @@ final class SicherungImportUITests: XCTestCase {
         XCTAssertTrue(verwaltungTab.waitForExistence(timeout: 3))
         verwaltungTab.tap()
         let sicherungEintrag = app.descendants(matching: .any)["verwaltung.sicherung.eintrag"]
-        // „Lists sind lazy" (docs/testing/README.md): der Sicherungseintrag ist die letzte Zeile der
+        // „Lists sind lazy“ (docs/testing/README.md): der Sicherungseintrag ist die letzte Zeile der
         // Verwaltungsliste. Beobachtet (nicht als Mechanismus verifiziert): Ein erneutes Antippen des
         // bereits aktiven Tabs (wie hier bei jedem zweiten Aufruf innerhalb desselben Tests) macht den
         // Eintrag wieder unauffindbar, sobald zuvor angelegte Zahlungsquellen ihn unter den sichtbaren
@@ -45,7 +45,7 @@ final class SicherungImportUITests: XCTestCase {
     }
 
     /// Sucht `element`, scrollt bei Bedarf mehrfach nach oben – Ausweich gegen den dokumentierten
-    /// Fallstrick „Lists sind lazy" (`docs/testing/README.md`): SwiftUI `List` materialisiert Zeilen
+    /// Fallstrick „Lists sind lazy“ (`docs/testing/README.md`): SwiftUI `List` materialisiert Zeilen
     /// außerhalb des Viewports nicht, ein reiner `.exists`-Check schlägt dann fehl, obwohl das Element
     /// nach Scrollen vorhanden wäre.
     @MainActor
@@ -133,9 +133,9 @@ final class SicherungImportUITests: XCTestCase {
     }
 
     /// Ebene-3-Pflicht-Test (P6-Akzeptanzmatrix): „bei ‚zusammenführen' mit mindestens einem Konflikt
-    /// ist ‚Fortfahren' ohne Entscheidung für jeden Konflikt gesperrt (kein stiller Standard)" sowie
+    /// ist ‚Fortfahren' ohne Entscheidung für jeden Konflikt gesperrt (kein stiller Standard)“ sowie
     /// „Abbruch … während offener Konfliktentscheidungen hinterlässt keinen neuen Eintrag in der
-    /// Sicherungen-Liste". Siehe Typdokumentation oben für die deterministische Konstruktion des
+    /// Sicherungen-Liste“. Siehe Typdokumentation oben für die deterministische Konstruktion des
     /// Konflikts über zwei sequenzielle Importe derselben Datei-ID mit abweichender `geraeteID`.
     @MainActor
     func testFortfahrenIstBeiUnentschiedenemKonfliktGesperrt() throws {
@@ -235,20 +235,28 @@ final class SicherungImportUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["verwaltung.liste"].waitForExistence(timeout: 3))
     }
 
-    /// Opus-Review-Befund B-6 (Schritt 4, gezielte Nachprüfung): Dass der Abschnitt
-    /// `import.standardquelle` tatsächlich vor „Fortfahren" erscheint, war bislang nur auf der
-    /// Datenebene abgesichert (`StandardquellenWirkung`,
-    /// `StandardZahlungsquelleImportPersistenzTests`). Baut über die reguläre Verwaltungs-UI eine
-    /// lokal bereits markierte Standardquelle auf. `VerwaltungAnsicht.zahlungsquelleAnlegen(...)`
-    /// vergibt `sortierung: bestehende.count` – „Lokal-Standard" entsteht deshalb zuerst (sortierung
-    /// `0`), „Lokal-Zweite" danach (sortierung `1`). Eine zweite Quelle ist nötig, weil E-10
-    /// Ableitungsregel 2 die einzige aktive Quelle ohne jede Markierungshandlung bereits zur wirksamen
-    /// Standardquelle macht – `zahlungsquelle.standard.festlegen.schaltflaeche` existiert dann gar
-    /// nicht (siehe `StandardZahlungsquelleUITests.testEinzigeZahlungsquelleIstAlsStandardGekennzeichnet`).
-    /// Der anschließende Import bringt im Modus „zusammenführen" eine neue, ebenfalls markierte, aber
-    /// nachrangige Quelle (`sortierung: 1`, keine ID-Kollision, also kein Konflikt). Nach E-10 Regel 4
-    /// gewinnt die kleinere `sortierung`: „Lokal-Standard" (`0`) bleibt wirksame Standardquelle, die
-    /// eingehende Markierung wird verworfen – dieselbe Konstellation wie
+    /// Opus-Review-Befund B-6 (Schritt 4, gezielte Nachprüfung; erneut nachgebessert in Schritt 5
+    /// nach REVISION_REQUIRED – siehe unten). Dass der Abschnitt `import.standardquelle` tatsächlich
+    /// vor „Fortfahren“ erscheint, war bislang nur auf der Datenebene abgesichert
+    /// (`StandardquellenWirkung`, `StandardZahlungsquelleImportPersistenzTests`). Baut über die
+    /// reguläre Verwaltungs-UI eine lokal bereits markierte Standardquelle auf.
+    /// `VerwaltungAnsicht.zahlungsquelleAnlegen(...)` vergibt `sortierung: bestehende.count`. Seit
+    /// P9.1 Schritt 5 legt die automatische Ersteinrichtung bereits „Bar“ mit `sortierung: 0` an, bevor
+    /// dieser Test läuft – „Lokal-Standard“ entsteht deshalb mit `sortierung: 1`, „Lokal-Zweite“ mit
+    /// `sortierung: 2`. Eine zweite lokale Quelle ist nötig, weil E-10 Ableitungsregel 2 eine einzige
+    /// aktive Quelle ohne jede Markierungshandlung bereits zur wirksamen Standardquelle machen würde –
+    /// `zahlungsquelle.standard.festlegen.schaltflaeche` existiert dann gar nicht (siehe
+    /// `StandardZahlungsquelleUITests.testEinzigeZahlungsquelleIstAlsStandardGekennzeichnet`).
+    /// Der anschließende Import bringt im Modus „zusammenführen“ eine neue, ebenfalls markierte, aber
+    /// eindeutig nachrangige Quelle (`sortierung: 100`, keine ID-Kollision, also kein Konflikt).
+    /// **Nachbesserung (REVISION_REQUIRED, Befund 1):** Die Fixture trug ursprünglich `sortierung: 1`
+    /// – identisch mit „Lokal-Standard“ nach Einführung des automatischen „Bar“. Regel 4 hätte den
+    /// Gleichstand über die zur Testlaufzeit zufällig vergebene lokale UUID entschieden statt über die
+    /// sortierung, der Test hätte seine eigentliche Behauptung nicht mehr deterministisch belegt.
+    /// `sortierung: 100` liegt bewusst deutlich oberhalb jeder in diesem Test lokal erzeugten Quelle
+    /// (inkl. „Bar“ mit `sortierung: 0`), damit Regel 4 „Lokal-Standard“ eindeutig über die sortierung
+    /// gewinnt. Nach E-10 Regel 4 gewinnt die kleinere `sortierung`: „Lokal-Standard“ (`1`) bleibt
+    /// wirksame Standardquelle, die eingehende Markierung wird verworfen – dieselbe Konstellation wie
     /// `StandardZahlungsquelleImportPersistenzTests.testMergeNormalisiert`, hier erstmals über die UI
     /// belegt, **vor** jeder Bestätigung.
     @MainActor
@@ -266,7 +274,9 @@ final class SicherungImportUITests: XCTestCase {
             nameFeld.tap()
             nameFeld.typeText(name)
             app.buttons["stammdaten.formular.speichern"].tap()
-            XCTAssertTrue(app.element(mitText: name).waitForExistence(timeout: 3))
+            // Seit P9.1 Schritt 5 existiert „Bar" bereits als zusätzliche Zeile vor beiden hier
+            // angelegten Quellen – Scroll-Ausweich gegen „Lists sind lazy" wie bei `oeffneSicherungen(_:)`.
+            XCTAssertTrue(scrolleBisSichtbar(app.element(mitText: name), in: app))
         }
 
         app.element(mitText: "Lokal-Standard").tap()
@@ -378,7 +388,7 @@ private enum Testdateien {
         """
 
     /// Eine vollständige, referentiell gültige Datei (eine neue Kategorie + eine neue, zugehörige
-    /// Ausgabe) – geeignet für den Modus „zusammenführen" ohne jeden Konflikt. Die Kategorie trägt
+    /// Ausgabe) – geeignet für den Modus „zusammenführen“ ohne jeden Konflikt. Die Kategorie trägt
     /// die feste Änderungskennung `revision: 1, geraeteID: 1111…`, die nach einem erfolgreichen
     /// Import **unverändert** lokal übernommen wird (ADR-009 §4.4) – Grundlage für den
     /// deterministischen Konflikt in `schreibeKonfliktierendeDatei(an:)`.
@@ -502,10 +512,13 @@ private enum Testdateien {
         )
     }
 
-    /// Eine Datei mit genau einer neuen, markierten Zahlungsquelle (`sortierung: 1`) – ihre `id`
-    /// kollidiert mit keiner lokalen ID, ist also im Modus „zusammenführen" ein reiner Neuanlage-Fall
-    /// ohne Konflikt (siehe
+    /// Eine Datei mit genau einer neuen, markierten Zahlungsquelle – ihre `id` kollidiert mit keiner
+    /// lokalen ID, ist also im Modus „zusammenführen“ ein reiner Neuanlage-Fall ohne Konflikt (siehe
     /// `SicherungImportUITests.testStandardquellenAbschnittZeigtVerworfeneMarkierungUndKuenftigeStandardquelleVorBestaetigung`).
+    /// `sortierung: 100` ist bewusst deutlich oberhalb jeder in jenem Test lokal erzeugten Quelle
+    /// („Bar“ `0`, „Lokal-Standard“ `1`, „Lokal-Zweite“ `2`) – E-10 Regel 4 muss die lokale Quelle
+    /// eindeutig über die sortierung gewinnen lassen, nicht über den zur Testlaufzeit zufälligen
+    /// UUID-Tiebreak (Nachbesserung nach REVISION_REQUIRED, Befund 1).
     @discardableResult
     static func schreibeMarkierteNeueZahlungsquelleDatei(an url: URL) -> URL {
         schreibe(
@@ -524,7 +537,7 @@ private enum Testdateien {
                     "aenderungskennung": {"revision": 1, "geraeteID": "11111111-1111-1111-1111-111111111111"}
                   },
                   "name": "Datei-Standard",
-                  "sortierung": 1,
+                  "sortierung": 100,
                   "istStandard": true,
                   "archiviert": false
                 }

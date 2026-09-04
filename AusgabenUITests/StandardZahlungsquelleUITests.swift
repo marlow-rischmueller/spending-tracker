@@ -35,8 +35,23 @@ final class StandardZahlungsquelleUITests: XCTestCase {
             nameFeld.tap()
             nameFeld.typeText(name)
             app.buttons["stammdaten.formular.speichern"].tap()
-            XCTAssertTrue(app.element(mitText: name).waitForExistence(timeout: 3))
+            // „Lists sind lazy“ (docs/testing/README.md, analog `SicherungImportUITests`): Seit P9.1
+            // Schritt 5 existiert „Bar" bereits als zusätzliche Zeile vor jeder hier angelegten Quelle
+            // – bei mehreren neuen Quellen schiebt das spätere Einträge unter den sichtbaren Bereich,
+            // ohne Scroll-Ausweich schlägt der Existenznachweis dann fehl.
+            XCTAssertTrue(scrolleBisSichtbar(app.element(mitText: name), in: app))
         }
+    }
+
+    /// Sucht `element`, scrollt bei Bedarf mehrfach nach oben – Ausweich gegen den dokumentierten
+    /// Fallstrick „Lists sind lazy" (`docs/testing/README.md`), analog `SicherungImportUITests`.
+    @MainActor
+    private func scrolleBisSichtbar(_ element: XCUIElement, in app: XCUIApplication, maxVersuche: Int = 4) -> Bool {
+        for _ in 0..<maxVersuche {
+            if element.waitForExistence(timeout: 1) { return true }
+            app.swipeUp()
+        }
+        return element.waitForExistence(timeout: 1)
     }
 
     @MainActor
@@ -45,7 +60,7 @@ final class StandardZahlungsquelleUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["zahlungsquelle.detail"].waitForExistence(timeout: 3))
     }
 
-    /// Schließt das Erfassungs-Detailformular über „Abbrechen". Die Schaltfläche trägt keine eigene
+    /// Schließt das Erfassungs-Detailformular über „Abbrechen“. Die Schaltfläche trägt keine eigene
     /// Accessibility-Kennung (`ErfassungDetailAnsicht`); adressiert wird sie deshalb über ihre
     /// sichtbare, deutsche Beschriftung in der Navigationsleiste.
     @MainActor
@@ -61,13 +76,49 @@ final class StandardZahlungsquelleUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["verwaltung.liste"].waitForExistence(timeout: 3))
     }
 
+    /// Archiviert die einzige aktive Zahlungsquelle „Bar“ (automatische Ersteinrichtung, P9.1
+    /// Schritt 5) über den „keine verbleibt“-Fall der Nachfolgeentscheidung (E-10,
+    /// `ZahlungsquelleDetailAnsicht.archivierenMitUebergabe(an:)` mit `neuerStandard: nil`) – danach
+    /// existiert weder eine aktive noch eine markierte Zahlungsquelle. Der einzige über die reguläre
+    /// Verwaltungs-UI erreichbare Weg dahin: Die beiden anderen Nachfolgefälle
+    /// (`StandardquelleUebergabeAnsicht`) markieren stattdessen ausdrücklich eine Nachfolgerin und
+    /// hinterlassen deshalb gerade **keine** unmarkierte Ausgangslage. Tests, die „genau eine aktive
+    /// Quelle ohne Markierung“ bzw. „mehrere aktive Quellen ohne Markierung“ prüfen wollen, rufen dies
+    /// vor `legeZahlungsquellenAn(...)` auf – sonst wäre „Bar“ bereits eine zusätzliche, markierte
+    /// aktive Quelle. `oeffneZahlungsquelle(_:in:)` passt hier nicht: Die Zeile trägt zu diesem
+    /// Zeitpunkt bereits das kombinierte Label „Bar“ + „Standard“ (`StammdatenZeile`), ein exakter
+    /// Textvergleich träfe sie nicht.
+    @MainActor
+    private func archiviereBar(in app: XCUIApplication) {
+        oeffneVerwaltung(app)
+        let barZeile = app.element(dasEnthaelt: "Bar")
+        XCTAssertTrue(barZeile.waitForExistence(timeout: 3))
+        barZeile.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["zahlungsquelle.detail"].waitForExistence(timeout: 3))
+        app.buttons["zahlungsquelle.archivieren.schaltflaeche"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["zahlungsquelle.uebergabe"].waitForExistence(timeout: 3))
+        let bestaetigen = app.buttons["zahlungsquelle.uebergabe.bestaetigen.schaltflaeche"]
+        XCTAssertTrue(bestaetigen.waitForExistence(timeout: 2))
+        XCTAssertTrue(
+            bestaetigen.isEnabled,
+            "Ohne verbleibende aktive Quelle gibt es nichts zu wählen – die Bestätigung ist direkt aktiv."
+        )
+        bestaetigen.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["zahlungsquelle.detail"].waitForExistence(timeout: 3))
+        zurueckZurVerwaltungsliste(app)
+    }
+
     // MARK: - Kennzeichnung und Wahl
 
     /// E-10 Ableitungsregel 2: Genau eine aktive Quelle ist auch ohne persistierte Markierung die
-    /// wirksame Standardquelle – und muss als solche gekennzeichnet sein.
+    /// wirksame Standardquelle – und muss als solche gekennzeichnet sein. Die automatische
+    /// Ersteinrichtung (P9.1 Schritt 5) legt „Bar“ bereits markiert an; `archiviereBar(in:)` stellt
+    /// die für diesen Nachweis nötige unmarkierte Ausgangslage her, bevor „Bargeld“ als einzige aktive
+    /// Quelle entsteht.
     @MainActor
     func testEinzigeZahlungsquelleIstAlsStandardGekennzeichnet() throws {
         let app = starteAppNachEinrichtung()
+        archiviereBar(in: app)
         legeZahlungsquellenAn(["Bargeld"], in: app)
 
         XCTAssertTrue(
@@ -84,10 +135,13 @@ final class StandardZahlungsquelleUITests: XCTestCase {
     }
 
     /// E-10 Regel 3/4: Bei mehreren aktiven Quellen gibt es ohne ausdrückliche Wahl keine
-    /// Standardquelle; die Wahl in der Verwaltung setzt sie und ist unmittelbar sichtbar.
+    /// Standardquelle; die Wahl in der Verwaltung setzt sie und ist unmittelbar sichtbar. Wie oben:
+    /// `archiviereBar(in:)` entfernt zuerst die automatisch angelegte, markierte „Bar“, sonst wäre sie
+    /// eine dritte, bereits markierte aktive Quelle.
     @MainActor
     func testStandardquelleKannAusgewaehltUndGewechseltWerden() throws {
         let app = starteAppNachEinrichtung()
+        archiviereBar(in: app)
         legeZahlungsquellenAn(["Bargeld", "Kreditkarte"], in: app)
 
         XCTAssertFalse(

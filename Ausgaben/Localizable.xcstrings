@@ -956,105 +956,6 @@
         }
       }
     },
-    "einrichtung.fertig": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fertig"
-          }
-        }
-      }
-    },
-    "einrichtung.kategorien.hinweis": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Kategorien werden angelegt und lassen sich später in der Verwaltung anpassen."
-          }
-        }
-      }
-    },
-    "einrichtung.kategorien.titel": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Standardkategorien"
-          }
-        }
-      }
-    },
-    "einrichtung.titel": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einrichtung"
-          }
-        }
-      }
-    },
-    "einrichtung.ueberspringen": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Überspringen"
-          }
-        }
-      }
-    },
-    "einrichtung.zahlungsquelle.hinzufuegen": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hinzufügen"
-          }
-        }
-      }
-    },
-    "einrichtung.zahlungsquelle.platzhalter": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Name der Zahlungsquelle"
-          }
-        }
-      }
-    },
-    "einrichtung.zahlungsquellen.hinweis": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zahlungsquellen sind rein organisatorisch – ohne Kontostände oder Kartendaten."
-          }
-        }
-      }
-    },
-    "einrichtung.zahlungsquellen.titel": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zahlungsquellen (optional)"
-          }
-        }
-      }
-    },
     "erfassung.betrag.platzhalter": {
       "extractionState": "manual",
       "localizations": {
@@ -1315,28 +1216,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Datenbank nicht verfügbar"
-          }
-        }
-      }
-    },
-    "fehler.einrichtung.bereits_eingerichtet": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Es existieren bereits Kategorien. Bitte die App neu starten und die Zahlungsquellen in der Verwaltung ergänzen."
-          }
-        }
-      }
-    },
-    "fehler.einrichtung.titel": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einrichtung fehlgeschlagen"
           }
         }
       }
@@ -1744,6 +1623,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wirkung"
+          }
+        }
+      }
+    },
+    "initialisierung.erneut_versuchen": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
           }
         }
       }

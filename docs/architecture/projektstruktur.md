@@ -32,7 +32,6 @@ app_coding_test/
 │   ├── AusgabenApp.swift           # Einstiegspunkt (@main), Persistenz-Initialisierung (ab P4)
 │   ├── Infrastruktur/AppRepositories.swift  # Environment-Bündel der Stammdaten-Repositories (ab P4)
 │   ├── Navigation/WurzelAnsicht.swift  # TabView über die fünf Bereiche aus F-24
-│   ├── Einrichtung/                # Überspringbarer Einrichtungsablauf, F-01 (ab P4)
 │   ├── Verwaltung/                 # Stammdatenverwaltung: Kategorien, Unterkategorien,
 │   │                               # Zahlungsquellen, F-06/F-07/F-08 (ab P4)
 │   ├── Papierkorb/                 # Papierkorb gelöschter Ausgaben, F-10 (ab P6)
@@ -67,7 +66,7 @@ app_coding_test/
 - **Plattform:** iOS 26.0, iPhone-only (ADR-001)
 - **Bundle Identifier:** `com.marlow.ausgaben`
 - **Abhängigkeiten:** AusgabenDomain (lokale Package-Abhängigkeit, `relativePath = .` im Xcode-Projekt). Seit P4 zusätzlich `AusgabenPersistenz` als Abhängigkeit des App-Targets verdrahtet (`project.pbxproj`, `XCSwiftPackageProductDependency`) – `AusgabenApp` öffnet darüber den produktiven `ModelContainer` und reicht die Repositories über `AppRepositories`/`EnvironmentValues` an die Ansichten durch.
-- **Inhalt:** `WurzelAnsicht` (TabView, `Bereich`-Enum) mit den fünf Bereichen aus F-24 – Übersicht, Ausgaben, Erfassung, Auswertungen, Verwaltung. Auf dem iPhone startet die App im Bereich Erfassung. Seit P4 zeigt „Verwaltung" echte Stammdaten (Kategorien, Unterkategorien, Zahlungsquellen) sowie beim ersten Start den überspringbaren Einrichtungsablauf (F-01); Übersicht, Ausgaben, Erfassung und Auswertungen zeigen weiterhin einen `ContentUnavailableView`-Platzhalter.
+- **Inhalt:** `WurzelAnsicht` (TabView, `Bereich`-Enum) mit den fünf Bereichen aus F-24 – Übersicht, Ausgaben, Erfassung, Auswertungen, Verwaltung. Auf dem iPhone startet die App im Bereich Erfassung. Seit P4 zeigt „Verwaltung" echte Stammdaten (Kategorien, Unterkategorien, Zahlungsquellen). Seit P9.1 Schritt 5 legt `AusgabenApp.initialisieren()` die Standardkategorien und die Zahlungsquelle „Bar" automatisch und atomar an, bevor die Wurzelansicht erscheint – der frühere, überspringbare Einrichtungsbildschirm (`Ausgaben/Einrichtung/`) entfällt vollständig.
 - **Lokalisierung:** `Localizable.xcstrings`, Deutsch als `sourceLanguage`/`developmentRegion`. Views referenzieren ausschließlich Schlüssel (z. B. `"navigation.tab.uebersicht"`), keine literalen deutschen Texte (ADR-002).
 - **Testebene:** XCUITest gegen iOS-26-Simulator-Runtime (nicht in der schnellen Schleife, siehe `docs/testing/README.md`)
 
@@ -343,6 +342,11 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   atomar – entweder vollständig gespeichert oder vollständig verworfen, siehe
   [`repository-vertraege.md`](repository-vertraege.md), Abschnitt „Erste konkrete Ergänzung:
   ErsteinrichtungAbschluss".
+  **P9.1 Schritt 5 (Ersteinrichtung entfällt):** Der überspringbare Einrichtungsbildschirm
+  (`Ausgaben/Einrichtung/`, `EinrichtungAnsicht`) entfällt vollständig. `StammdatenEinrichtung`
+  bleibt bestehen und wird direkt aus `AusgabenApp.initialisieren()` mit der Zahlungsquelle „Bar"
+  (als Standard markiert) aufgerufen, bevor die Wurzelansicht erscheint – bei bereits vorhandenem
+  Kategorienbestand ein garantiertes No-op (I-11).
 - **P5 (abgeschlossen):** Zwei-Schritt-Erfassung einmaliger Ausgaben (F-02, F-04, F-09) unter
   `Ausgaben/Erfassung/` (`ErfassungAnsicht`, `ErfassungDetailAnsicht`, `RueckgaengigZustand`/
   `RueckgaengigBanner`) sowie eine einfache, chronologische Ausgabenliste mit Bearbeiten-Einstieg

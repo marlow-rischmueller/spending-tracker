@@ -4,9 +4,8 @@ import SwiftUI
 /// Zusammengefasster Zugriff auf die für die Oberfläche benötigten Stammdaten-Repositories.
 ///
 /// Bündelt Protokoll-Referenzen statt einer Bindung an `SwiftDataSpeicher`, damit Ansichten
-/// (`VerwaltungAnsicht`, `EinrichtungAnsicht`, `ErfassungAnsicht`, `AusgabenListeAnsicht`) gegen die
-/// in `AusgabenDomain` definierten Verträge programmieren, nicht gegen die konkrete
-/// SwiftData-Implementierung (ADR-003).
+/// (`VerwaltungAnsicht`, `ErfassungAnsicht`, `AusgabenListeAnsicht`) gegen die in `AusgabenDomain`
+/// definierten Verträge programmieren, nicht gegen die konkrete SwiftData-Implementierung (ADR-003).
 struct AppRepositories: Sendable {
     let kategorien: any KategorieRepository
     let unterkategorien: any UnterkategorieRepository
@@ -18,8 +17,6 @@ struct AppRepositories: Sendable {
     /// Seit P5-Nachbesserung: atomares Speichern einer Ausgabe mit optional neu angelegtem Händler
     /// (F-02, F-05, F-09) – siehe `AusgabeErfassung`.
     let ausgabeErfassung: any AusgabeErfassung
-    /// Atomarer Abschluss der Ersteinrichtung (F-01) – siehe `ErsteinrichtungAbschluss`.
-    let ersteinrichtungAbschluss: any ErsteinrichtungAbschluss
     /// Seit P6: Grabsteine endgültig gelöschter Ausgaben (F-10) – siehe `GrabsteinRepository`.
     let grabsteine: any GrabsteinRepository
     /// Seit P6: `geraeteID` für den Sicherungskopf (ADR-007 §4.1) – siehe `InstallationszustandSpeicher`.

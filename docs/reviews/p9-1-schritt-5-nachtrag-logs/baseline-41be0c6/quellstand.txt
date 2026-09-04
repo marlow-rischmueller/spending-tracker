@@ -1,0 +1,3 @@
+Getesteter Quellstand: Commit 41be0c6 (P9.1 Schritt 5A), Dateien AusgabenApp.swift und AppRepositories.swift auf diesen Stand zurückgesetzt, EinrichtungAnsicht.swift wiederhergestellt (Kompilierabhängigkeit).
+Aktueller HEAD: 41be0c685856be84d1c2db305c9e45214e4e5b8b
+Zeitpunkt: Fr.  4 Sep. 2026 16:21:45 CEST

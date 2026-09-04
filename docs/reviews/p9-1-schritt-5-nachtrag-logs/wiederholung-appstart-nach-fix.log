@@ -1,0 +1,55 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -scheme Ausgaben -destination "platform=iOS Simulator,name=iPhone 17 Pro" "-only-testing:AusgabenUITests/WiederholungErzeugungAppStartUITests" -parallel-testing-enabled NO
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  Ausgaben: /Users/marlow/Documents/Bewerbungen/app_coding_test @ local
+
+2026-09-04 16:23:34.244 xcodebuild[40710:786504] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-09-04 16:23:47.909669+0200 AusgabenUITests-Runner[40920:788670] [Default] Running tests...
+objc[40920]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10b1f4310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10a604398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-09-04 16:23:51.202.
+Test Suite 'AusgabenUITests.xctest' started at 2026-09-04 16:23:51.202.
+Test Suite 'WiederholungErzeugungAppStartUITests' started at 2026-09-04 16:23:51.203.
+Test Case '-[AusgabenUITests.WiederholungErzeugungAppStartUITests testFaelligeSerieErzeugtBeimAppStartSichtbareAusgabenOhneManuelleInteraktion]' started.
+    t =     0.00s Start Test at 2026-09-04 16:23:51.203
+    t =     0.13s Set Up
+    t =     0.13s Open com.marlow.ausgaben
+    t =     0.13s     Launch com.marlow.ausgaben
+2026-09-04 16:23:51.389 xcodebuild[40710:786504] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 16:23:51.390 xcodebuild[40710:786504] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.62s         Setting up automation session
+    t =     2.43s         Wait for com.marlow.ausgaben to idle
+    t =     3.75s Waiting 3.0s for "Ausgaben" Button to exist
+    t =     4.79s     Checking `Expect predicate `existsNoRetry == 1` for object "Ausgaben" Button`
+    t =     4.79s         Checking existence of `"Ausgaben" Button`
+    t =     4.90s Tap "Ausgaben" Button
+    t =     4.91s     Wait for com.marlow.ausgaben to idle
+    t =     4.91s     Find the "Ausgaben" Button
+    t =     4.94s     Check for interrupting elements affecting "Ausgaben" Button
+    t =     4.96s     Synthesize event
+    t =     5.36s     Wait for com.marlow.ausgaben to idle
+    t =     6.99s Waiting 5.0s for Any (First Match) to exist
+    t =     8.06s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     8.06s         Checking existence of `Any (First Match)`
+    t =     8.17s Tear Down
+Test Case '-[AusgabenUITests.WiederholungErzeugungAppStartUITests testFaelligeSerieErzeugtBeimAppStartSichtbareAusgabenOhneManuelleInteraktion]' passed (8.389 seconds).
+Test Suite 'WiederholungErzeugungAppStartUITests' passed at 2026-09-04 16:23:59.592.
+	 Executed 1 test, with 0 failures (0 unexpected) in 8.389 (8.390) seconds
+Test Suite 'AusgabenUITests.xctest' passed at 2026-09-04 16:23:59.593.
+	 Executed 1 test, with 0 failures (0 unexpected) in 8.389 (8.390) seconds
+Test Suite 'Selected tests' passed at 2026-09-04 16:23:59.593.
+	 Executed 1 test, with 0 failures (0 unexpected) in 8.389 (8.391) seconds
+2026-09-04 16:23:59.898 xcodebuild[40710:786504] [MT] IDETestOperationsObserverDebug: 25.394 elapsed -- Testing started completed.
+2026-09-04 16:23:59.898 xcodebuild[40710:786504] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-09-04 16:23:59.898 xcodebuild[40710:786504] [MT] IDETestOperationsObserverDebug: 25.394 sec, +25.394 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Logs/Test/Test-Ausgaben-2026.09.04_16-23-34-+0200.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

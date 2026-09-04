@@ -63,10 +63,24 @@ final class VerwaltungUITests: XCTestCase {
 
         app.buttons["stammdaten.formular.speichern"].tap()
 
+        // Seit P9.1 Schritt 5 existiert „Bar" bereits als zusätzliche Zeile vor der hier neu
+        // angelegten Quelle – Scroll-Ausweich gegen den dokumentierten Fallstrick „Lists sind lazy"
+        // (`docs/testing/README.md`), analog `StandardZahlungsquelleUITests`.
         XCTAssertTrue(
-            app.element(mitText: "Bargeld").waitForExistence(timeout: 3),
+            scrolleBisSichtbar(app.element(mitText: "Bargeld"), in: app),
             "Eine neu angelegte Zahlungsquelle muss unmittelbar in der Liste erscheinen."
         )
+    }
+
+    /// Sucht `element`, scrollt bei Bedarf mehrfach nach oben – Ausweich gegen den dokumentierten
+    /// Fallstrick „Lists sind lazy" (`docs/testing/README.md`), analog `SicherungImportUITests`.
+    @MainActor
+    private func scrolleBisSichtbar(_ element: XCUIElement, in app: XCUIApplication, maxVersuche: Int = 4) -> Bool {
+        for _ in 0..<maxVersuche {
+            if element.waitForExistence(timeout: 1) { return true }
+            app.swipeUp()
+        }
+        return element.waitForExistence(timeout: 1)
     }
 
     /// F-07: „Sonstiges“ darf nicht archivierbar sein – die Verwaltung darf für diese Kategorie keine

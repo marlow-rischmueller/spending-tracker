@@ -1,0 +1,105 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -scheme Ausgaben -destination "platform=iOS Simulator,name=iPhone 17 Pro" "-only-testing:AusgabenUITests/AppStartUITests" -parallel-testing-enabled NO
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  Ausgaben: /Users/marlow/Documents/Bewerbungen/app_coding_test @ local
+
+2026-09-04 16:37:14.688 xcodebuild[41411:798449] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-09-04 16:37:28.565541+0200 AusgabenUITests-Runner[41619:800564] [Default] Running tests...
+objc[41619]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x109a4c310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x108ee0398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-09-04 16:37:31.882.
+Test Suite 'AusgabenUITests.xctest' started at 2026-09-04 16:37:31.883.
+Test Suite 'AppStartUITests' started at 2026-09-04 16:37:31.883.
+Test Case '-[AusgabenUITests.AppStartUITests testEinmaligerFehlerZeigtFehlerzustandUndRetryFuehrtZuSichtbarErfolgreichemStart]' started.
+    t =     0.00s Start Test at 2026-09-04 16:37:31.884
+    t =     0.15s Set Up
+    t =     0.16s Open com.marlow.ausgaben
+    t =     0.16s     Launch com.marlow.ausgaben
+2026-09-04 16:37:32.116 xcodebuild[41411:798449] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 16:37:32.116 xcodebuild[41411:798449] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.26s         Setting up automation session
+    t =     2.09s         Wait for com.marlow.ausgaben to idle
+    t =     3.40s Waiting 3.0s for "initialisierung.fehler" Any to exist
+    t =     4.43s     Checking `Expect predicate `existsNoRetry == 1` for object "initialisierung.fehler" Any`
+    t =     4.43s         Checking existence of `"initialisierung.fehler" Any`
+    t =     4.48s Waiting 2.0s for "initialisierung.erneut_versuchen" Button to exist
+    t =     5.49s     Checking `Expect predicate `existsNoRetry == 1` for object "initialisierung.erneut_versuchen" Button`
+    t =     5.49s         Checking existence of `"initialisierung.erneut_versuchen" Button`
+    t =     5.50s Tap "initialisierung.erneut_versuchen" Button
+    t =     5.50s     Wait for com.marlow.ausgaben to idle
+    t =     5.50s     Find the "initialisierung.erneut_versuchen" Button
+    t =     5.51s     Check for interrupting elements affecting "initialisierung.erneut_versuchen" Button
+    t =     5.53s     Synthesize event
+    t =     5.92s     Wait for com.marlow.ausgaben to idle
+    t =     6.14s Waiting 3.0s for "Verwaltung" Button to exist
+    t =     7.16s     Checking `Expect predicate `existsNoRetry == 1` for object "Verwaltung" Button`
+    t =     7.16s         Checking existence of `"Verwaltung" Button`
+    t =     7.22s Tap "Verwaltung" Button
+    t =     7.22s     Wait for com.marlow.ausgaben to idle
+    t =     7.22s     Find the "Verwaltung" Button
+    t =     7.25s     Check for interrupting elements affecting "gearshape" Button
+    t =     7.27s     Synthesize event
+    t =     7.56s     Wait for com.marlow.ausgaben to idle
+    t =     9.41s Waiting 3.0s for "verwaltung.liste" Any to exist
+    t =    10.42s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.liste" Any`
+    t =    10.42s         Checking existence of `"verwaltung.liste" Any`
+    t =    10.53s Waiting 2.0s for Button (First Match) to exist
+    t =    11.57s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    11.57s         Checking existence of `Button (First Match)`
+    t =    11.70s Get number of matches for: Elements matching predicate 'label == "Bar, Standard"'
+    t =    11.75s Get number of matches for: Elements matching predicate 'label == "Bar"'
+    t =    11.80s Tear Down
+Test Case '-[AusgabenUITests.AppStartUITests testEinmaligerFehlerZeigtFehlerzustandUndRetryFuehrtZuSichtbarErfolgreichemStart]' passed (12.019 seconds).
+Test Case '-[AusgabenUITests.AppStartUITests testFrischerStartOhneEinrichtungsbildschirmMitBarAlsStandard]' started.
+    t =     0.00s Start Test at 2026-09-04 16:37:43.903
+    t =     0.02s Set Up
+    t =     0.02s Open com.marlow.ausgaben
+    t =     0.02s     Launch com.marlow.ausgaben
+    t =     0.02s         Terminate com.marlow.ausgaben:41651
+2026-09-04 16:37:44.985 xcodebuild[41411:798449] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 16:37:44.985 xcodebuild[41411:798449] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.29s         Setting up automation session
+    t =     2.15s         Wait for com.marlow.ausgaben to idle
+    t =     3.46s Waiting 3.0s for "Verwaltung" Button to exist
+    t =     4.48s     Checking `Expect predicate `existsNoRetry == 1` for object "Verwaltung" Button`
+    t =     4.48s         Checking existence of `"Verwaltung" Button`
+    t =     4.60s Tap "Verwaltung" Button
+    t =     4.60s     Wait for com.marlow.ausgaben to idle
+    t =     4.60s     Find the "Verwaltung" Button
+    t =     4.63s     Check for interrupting elements affecting "Verwaltung" Button
+    t =     4.65s     Synthesize event
+    t =     4.94s     Wait for com.marlow.ausgaben to idle
+    t =     6.43s Waiting 3.0s for "verwaltung.liste" Any to exist
+    t =     7.45s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.liste" Any`
+    t =     7.45s         Checking existence of `"verwaltung.liste" Any`
+    t =     7.55s Waiting 2.0s for Any (First Match) to exist
+    t =     8.58s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     8.58s         Checking existence of `Any (First Match)`
+    t =     8.69s Checking existence of `Any (First Match)`
+    t =     8.79s Waiting 2.0s for Button (First Match) to exist
+    t =     9.82s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =     9.82s         Checking existence of `Button (First Match)`
+    t =     9.96s Get number of matches for: Elements matching predicate 'label == "Bar, Standard"'
+    t =    10.01s Get number of matches for: Elements matching predicate 'label == "Bar"'
+    t =    10.07s Tear Down
+Test Case '-[AusgabenUITests.AppStartUITests testFrischerStartOhneEinrichtungsbildschirmMitBarAlsStandard]' passed (10.282 seconds).
+Test Suite 'AppStartUITests' passed at 2026-09-04 16:37:54.186.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 22.301 (22.302) seconds
+Test Suite 'AusgabenUITests.xctest' passed at 2026-09-04 16:37:54.186.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 22.301 (22.303) seconds
+Test Suite 'Selected tests' passed at 2026-09-04 16:37:54.186.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 22.301 (22.304) seconds
+2026-09-04 16:37:54.497 xcodebuild[41411:798449] [MT] IDETestOperationsObserverDebug: 39.546 elapsed -- Testing started completed.
+2026-09-04 16:37:54.497 xcodebuild[41411:798449] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-09-04 16:37:54.497 xcodebuild[41411:798449] [MT] IDETestOperationsObserverDebug: 39.546 sec, +39.546 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Logs/Test/Test-Ausgaben-2026.09.04_16-37-14-+0200.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

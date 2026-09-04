@@ -308,7 +308,7 @@ gewertet hätte.
 
 | Datei | Schwerpunkt |
 |---|---|
-| `EinrichtungUITests.swift` | Einrichtungsablauf erscheint beim ersten Start mit den neun Standardkategorien; „Überspringen" legt sie dennoch an; „Fertig" übernimmt eine eingegebene Zahlungsquelle, „Überspringen" verwirft eine nur eingetragene, nicht bestätigte Entwurfs-Zahlungsquelle. |
+| `EinrichtungUITests.swift` (**entfernt in P9.1 Schritt 5**, siehe dortige Sektion – historischer P4-Stand) | Einrichtungsablauf erscheint beim ersten Start mit den neun Standardkategorien; „Überspringen" legt sie dennoch an; „Fertig" übernimmt eine eingegebene Zahlungsquelle, „Überspringen" verwirft eine nur eingetragene, nicht bestätigte Entwurfs-Zahlungsquelle. |
 | `VerwaltungUITests.swift` | Standardkategorien sind in der Verwaltung sichtbar; neue Kategorie/Zahlungsquelle anlegen; „Sonstiges" bietet keine Archivieren-Schaltfläche (F-07); eine archivierte Kategorie bleibt standardmäßig sichtbar und wird erst durch „Nur aktive anzeigen" ausgeblendet. |
 
 **Testisolation über einen In-Memory-Speicher:** Ab P4 persistiert die App produktiv über einen
@@ -1022,14 +1022,14 @@ Vergabe genau **einer** neuen Änderungskennung für eine Quelle, die zugleich a
 Markierung verliert. Ohne diese Angleichung prüften die Vertragstests eine Zusicherung, die nur die
 SwiftData-Umsetzung leistet.
 
-**Ein bewusster Zwischenzustand bis Schritt 5.** E-10 Punkt 1/2 („die Ersteinrichtung legt „Bar" mit
-`istStandard = true` an, weitere Quellen ändern das nicht") gilt erst ab Schritt 5. In Schritt 4 legt
-die Ersteinrichtung noch keine markierte Quelle an: Eine frische Installation verliert ihre wirksame
-Standardquelle deshalb in dem Moment, in dem die zweite Zahlungsquelle angelegt wird – Ableitungsregel
-2 greift dann nicht mehr, und eine Markierung existiert nicht. `testStandardquelleKannAusgewaehltUndGewechseltWerden`
-hält diesen Zwischenzustand fest (`XCTAssertFalse(... "Standard" ...)`). Diese
-Zusicherung ist **kein Regressionsschutz**: Sobald Schritt 5 „Bar" markiert anlegt, muss genau diese
-Erwartung angepasst werden.
+**Zwischenzustand aus Schritt 4, aufgelöst in Schritt 5.** E-10 Punkt 1/2 („die Ersteinrichtung legt
+„Bar" mit `istStandard = true` an, weitere Quellen ändern das nicht") galt bis Schritt 5 noch nicht:
+In Schritt 4 legte die Ersteinrichtung noch keine markierte Quelle an. Seit Schritt 5 existiert „Bar"
+bei jedem frischen Start bereits markiert – `testEinzigeZahlungsquelleIstAlsStandardGekennzeichnet`
+und `testStandardquelleKannAusgewaehltUndGewechseltWerden` archivieren „Bar" deshalb zuerst über den
+„keine verbleibt"-Fall der Nachfolgeentscheidung (neuer Helfer `archiviereBar(in:)`), bevor sie die
+für „genau eine aktive Quelle ohne Markierung" bzw. „mehrere aktive Quellen ohne Markierung"
+benötigte Ausgangslage herstellen – Details siehe „Testgruppen in P9.1 Schritt 5" unten.
 
 **Nachgeforderte, dann zurückgestellte Absicherung (Opus-Befund B-6, historisch – siehe Korrektur
 unten).** Dass der Abschnitt `import.standardquelle` in der Oberfläche tatsächlich vor „Fortfahren"
@@ -1071,6 +1071,56 @@ der Stopp B (Migration auf dem echten Gerät). **Stopp B wurde vom Benutzer ausd
 zurückgestellt und ist mit Schritt 4 nicht nachgeholt** – Schritt 4 lief ausschließlich gegen
 Simulator-Build und lokale Prüfkette, es gab keinen Gerätebuild. Die Prüfungen werden beim nächsten
 gewünschten iPhone-Build gemeinsam mit dem Benutzer nachgeholt.
+
+## Testgruppen in P9.1 Schritt 5 (Ersteinrichtung entfällt)
+
+Schritt 5 setzt E-11 um: `AusgabenApp.initialisieren()` ruft `StammdatenEinrichtung.abschliessen(...)`
+jetzt direkt mit der Zahlungsquelle „Bar" (`istStandard: true`) auf, bevor die Wurzelansicht
+erscheint – der überspringbare Einrichtungsbildschirm (`EinrichtungAnsicht`, `EinrichtungUITests`)
+entfällt vollständig. Gliedert sich laut Kurzplan (`docs/reviews/p9-1-schritt-5-kurzplan.md`) in
+Paket A (Domain-/Persistenz-Erweiterung `ZahlungsquelleEingabe.istStandard`, bereits gegengeprüft
+`APPROVED`, Commit `41be0c6`) und Paket B (App-Start-Umbau, Gegenstand dieser Sektion).
+
+**Zwei-Phasen-Aufbau von `initialisieren()`.** Phase 1 baut Container, automatische Ersteinrichtung,
+Wiederholungs-Objekte, Sicherungsverzeichnis und Repositories rein lokal auf – jeder Schritt kann
+fehlschlagen, ohne dass etwas veröffentlicht wurde. Phase 2 (Zuweisung an `wiederholungsAusloeser`
+und `repositories`, Start der beiden Hintergrund-`Task`s) enthält keine werfende Operation mehr und
+läuft deshalb ohne dazwischenliegendes `await`. Eine zusätzliche Wiedereintritts-Sperre
+(`initialisierungLaeuft`, synchron vor der ersten `await`-Stelle geprüft/gesetzt, per `defer`
+zurückgesetzt) verhindert, dass ein während einer laufenden Unterbrechung eintreffender zweiter
+Aufruf (Doppeltipp auf „Erneut versuchen") zwei parallele Durchläufe und damit zwei
+Hintergrundläufe auslöst; die Retry-Schaltfläche ist zusätzlich UI-seitig deaktiviert, solange ein
+Versuch läuft. Details und die korrigierte MainActor-Begründung (ein zweiter Aufruf kann während
+einer Suspension eintreten, nicht davor) stehen als Codekommentar direkt bei `initialisieren()`.
+
+Die frühere `let bestand = try await neueRepositories.kategorien.alle(...)`-Abfrage zur Ermittlung
+von `erfordertEinrichtung` entfällt ersatzlos – mit garantiert nicht-leerem Kategorienbestand nach
+der automatischen Ersteinrichtung ist sie überflüssig.
+
+| Testgruppe | Prüft |
+|---|---|
+| `ErsteinrichtungAbschlussPersistenzTests` (erweitert, Paket A) | T-19-Anteile mit markierter „Bar"-Eingabe: atomarer Abschluss mit genau einem Speichervorgang, injizierter Fehler ohne Teilbestand und Wiederholung ohne Duplikat, No-op bei vorhandenem Bestand ohne Änderung einer bereits markierten Fremdquelle. **T-25 (neu, Paket B):** dieselbe No-op-Zusicherung über einen echten Neustart – dateibasierter Store, geschlossen und mit einem komplett frischen `SwiftDataSpeicher` erneut geöffnet. |
+| `StammdatenEinrichtungTests` (erweitert, Paket A) | `istStandard` wird nur für Eingaben weitergereicht, die es ausdrücklich anfordern – bestehende Aufrufer ohne die Angabe bleiben unmarkiert. |
+| `UpdateFaehigkeitTests` (neu, **T-45**, **T-46**) | Ein direkt in `SchemaV6` aufgebauter Bestand (zwei Kategorien, zwei Zahlungsquellen mit einer markierten, ein Händler mit Standardkategorie **und** Logo-Deskriptor – keine echte Bilddatei, die kommt erst Schritt 7) wird geschlossen und erneut geöffnet; danach laufen alle zu diesem Zeitpunkt existierenden Startpfade (automatische Ersteinrichtung als No-op, Papierkorb-Bereinigung, Wiederholungslauf – Verwaisten-Bereinigung existiert erst ab Schritt 7). T-45 vergleicht einen einzelnen Zyklus gegen die Ausgangslage, T-46 drei aufeinanderfolgende Zyklen gegen dieselbe Ausgangslage. T-44 (Migration `SchemaV5` → `SchemaV6`) existiert bereits seit Schritt 3 in `MigrationTests.swift` und wird hier nicht wiederholt. |
+| `AppStartUITests` (neu, ersetzt `EinrichtungUITests`) | **T-36:** frischer Start ohne Einrichtungsbildschirm – Tab-Leiste erscheint direkt, Standardkategorien existieren, und der gemeinsame Helfer `pruefeGenauEineMarkierteBarZeile(in:)` belegt „genau eine Zahlungsquellen-Zeile mit Label exakt „Bar, Standard"" **und** „keine zusätzliche Zeile mit Label exakt „Bar"" (`app.buttons.matching(NSPredicate(label ==))`, nicht der `stammdaten.zahlungsquelle.standard`-Identifier – der bezeichnet nur das Badge, SwiftUI kombiniert Name und Badge zur ganzen Zeile). Beweist das nur für tatsächlich materialisierte Listenzeilen; eine Dublette außerhalb des sichtbaren Bereichs würde der exakte Label-Vergleich nicht erfassen. **Fehler-/Retry-Nachweis:** ein neues, ausschließlich mit `UI_TESTS_IN_MEMORY_SPEICHER=1` wirksames Launch-Flag `UI_TESTS_ERSTVERSUCH_EINRICHTUNG_SCHLAEGT_FEHL=1` lässt `AusgabenApp.wirfUITestFehlerFallsAngefordert(...)` **nach** der bereits erfolgreich abgeschlossenen Ersteinrichtung, unmittelbar vor der Veröffentlichung, einmalig einen festen Testfehler werfen (`@State`-Zähler `uiTestEinrichtungsfehlerBereitsAusgeloest` übersteht den Retry) – adressiert gezielt den zuvor ungeprüften „späten" Fehlerpfad. Der Test erwartet den Fehlerzustand (`initialisierung.fehler`), genau einen Tipp auf „Erneut versuchen" und danach denselben Nachweis wie T-36 – **kein** Nachweis der Wiedereintritts-Sperre selbst (`AusgabenModelContainer.erzeugeInMemory()` liefert je Aufruf einen frischen, leeren Container; ein Retry beginnt also mit leerem Bestand, eine Dublette aus dem ersten Versuch wäre über diesen Test gar nicht beobachtbar), keiner der Hintergrundlaufzahl und keiner des Bestandserhalts über einen Container-Neustart (dafür: Codeprüfung sowie T-25/T-45/T-46). |
+| `StandardZahlungsquelleUITests` (angepasst) | `testEinzigeZahlungsquelleIstAlsStandardGekennzeichnet` und `testStandardquelleKannAusgewaehltUndGewechseltWerden` archivieren „Bar" zuerst (neuer Helfer `archiviereBar(in:)`, „keine verbleibt"-Fall der Nachfolgeentscheidung – der einzige über die reguläre UI erreichbare Weg zu einer unmarkierten Ausgangslage trotz automatisch angelegtem „Bar"), bevor sie wie zuvor prüfen. Fachliche Assertions unverändert. Die beiden übrigen Tests (`testArchivierenDerStandardquelleVerlangtEineNachfolgeentscheidung`, `testNeueErfassungWirdMitDerStandardquelleVorbelegt`) legen ihre Standardquelle explizit fest und benötigten keine Anpassung. |
+| `SicherungImportUITests` (B-6-Fixture korrigiert) | `Testdateien.schreibeMarkierteNeueZahlungsquelleDatei(an:)` trägt jetzt `sortierung: 100` statt `1` – mit automatisch angelegtem „Bar" (sortierung 0) rückt „Lokal-Standard" auf sortierung 1 und hätte sonst mit der Fixture kollidiert; E-10 Regel 4 hätte den Gleichstand über die zur Testlaufzeit zufällige lokale UUID statt über die sortierung entschieden. Rollen-/Namens- und Abbruchassertions unverändert. |
+| `UITestUnterstuetzung.starteAppNachEinrichtung(...)` | Bleibt als Alias auf `starteAppFrisch(...)` bestehen (keine Umbenennung der 67 bestehenden Aufrufstellen) – tippt nicht mehr auf einen entfallenen Überspringen-Button. |
+| `WiederholungErzeugungAppStartUITests` (Kommentar korrigiert) | Unverändertes Testverhalten; der interne `abschliessen(...)`-Aufruf in `seedeWiederholungsTestserieFallsAngefordert(...)` ist seit Schritt 5 ein garantiertes No-op, da die automatische Ersteinrichtung bereits davor läuft. |
+
+**Entfernt:** `Ausgaben/Einrichtung/EinrichtungAnsicht.swift`, `AusgabenUITests/EinrichtungUITests.swift`
+sowie das nun ungenutzte Feld `AppRepositories.ersteinrichtungAbschluss` (einziger Konsument war die
+entfallene Ansicht). Aus `Ausgaben/Localizable.xcstrings` entfernt: alle `einrichtung.*`- und
+`fehler.einrichtung.*`-Schlüssel; neu: `initialisierung.erneut_versuchen`.
+
+**Bewusst nicht Teil von Schritt 5:** Löschen der aktuellen iPhone-Installation (E-18, separater
+Schritt beim nächsten Gerätebuild), Logo-/Backup-Änderungen (Schritt 7/8), Händlerverwaltung
+(Schritt 6), jede Geräteprüfung (G-6/G-9), Vorziehen von Stopp B.
+
+**Offene P9.1-Geräteprüfungen nach Schritt 5:** unverändert G-0, G-3, G-4, G-5 aus Schritt 2 sowie
+Stopp B – weiterhin vom Benutzer zurückgestellt, nicht mit Schritt 5 nachgeholt. Neu hinzu: G-6
+(frischer Start ohne Einrichtungsbildschirm) und G-9 (Update-Prüfung, I-15) folgen erst nach der
+Geräteprüfung dieses Schritts.
 
 ## Prüfkette stellt sicher
 

@@ -39,9 +39,23 @@ final class PapierkorbUITests: XCTestCase {
         XCTAssertTrue(verwaltungTab.waitForExistence(timeout: 3))
         verwaltungTab.tap()
         let papierkorbEintrag = app.descendants(matching: .any)["verwaltung.papierkorb.eintrag"]
-        XCTAssertTrue(papierkorbEintrag.waitForExistence(timeout: 3))
+        // Seit P9.1 Schritt 5 existiert „Bar" bereits als zusätzliche Zeile vor diesem Eintrag –
+        // Scroll-Ausweich gegen den dokumentierten Fallstrick „Lists sind lazy"
+        // (`docs/testing/README.md`), analog `SicherungImportUITests`.
+        XCTAssertTrue(scrolleBisSichtbar(papierkorbEintrag, in: app))
         papierkorbEintrag.tap()
         XCTAssertTrue(app.descendants(matching: .any)["papierkorb.liste"].waitForExistence(timeout: 3))
+    }
+
+    /// Sucht `element`, scrollt bei Bedarf mehrfach nach oben – Ausweich gegen den dokumentierten
+    /// Fallstrick „Lists sind lazy" (`docs/testing/README.md`), analog `SicherungImportUITests`.
+    @MainActor
+    private func scrolleBisSichtbar(_ element: XCUIElement, in app: XCUIApplication, maxVersuche: Int = 4) -> Bool {
+        for _ in 0..<maxVersuche {
+            if element.waitForExistence(timeout: 1) { return true }
+            app.swipeUp()
+        }
+        return element.waitForExistence(timeout: 1)
     }
 
     @MainActor

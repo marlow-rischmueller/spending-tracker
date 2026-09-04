@@ -1,0 +1,79 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -scheme Ausgaben -destination "platform=iOS Simulator,name=iPhone 17 Pro" "-only-testing:AusgabenUITests/WiederholungErzeugungAppStartUITests" -parallel-testing-enabled NO
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  Ausgaben: /Users/marlow/Documents/Bewerbungen/app_coding_test @ local
+
+2026-09-04 16:22:13.605 xcodebuild[40307:778007] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-09-04 16:22:27.744196+0200 AusgabenUITests-Runner[40509:780034] [Default] Running tests...
+objc[40509]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10bb54310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10a868398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-09-04 16:22:31.242.
+Test Suite 'AusgabenUITests.xctest' started at 2026-09-04 16:22:31.243.
+Test Suite 'WiederholungErzeugungAppStartUITests' started at 2026-09-04 16:22:31.243.
+Test Case '-[AusgabenUITests.WiederholungErzeugungAppStartUITests testFaelligeSerieErzeugtBeimAppStartSichtbareAusgabenOhneManuelleInteraktion]' started.
+    t =     0.00s Start Test at 2026-09-04 16:22:31.244
+    t =     0.14s Set Up
+    t =     0.14s Open com.marlow.ausgaben
+    t =     0.14s     Launch com.marlow.ausgaben
+2026-09-04 16:22:31.451 xcodebuild[40307:778007] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 16:22:31.451 xcodebuild[40307:778007] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.24s         Setting up automation session
+    t =     2.18s         Wait for com.marlow.ausgaben to idle
+    t =     3.52s Waiting 3.0s for "Ausgaben" Button to exist
+    t =     4.55s     Checking `Expect predicate `existsNoRetry == 1` for object "Ausgaben" Button`
+    t =     4.55s         Checking existence of `"Ausgaben" Button`
+    t =     4.66s Tap "Ausgaben" Button
+    t =     4.66s     Wait for com.marlow.ausgaben to idle
+    t =     4.66s     Find the "Ausgaben" Button
+    t =     4.70s     Check for interrupting elements affecting "Ausgaben" Button
+    t =     4.74s     Synthesize event
+    t =     4.75s         Scroll element to visible
+    t =     4.75s         Find the "Ausgaben" Button
+    t =     4.79s         Computed hit point {-1, -1} after scrolling to visible
+    t =     5.17s     Wait for com.marlow.ausgaben to idle
+    t =     5.18s Waiting 5.0s for Any (First Match) to exist
+    t =     6.21s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     6.21s         Checking existence of `Any (First Match)`
+    t =     6.27s         Capturing element debug description
+    t =     7.19s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     7.19s         Checking existence of `Any (First Match)`
+    t =     7.26s         Capturing element debug description
+    t =     8.19s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     8.19s         Checking existence of `Any (First Match)`
+    t =     8.28s         Capturing element debug description
+    t =     9.20s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     9.20s         Checking existence of `Any (First Match)`
+    t =     9.29s         Capturing element debug description
+    t =    10.18s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    10.18s         Checking existence of `Any (First Match)`
+    t =    10.25s         Capturing element debug description
+    t =    10.25s     Checking existence of `Any (First Match)`
+    t =    10.32s Collecting debug information to assist test failure triage
+    t =    10.32s     Requesting snapshot of accessibility hierarchy for app with pid 40536
+/Users/marlow/Documents/Bewerbungen/app_coding_test/AusgabenUITests/WiederholungErzeugungAppStartUITests.swift:41: error: -[AusgabenUITests.WiederholungErzeugungAppStartUITests testFaelligeSerieErzeugtBeimAppStartSichtbareAusgabenOhneManuelleInteraktion] : XCTAssertTrue failed - Der App-Start-Auslöser muss ohne jede manuelle Interaktion wiederkehrend erzeugte Ausgaben sichtbar hinterlassen.
+    t =    10.59s Tear Down
+Test Case '-[AusgabenUITests.WiederholungErzeugungAppStartUITests testFaelligeSerieErzeugtBeimAppStartSichtbareAusgabenOhneManuelleInteraktion]' failed (10.871 seconds).
+Test Suite 'WiederholungErzeugungAppStartUITests' failed at 2026-09-04 16:22:42.116.
+	 Executed 1 test, with 1 failure (0 unexpected) in 10.871 (10.873) seconds
+Test Suite 'AusgabenUITests.xctest' failed at 2026-09-04 16:22:42.117.
+	 Executed 1 test, with 1 failure (0 unexpected) in 10.871 (10.874) seconds
+Test Suite 'Selected tests' failed at 2026-09-04 16:22:42.117.
+	 Executed 1 test, with 1 failure (0 unexpected) in 10.871 (10.875) seconds
+2026-09-04 16:22:53.713 xcodebuild[40307:778007] [MT] IDETestOperationsObserverDebug: 39.838 elapsed -- Testing started completed.
+2026-09-04 16:22:53.714 xcodebuild[40307:778007] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-09-04 16:22:53.714 xcodebuild[40307:778007] [MT] IDETestOperationsObserverDebug: 39.838 sec, +39.838 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Logs/Test/Test-Ausgaben-2026.09.04_16-22-13-+0200.xcresult
+
+Failing tests:
+	WiederholungErzeugungAppStartUITests.testFaelligeSerieErzeugtBeimAppStartSichtbareAusgabenOhneManuelleInteraktion()
+
+** TEST EXECUTE FAILED **
+
+Testing started
+EXIT_CODE=65
