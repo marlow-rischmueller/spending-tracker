@@ -122,7 +122,8 @@ Review-Sitzung war technisch nicht fortsetzbar; der Reviewer erhielt diesen pers
 Erstbericht, den vollständigen Diff und alle Rohlogs als Kontext, gemäß `CLAUDE.md` §8). Prüfte
 ausschließlich B-1/B-2/B-3/N-1 bis N-7 sowie dadurch verursachte Regressionen.
 
-**Alle neun Befunde sachlich bestätigt behoben, keine Regression durch die Nachbesserung selbst.**
+**Alle zehn Befunde (B-1, B-2, B-3, N-1 bis N-7) sachlich bestätigt behoben, keine Regression durch
+die Nachbesserung selbst.**
 Der Reviewer prüfte nicht nur „Datei geändert", sondern rechnete die B-2-Beweisführung eigenständig
 nach (Auszählung aller 15 UI-Testklassen gegen alle Logs) und führte selbst
 `swift test --filter "UpdateFaehigkeitTests|ErsteinrichtungAbschlussPersistenzTests|StammdatenEinrichtungTests"`

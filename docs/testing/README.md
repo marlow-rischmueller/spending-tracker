@@ -1149,22 +1149,35 @@ Standardkategorie-Auswahl von einer gepushten `.pickerStyle(.navigationLink)`-Li
 `.pickerStyle(.inline)` umgestellt (alle ~8 Optionen direkt im Formular sichtbar, kein separater,
 für die Diagnose zusätzlich verwirrender Bildschirm).
 
-**Regressionsnachweis:** Domäne/Persistenz (`HaendlerTests`, `HaendlerRepositoryVertragsTests`,
-`HaendlerRepositoryPersistenzTests`, `HaendlerStandardkategorieUndLogoPersistenzTests`) 51/51 grün.
-`HaendlerUITests` isoliert 8/8 grün. Batch-Regression der von der neuen Händler-Section in
-`VerwaltungAnsicht.swift` potenziell betroffenen Nachbar-Klassen (`VerwaltungUITests`,
-`StandardZahlungsquelleUITests`, `SicherungImportUITests`, `RegelnUITests`, `PapierkorbUITests`,
-`ErfassungDetailUITests`) grün bis auf zwei Fälle in `RegelnUITests` – beide nachweislich
-schritt-6-unabhängig, da `RegelnUITests.swift` seit dem Schritt-5-Abschlusscommit (`420f9f5`)
-unverändert ist (`git diff 420f9f5 -- AusgabenUITests/RegelnUITests.swift` liefert keinen Diff):
-`testVergangeneTermineNacherzeugenErstelltTatsaechlichAusgabenInDerVergangenheit` ist der bereits in
-Schritt 5 diagnostizierte, vorbestehende, kalenderdatumsabhängige Fehlschlag.
-`testPausierenGefolgtVonFortsetzenBleibtNachErneutemLadenLadefaehig` schlägt nur im Verbund mit den
-übrigen elf `RegelnUITests`-Fällen fehl (auch bei isolierter Ausführung von `RegelnUITests` allein,
-ohne jede andere Testklasse), läuft aber sowohl einzeln als auch innerhalb eines eigenen
-`RegelnUITests`-Laufs direkt danach erneut zuverlässig grün – ein reihenfolgeabhängiger,
-vorbestehender Flake ohne Bezug zu einer inhaltlichen Codeänderung. Beide als Folgearbeit
-dokumentiert, nicht in Schritt 6 behoben (P8-Testlogik, außerhalb des freigegebenen Scopes).
+**Regressionsnachweis:** Domäne/Persistenz – gezieltes Protokoll über `HaendlerTests`,
+`HaendlerRepositoryVertragsTests`, `HaendlerRepositoryPersistenzTests`,
+`HaendlerStandardkategorieUndLogoPersistenzTests`: **51 Tests in 4 Suiten grün** (davon 7
+tatsächlich neu für Schritt 6 – 5 in `HaendlerTests`, 2 in `HaendlerRepositoryPersistenzTests`; der
+Rest sind unverändert mitgelaufene Bestandstests). `HaendlerUITests` isoliert 8/8 grün.
+Batch-Regression der von der neuen Händler-Section in `VerwaltungAnsicht.swift` potenziell
+betroffenen Nachbar-Klassen (`VerwaltungUITests`, `StandardZahlungsquelleUITests`,
+`SicherungImportUITests`, `RegelnUITests`, `PapierkorbUITests`, `ErfassungDetailUITests`) grün bis
+auf zwei Fälle in `RegelnUITests`. `RegelnUITests.swift` ist seit dem Schritt-5-Abschlusscommit
+(`420f9f5`) unverändert (`git diff 420f9f5 -- AusgabenUITests/RegelnUITests.swift` liefert keinen
+Diff) – beide Fälle sind damit keine Schritt-6-Codeänderung, aber getrennt zu bewerten:
+
+- `testVergangeneTermineNacherzeugenErstelltTatsaechlichAusgabenInDerVergangenheit` ist der bereits
+  in Schritt 5 diagnostizierte, vorbestehende, kalenderdatumsabhängige Fehlschlag (Filter „Aktueller
+  Monat" verdeckt eine im Vormonat nacherzeugte Ausgabe). Im Batch-Lauf erneut aufgetreten, Ursache
+  bereits an anderer Stelle belegt.
+- `testPausierenGefolgtVonFortsetzenBleibtNachErneutemLadenLadefaehig` schlug im Batch-Lauf fehl.
+  Ein früherer, fälschlich als „isoliert" bezeichneter Nachweis zeigte in Wahrheit den vollständigen
+  Zwölf-Test-Lauf der Klasse, nicht den einzelnen Test – kein gültiger Isolationsnachweis. Ein
+  danach mit vollständig neu erzeugtem Testprodukt (DerivedData gelöscht, `build-for-testing` neu)
+  und `test-without-building` seriell **ausschließlich für diesen einen Test** durchgeführter Lauf
+  gegen denselben Commit war **grün, Exit 0**
+  (`docs/reviews/p9-1-schritt-6-nachtrag-logs/regeln-pausieren-einzeltest-isoliert-gruen.log`). Der
+  Fehlschlag im parallelen Batch ist damit auf dem aktuellen Stand isoliert nicht reproduzierbar –
+  eine konkrete Ursache (Testreihenfolge, Ressourcenlage der parallelen Simulator-Klone o. Ä.) ist
+  **nicht belegt**, nur die Nichtreproduzierbarkeit in Isolation.
+
+Beide Fälle als Folgearbeit dokumentiert, nicht in Schritt 6 behoben (P8-Testlogik bzw. ungeklärte
+Batch-Ursache, außerhalb des freigegebenen Scopes).
 
 ## Prüfkette stellt sicher
 

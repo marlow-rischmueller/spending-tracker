@@ -1,0 +1,26 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Ausgaben.xcodeproj -scheme Ausgaben -destination "platform=iOS Simulator,name=iPhone 17 Pro" test-without-building "-only-testing:AusgabenUITests/RegelnUITests/testPausierenGefolgtVonFortsetzenBleibtNachErneutemLadenLadefaehig"
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  Ausgaben: /Users/marlow/Documents/Bewerbungen/app_coding_test @ local
+
+2026-09-04 22:34:01.576 xcodebuild[70976:1473982] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-09-04 22:34:32.317 xcodebuild[70976:1473982] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 22:34:32.317 xcodebuild[70976:1473982] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 22:35:28.780 xcodebuild[70976:1473982] [MT] IDETestOperationsObserverDebug: 86.388 elapsed -- Testing started completed.
+2026-09-04 22:35:28.780 xcodebuild[70976:1473982] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-09-04 22:35:28.780 xcodebuild[70976:1473982] [MT] IDETestOperationsObserverDebug: 86.388 sec, +86.388 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Logs/Test/Test-Ausgaben-2026.09.04_22-34-01-+0200.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
+Test suite 'RegelnUITests' started on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (71178)'
+Test case 'RegelnUITests.testPausierenGefolgtVonFortsetzenBleibtNachErneutemLadenLadefaehig()' passed on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (71178)' (56.475 seconds)
+
+EXIT_CODE=0
