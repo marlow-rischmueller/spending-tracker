@@ -351,6 +351,33 @@ der Anker, an dem ein erneuter Import die Datei wiederherstellt (E-9) – ihn un
 wäre ein stiller Datenverlust. Über die Repository-Schreibpfade kann eine Mischform nicht entstehen,
 weil `schreibeFachfelder(_:_:)` die vier Felder stets gemeinsam setzt oder gemeinsam löscht.
 
+### Die Logodateien selbst (P9.1 Schritt 7, ADR-011)
+
+Seit Schritt 7 werden die Bytes tatsächlich abgelegt – ausschließlich über den Vertrag
+`HaendlerLogoSpeicher` und seine dateibasierte Umsetzung `DateibasierterHaendlerLogoSpeicher`
+(`Foundation`/`FileManager`/`CryptoKit`, ohne SwiftData). Drei **Geschwisterverzeichnisse** unter
+`Application Support/`:
+
+| Verzeichnis | Zweck | Lebensdauer |
+|---|---|---|
+| `Haendlerlogos/` | Live-Bestand, `<haendlerUUID>.jpg`, einzige Quelle für Anzeige und Export | dauerhaft |
+| `Haendlerlogos.eingehend/` | Phase 1 eines Imports: bereits gegen die Prüfsumme verifizierte eingehende Bytes | nur während eines Imports |
+| `Haendlerlogos.vorherig/` | Phase 3/4: der vor einer vollständigen Wiederherstellung **verschobene** (nicht gelöschte) Live-Bestand | bleibt bestehen, solange der Abgleich Fehler meldet |
+
+Dass es Geschwister und keine Unterverzeichnisse sind, ist die strukturelle Grundlage von T-33: Die
+Verwaisten-Bereinigung liest ausschließlich reguläre `<UUID>.jpg`-Dateien **direkt** im
+Live-Verzeichnis und kann ein Arbeitsverzeichnis gar nicht erfassen.
+
+Geschrieben wird stets atomar (`.atomic`, bzw. `replaceItemAt` beim Übernehmen); ein fehlgeschlagener
+Austausch lässt die vorherige Datei unverändert. Auf iOS trägt jede Datei zusätzlich die
+Schutzklasse `.complete` (ADR-008 §4.3) – auf macOS, wo die SwiftPM-Tests laufen, lehnt Foundation
+diese Option ab und sie entfällt dort. Nach jedem Schreibvorgang wird die Datei **erneut gelesen**
+und gegen ihre Prüfsumme bestätigt, bevor der Deskriptor als gültig gilt.
+
+**Löschen der App löscht `Haendlerlogos/` mit** – Datenbank, Sicherungsstände und Logodateien liegen
+alle im App-Container. Ein Update über die bestehende Installation lässt sie unangetastet (I-15). Der
+Rückweg nach einem Löschen ist ausschließlich die JSON-Sicherung der Formatversion 2 (Schritt 8).
+
 **Referentielle Integrität der Standardkategorie liegt in der Repository-Schicht** (E-1, ADR-004 §4).
 Sie wird an **drei** Stellen durchgesetzt, weil es drei Wege in den Bestand gibt:
 

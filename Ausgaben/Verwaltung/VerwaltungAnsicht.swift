@@ -120,11 +120,9 @@ private struct VerwaltungInhaltAnsicht: View {
                                 onAenderung: { await laden() }
                             )
                         } label: {
-                            StammdatenZeile(
-                                name: einzelnerHaendler.anzeigename,
-                                symbol: einzelnerHaendler.symbol,
-                                farbeHex: nil,
-                                archiviert: einzelnerHaendler.archiviert
+                            HaendlerZeile(
+                                haendler: einzelnerHaendler,
+                                logoSpeicher: repositories.haendlerLogos
                             )
                         }
                     }

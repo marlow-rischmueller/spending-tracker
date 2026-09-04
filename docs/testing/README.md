@@ -1179,6 +1179,42 @@ Diff) – beide Fälle sind damit keine Schritt-6-Codeänderung, aber getrennt z
 Beide Fälle als Folgearbeit dokumentiert, nicht in Schritt 6 behoben (P8-Testlogik bzw. ungeklärte
 Batch-Ursache, außerhalb des freigegebenen Scopes).
 
+## Testgruppen in P9.1 Schritt 7 (Händlerlogos)
+
+Schritt 7 legt erstmals **Nutzlast außerhalb der Datenbank** an. Der Prüfschwerpunkt liegt deshalb
+nicht auf der Oberfläche, sondern auf dem tatsächlichen Dateisystemzustand: welche Datei nach welcher
+Operation in welchem der drei Verzeichnisse liegt und ob ihr Inhalt zur Prüfsumme passt.
+
+| Testgruppe | Prüft |
+|---|---|
+| `HaendlerLogoSpeicherTests` (neu, Domäne) | Der dateibasierte Speicher gegen ein **echtes** temporäres Verzeichnis: schreiben/lesen/ersetzen/entfernen (letzteres idempotent); Deskriptor passt bit-genau zu den Bytes; fehlende Datei → `.fehlt` und `LogoDateiFehler.dateiFehlt`; nachträglich veränderte Datei **gleicher Länge** → `.pruefsummeAbweichend`; 256 KB exakt zulässig, ein Byte mehr abgelehnt **ohne** Dateispur; abweichende Kantenlänge abgelehnt; **atomarer Erhalt**: bei schreibgeschütztem Live-Verzeichnis schlägt der Ersatz fehl und die alte Datei bleibt bit-identisch und prüfsummenrichtig; `bereitstellen(_:)` schreibt nur nach `.eingehend/` und sammelt **alle** Fehler (Prüfsumme, Größe, Format) statt beim ersten abzubrechen, ohne halbe Dateien zu hinterlassen; `uebernehmen(haendlerIDs:)` übernimmt genau die genannten IDs und verwirft die übrigen (E-8: keine stille Verliererdatei); Zurückstellen **verschiebt** statt zu löschen und überschreibt einen älteren Rückstellbestand nicht; nur reguläre `<UUID>.jpg`-Dateien direkt im Live-Verzeichnis zählen (Fremddateien, Unterverzeichnisse, `.eingehend/`, `.vorherig/` nicht). |
+| `LogoZuschnittTests` (neu, Domäne) | Die reine Zuschnittsmathematik (R-6): Ausgangszustand ist das zentrierte größtmögliche Quadrat – geprüft für Quer-, Hoch- und quadratisches Format; das Ergebnis liegt bei **jeder** Kombination aus Zoom und (auch absurdem) Versatz vollständig im Bild und bleibt quadratisch; Verschieben wirkt gegenläufig auf den Ausschnitt; Begrenzung an **allen vier** Rändern exakt bündig; in der kürzeren Richtung gibt es bei Mindestzoom keinen Spielraum; Zoom auf [1, 4] begrenzt inkl. `NaN`; Unterschreiten des Mindestzooms ist wirkungslos; Zoom verkleinert proportional; leeres Bild/leerer Rahmen liefert `.zero` statt einer Division durch null. |
+| `LogoKompressionTests` (neu, Domäne) | Die Qualitätskaskade – geprüft wird **die Anzahl und Reihenfolge der Kodierversuche**, nicht nur die Ausgabegröße: 0,8 reicht → genau ein Aufruf; exakt 256 KB → ebenfalls nur ein Aufruf (Grenze als „mehr als" gelesen); ein Byte darüber → genau ein zweiter Versuch mit 0,6; beide zu groß → Ablehnung **ohne** dritten Versuch; Kodierfehler in Stufe 1 verhindert Stufe 2; deutsche Fehlermeldung benennt Ist- und Grenzwert. |
+| `HaendlerAnzeigeTests` / `HaendlerLogoDeskriptorTests` (neu, Domäne) | Die Fallbackkette E-7 vollständig ausgeprägt (gültiges Logo → Logo; jeder unbrauchbare Befund → Symbol, sonst `storefront`; kein Befund → nie Logo) und der sichtbare Zustand „Logo nicht lesbar"; ausdrücklich mitgeprüft, dass der Deskriptor dabei **unverändert** bleibt (I-7). Prüfsumme gegen den bekannten SHA-256-Wert der leeren Byte-Folge; Deskriptor erkennt abweichende Bytes auch bei **gleicher Länge**. |
+| `HaendlerLogoBereinigungPersistenzTests` (neu, Persistenz) | **T-33** gegen echten `SwiftDataSpeicher` **und** echten Dateispeicher: Nur Dateien ohne Händlerzeile werden entfernt; ein archivierter Händler behält sein Logo; ein Deskriptor ohne Datei wird nie angetastet; eine bereitgestellte Datei ohne Händlerzeile überlebt die Bereinigung (läse sie das Arbeitsverzeichnis mit, würde sie genau hier einen laufenden Import beschädigen); solange ein Rückstellbestand existiert, wird gar nicht bereinigt; nach dessen Abschluss bereinigt derselbe Aufruf wieder regulär. Zusätzlich: Namens- und Standardkategorieänderung lassen Deskriptor **und** Datei unverändert; I-4 bleibt durchgesetzt. |
+| `HaendlerLogoUITests` (neu, XCUITest) | Logo wählen ersetzt das Symbol (I-4) und ist prüfsummenrichtig lesbar; das Logo überlebt eine Namensänderung; **Abbrechen im Zuschnitt** lässt Symbol und Deskriptorzustand unverändert; „Logo entfernen" führt auf das Ersatzsymbol und gibt die zuvor gesperrte Symbolauswahl wieder frei (Auflösung des Schritt-6-Zwischenzustands); die Verwaltungsliste bleibt nach dem Logowechsel unverändert bedienbar. |
+
+**Testhook und seine Grenzen.** `PhotosPicker` und echte Kneif-/Ziehgesten sind nicht zuverlässig
+automatisierbar. Statt sie mit Sleeps, Doppel-Taps, privaten APIs oder vorgetäuschten Berechtigungen
+zu umgehen, ersetzt `UI_TESTS_LOGO_TESTBILD` – nur gemeinsam mit `UI_TESTS_IN_MEMORY_SPEICHER`
+wirksam – **ausschließlich die Bildquelle**: Ein vom Testlauf erzeugtes, bewusst nicht quadratisches
+PNG wird direkt eingelesen. Zuschnittsberechnung, Aufbereitung (512er-JPEG, Qualitätskaskade) und
+`HaendlerLogoSpeicher` laufen unverändert echt; der Hook täuscht keine Berechtigung vor und umgeht
+keine Prüfung. Die Logodateien liegen im UI-Test in einem eigenen temporären Verzeichnis, nicht in
+`Application Support/`.
+
+**Bekannte Grenze der automatisierten Prüfung.** Die Dateischutzklasse `.complete` (ADR-008 §4.3)
+ist eine iOS-Eigenschaft; auf macOS, wo die SwiftPM-Tests laufen, lehnt Foundation sowohl die
+Schreiboption `.completeFileProtection` als auch das Verzeichnisattribut `.protectionKey` ab
+(`NSCocoaErrorDomain` 513), weshalb beide dort entfallen. **Die Schutzklasse selbst ist damit nicht
+durch einen automatisierten Test belegt** – nur der Produktivpfad iOS setzt sie. Die Atomarität des
+Austauschs gilt auf beiden Plattformen und wird auf beiden geprüft.
+
+**Ausdrücklich offen: G-1 und G-2.** Dass der `PhotosPicker` ohne Berechtigungsdialog öffnet und
+kein Eintrag unter Einstellungen → Datenschutz → Fotos entsteht (G-1) sowie die tatsächliche
+Gestenbedienung des Zuschnitts (G-2) sind Geräteprüfungen. Sie wurden **nicht** ausgeführt und
+bleiben offen; kein Testnachweis dieses Schritts behauptet etwas anderes.
+
 ## Prüfkette stellt sicher
 
 Die lokale Prüfkette `scripts/pruefen.sh` erzwingt:

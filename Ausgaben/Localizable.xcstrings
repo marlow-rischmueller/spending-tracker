@@ -1297,6 +1297,116 @@
         }
       }
     },
+    "haendler.logo.entfernen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logo entfernen"
+          }
+        }
+      }
+    },
+    "haendler.logo.hinweis": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Logo wird quadratisch auf 512 × 512 Pixel zugeschnitten. Ein Händler hat entweder ein Logo oder ein Symbol."
+          }
+        }
+      }
+    },
+    "haendler.logo.neu_waehlen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logo neu wählen"
+          }
+        }
+      }
+    },
+    "haendler.logo.nicht_lesbar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logo nicht lesbar"
+          }
+        }
+      }
+    },
+    "haendler.logo.nicht_lesbar.hinweis": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Logodatei fehlt oder passt nicht zu den gespeicherten Angaben. „Logo neu wählen“ ersetzt sie, „Logo entfernen“ verwirft sie. Ein erneuter Import derselben Sicherung stellt sie wieder her."
+          }
+        }
+      }
+    },
+    "haendler.logo.titel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logo"
+          }
+        }
+      }
+    },
+    "haendler.logo.waehlen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logo wählen"
+          }
+        }
+      }
+    },
+    "haendler.logo.zuschnitt.hinweis": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausschnitt durch Verschieben und Zoomen wählen. Die Vorschau entspricht der späteren Darstellung."
+          }
+        }
+      }
+    },
+    "haendler.logo.zuschnitt.titel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logo zuschneiden"
+          }
+        }
+      }
+    },
+    "haendler.logo.zuschnitt.uebernehmen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernehmen"
+          }
+        }
+      }
+    },
+    "haendler.logo.zuschnitt.zoom": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom"
+          }
+        }
+      }
+    },
     "import.abbrechen.schaltflaeche": {
       "extractionState": "manual",
       "localizations": {

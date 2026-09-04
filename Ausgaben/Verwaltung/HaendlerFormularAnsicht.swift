@@ -9,9 +9,12 @@ import SwiftUI
 struct HaendlerFormularAnsicht: View {
     let titel: LocalizedStringKey
     /// `true`, solange der bearbeitete Händler ein eigenes Logo trägt (I-4: Symbol und Logo schließen
-    /// sich aus). Das Formular kann in Schritt 6 kein Logo entfernen – das bleibt einer späteren
-    /// Logo-Verwaltungs-Iteration vorbehalten –, zeigt deshalb statt des Symbolgitters nur einen
-    /// Hinweis; Name und Standardkategorie bleiben unabhängig davon änderbar.
+    /// sich aus). Das Formular zeigt dann statt des Symbolgitters einen Hinweis; Name und
+    /// Standardkategorie bleiben unabhängig davon änderbar.
+    ///
+    /// Seit Schritt 7 ist dieser Zustand auflösbar: „Logo entfernen" in `HaendlerDetailAnsicht`
+    /// löscht Deskriptor und Datei, danach steht das Symbolgitter wieder zur Verfügung. Symbol und
+    /// Logo sind dabei zu keinem Zeitpunkt gleichzeitig gesetzt.
     let hatLogo: Bool
     /// Die Kategorienliste wird von dieser Ansicht selbst geladen (statt vom Aufrufer vorgeladen
     /// übergeben zu werden): Ein als `let` übergebenes, zum Zeitpunkt der Sheet-Erstellung bereits
@@ -69,6 +72,7 @@ struct HaendlerFormularAnsicht: View {
                     Section {
                         Text("haendler.formular.symbol.logo_vorhanden.hinweis")
                             .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("haendler.formular.symbol.logo_vorhanden.hinweis")
                     }
                 } else {
                     Section("stammdaten.formular.symbol") {

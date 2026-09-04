@@ -1,0 +1,233 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Ausgaben.xcodeproj -scheme Ausgaben -destination "platform=iOS Simulator,id=607B54BB-707E-42E5-BAEC-5C266BEC588B" "-only-testing:AusgabenUITests/HaendlerUITests" "-only-testing:AusgabenUITests/VerwaltungUITests" "-only-testing:AusgabenUITests/HaendlerLogoUITests" test
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  Ausgaben: /Users/marlow/Documents/Bewerbungen/app_coding_test @ local
+
+2026-09-04 23:29:15.479 xcodebuild[79153:1626964] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (7 targets)
+    Target 'AusgabenUITests' in project 'Ausgaben'
+        ➜ Explicit dependency on target 'Ausgaben' in project 'Ausgaben'
+    Target 'AusgabenTests' in project 'Ausgaben'
+        ➜ Explicit dependency on target 'Ausgaben' in project 'Ausgaben'
+    Target 'Ausgaben' in project 'Ausgaben'
+        ➜ Explicit dependency on target 'AusgabenDomain' in project 'Ausgaben'
+        ➜ Explicit dependency on target 'AusgabenPersistenz' in project 'Ausgaben'
+    Target 'AusgabenPersistenz' in project 'Ausgaben'
+        ➜ Explicit dependency on target 'AusgabenPersistenz' in project 'Ausgaben'
+        ➜ Explicit dependency on target 'AusgabenDomain' in project 'Ausgaben'
+    Target 'AusgabenPersistenz' in project 'Ausgaben'
+        ➜ Explicit dependency on target 'AusgabenDomain' in project 'Ausgaben'
+    Target 'AusgabenDomain' in project 'Ausgaben'
+        ➜ Explicit dependency on target 'AusgabenDomain' in project 'Ausgaben'
+    Target 'AusgabenDomain' in project 'Ausgaben' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/marlow/Documents/Bewerbungen/app_coding_test/Ausgaben/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/xcstringstool compile --dry-run --output-directory /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Intermediates.noindex/Ausgaben.build/Debug-iphonesimulator/Ausgaben.build /Users/marlow/Documents/Bewerbungen/app_coding_test/Ausgaben/Localizable.xcstrings
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: d2cda7c6536b7cdb0d4b12df55d02e21
+Build description path: /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Intermediates.noindex/XCBuildData/d2cda7c6536b7cdb0d4b12df55d02e21.xcbuilddata
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk /Users/marlow/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-6cfe768891a92b912361537c460fe42b.sdkstatcache
+    cd /Users/marlow/Documents/Bewerbungen/app_coding_test/Ausgaben.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -o /Users/marlow/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-6cfe768891a92b912361537c460fe42b.sdkstatcache
+
+CopySwiftLibs /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app (in target 'Ausgaben' from project 'Ausgaben' at path '/Users/marlow/Documents/Bewerbungen/app_coding_test/Ausgaben.xcodeproj')
+    cd /Users/marlow/Documents/Bewerbungen/app_coding_test
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/Ausgaben.debug.dylib --scan-folder /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/Frameworks --scan-folder /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/PlugIns --scan-folder /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/SystemExtensions --scan-folder /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/Extensions --platform iphonesimulator --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Intermediates.noindex/Ausgaben.build/Debug-iphonesimulator/Ausgaben.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+ProcessInfoPlistFile /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/Info.plist /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Intermediates.noindex/Ausgaben.build/Debug-iphonesimulator/Ausgaben.build/empty-Ausgaben.plist (in target 'Ausgaben' from project 'Ausgaben' at path '/Users/marlow/Documents/Bewerbungen/app_coding_test/Ausgaben.xcodeproj')
+    cd /Users/marlow/Documents/Bewerbungen/app_coding_test
+    builtin-infoPlistUtility /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Intermediates.noindex/Ausgaben.build/Debug-iphonesimulator/Ausgaben.build/empty-Ausgaben.plist -producttype com.apple.product-type.application -genpkginfo /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Intermediates.noindex/Ausgaben.build/Debug-iphonesimulator/Ausgaben.build/assetcatalog_generated_info.plist -o /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/Info.plist
+
+ProcessInfoPlistFile /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/PlugIns/AusgabenTests.xctest/Info.plist /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Intermediates.noindex/Ausgaben.build/Debug-iphonesimulator/AusgabenTests.build/empty-AusgabenTests.plist (in target 'AusgabenTests' from project 'Ausgaben' at path '/Users/marlow/Documents/Bewerbungen/app_coding_test/Ausgaben.xcodeproj')
+    cd /Users/marlow/Documents/Bewerbungen/app_coding_test
+    builtin-infoPlistUtility /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Intermediates.noindex/Ausgaben.build/Debug-iphonesimulator/AusgabenTests.build/empty-AusgabenTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform iphonesimulator -o /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/PlugIns/AusgabenTests.xctest/Info.plist
+
+CopySwiftLibs /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/PlugIns/AusgabenTests.xctest (in target 'AusgabenTests' from project 'Ausgaben' at path '/Users/marlow/Documents/Bewerbungen/app_coding_test/Ausgaben.xcodeproj')
+    cd /Users/marlow/Documents/Bewerbungen/app_coding_test
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/PlugIns/AusgabenTests.xctest/AusgabenTests --scan-folder /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/PlugIns/AusgabenTests.xctest/Frameworks --scan-folder /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/PlugIns/AusgabenTests.xctest/PlugIns --scan-folder /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/PlugIns/AusgabenTests.xctest/SystemExtensions --scan-folder /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/PlugIns/AusgabenTests.xctest/Extensions --platform iphonesimulator --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/PlugIns/AusgabenTests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Intermediates.noindex/Ausgaben.build/Debug-iphonesimulator/AusgabenTests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+ProcessInfoPlistFile /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/AusgabenUITests-Runner.app/PlugIns/AusgabenUITests.xctest/Info.plist /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Intermediates.noindex/Ausgaben.build/Debug-iphonesimulator/AusgabenUITests.build/empty-AusgabenUITests.plist (in target 'AusgabenUITests' from project 'Ausgaben' at path '/Users/marlow/Documents/Bewerbungen/app_coding_test/Ausgaben.xcodeproj')
+    cd /Users/marlow/Documents/Bewerbungen/app_coding_test
+    builtin-infoPlistUtility /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Intermediates.noindex/Ausgaben.build/Debug-iphonesimulator/AusgabenUITests.build/empty-AusgabenUITests.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Intermediates.noindex/Ausgaben.build/Debug-iphonesimulator/AusgabenUITests.build/ProductTypeInfoPlistAdditions.plist -o /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/AusgabenUITests-Runner.app/PlugIns/AusgabenUITests.xctest/Info.plist
+
+2026-09-04 23:29:43.082 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 23:29:43.082 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 23:30:14.342 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 23:30:14.342 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 23:30:21.290 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 23:30:21.290 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 23:31:06.605 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 23:31:06.605 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 23:31:15.231 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 23:31:15.231 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 23:31:47.930 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 23:31:47.930 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 23:31:59.493 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 23:31:59.493 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 23:32:27.829 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 23:32:27.829 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 23:32:27.850 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 23:32:27.850 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 23:32:29.676 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 23:32:29.676 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 23:32:49.972 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 23:32:49.972 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 23:32:50.828 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 23:32:50.828 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 23:33:12.215 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 23:33:12.215 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 23:33:28.910 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 23:33:28.910 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 23:33:31.258 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 23:33:31.258 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 23:33:42.691 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 23:33:42.691 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 23:33:43.959 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 23:33:43.959 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 23:33:54.330 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 23:33:54.330 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 23:34:18.599 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 23:34:18.599 xcodebuild[79153:1626964] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 23:34:29.118 xcodebuild[79153:1629420]  iOSSimulator: 62CC4E00-DF43-4C1E-BA12-76C338CFE71A: Failed to launch app with identifier: com.marlow.AusgabenUITests.xctrunner and options: {
+    "activate_suspended" = 1;
+    arguments =     (
+    );
+    environment =     {
+        "APP_DISTRIBUTOR_ID_OVERRIDE" = "com.apple.AppStore";
+        "CA_ASSERT_MAIN_THREAD_TRANSACTIONS" = 0;
+        "CA_DEBUG_TRANSACTIONS" = 0;
+        "DYLD_FRAMEWORK_PATH" = "/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator:/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/PackageFrameworks:/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks";
+        "DYLD_INSERT_LIBRARIES" = "/usr/lib/libRPAC.dylib:/Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib";
+        "DYLD_LIBRARY_PATH" = "/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator:/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib";
+        "LLVM_PROFILE_FILE" = "/var/folders/2k/5dyhkmbs3_n5fvz4bnctjv1w0000gn/T/com.marlow.AusgabenUITests.xctrunner/797D05DC-F9BC-4C8F-B9D1-B5CEB5D4CF5B-79153-00000145B7175AB3/1CBE5C04-751E-4918-B4E5-20B79A2E654F-%p%c.profraw";
+        NSApplicationQuitWithoutSuddenTermination = YES;
+        NSUnbufferedIO = YES;
+        "OS_ACTIVITY_DT_MODE" = YES;
+        "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT" = 1;
+        "PERFC_ENABLE_PROFILE_MODE" = 1;
+        "PERFC_RESET_INSERT_LIBRARIES" = 1;
+        "PERFC_SUPPRESS_SYSTEM_REPORTS" = 1;
+        "RUN_DESTINATION_DEVICE_NAME" = "Clone 3 of iPhone 17 Pro";
+        "RUN_DESTINATION_DEVICE_PLATFORM_IDENTIFIER" = "com.apple.platform.iphonesimulator";
+        "RUN_DESTINATION_DEVICE_UDID" = "62CC4E00-DF43-4C1E-BA12-76C338CFE71A";
+        "SQLITE_ENABLE_THREAD_ASSERTIONS" = 1;
+        "SWIFT_BACKTRACE" = "enable=no";
+        TERM = dumb;
+        "XCODE_SCHEME_NAME" = Ausgaben;
+        "XCODE_TEST_PLAN_NAME" = Ausgaben;
+        XCTestBundleInjectPath = "/usr/lib/libRPAC.dylib:/Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib";
+        XCTestBundlePath = "PlugIns/AusgabenUITests.xctest";
+        XCTestConfigurationFilePath = "";
+        XCTestSessionIdentifier = "7D8175CA-DBCF-42C4-BF6A-7650F654A929";
+        "__XCODE_BUILT_PRODUCTS_DIR_PATHS" = "/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator";
+        "__XPC_DYLD_FRAMEWORK_PATH" = "/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator";
+        "__XPC_DYLD_LIBRARY_PATH" = "/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator";
+        "__XPC_LLVM_PROFILE_FILE" = "/var/folders/2k/5dyhkmbs3_n5fvz4bnctjv1w0000gn/T/com.marlow.AusgabenUITests.xctrunner/797D05DC-F9BC-4C8F-B9D1-B5CEB5D4CF5B-79153-00000145B7175AB3/1CBE5C04-751E-4918-B4E5-20B79A2E654F-%p%c.profraw";
+    };
+    stderr = "/dev/ttys004";
+    stdout = "/dev/ttys004";
+    "terminate_running_process" = 1;
+    "wait_for_debugger" = 1;
+} (error = Error Domain=FBSOpenApplicationServiceErrorDomain Code=1 "Simulator device failed to launch com.marlow.AusgabenUITests.xctrunner." UserInfo={NSLocalizedDescription=Simulator device failed to launch com.marlow.AusgabenUITests.xctrunner., NSUnderlyingError=0x8a132bd80 {Error Domain=FBSOpenApplicationServiceErrorDomain Code=1 "The request to open "com.marlow.AusgabenUITests.xctrunner" failed." UserInfo={BSErrorCodeDescription=RequestDenied, NSLocalizedDescription=The request to open "com.marlow.AusgabenUITests.xctrunner" failed., NSUnderlyingError=0x89df27690 {Error Domain=FBProcessExit Code=64 "The process failed to launch." UserInfo={NSUnderlyingError=0x89df248d0 {Error Domain=RBSRequestErrorDomain Code=5 "Launch failed." UserInfo=0x891db1d80 (not displayed)}, BSErrorCodeDescription=launch-failed, NSLocalizedFailureReason=The process failed to launch.}}, FBSOpenApplicationRequestID=0xbd16, NSLocalizedFailureReason=The request was denied by service delegate (SBMainWorkspace).}}, NSLocalizedFailureReason=The request was denied by service delegate (SBMainWorkspace)., FBSOpenApplicationRequestID=0xbd16, SimCallingSelector=launchApplicationWithID:options:pid:error:, BSErrorCodeDescription=RequestDenied})
+2026-09-04 23:34:40.497 xcodebuild[79153:1627004]  iOSSimulator: 86FA7D3D-EAB1-4F4B-B3E9-6B1A6ACAB763: Failed to launch app with identifier: com.marlow.AusgabenUITests.xctrunner and options: {
+    "activate_suspended" = 1;
+    arguments =     (
+    );
+    environment =     {
+        "APP_DISTRIBUTOR_ID_OVERRIDE" = "com.apple.AppStore";
+        "CA_ASSERT_MAIN_THREAD_TRANSACTIONS" = 0;
+        "CA_DEBUG_TRANSACTIONS" = 0;
+        "DYLD_FRAMEWORK_PATH" = "/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator:/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/PackageFrameworks:/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks";
+        "DYLD_INSERT_LIBRARIES" = "/usr/lib/libRPAC.dylib:/Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib";
+        "DYLD_LIBRARY_PATH" = "/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator:/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib";
+        "LLVM_PROFILE_FILE" = "/var/folders/2k/5dyhkmbs3_n5fvz4bnctjv1w0000gn/T/com.marlow.AusgabenUITests.xctrunner/31E1F2DD-5623-44B8-8CF6-7F415BE312B2-79153-00000145F8525BE3/81EBA425-6B3C-4D32-8676-3BDAF5222B22-%p%c.profraw";
+        NSApplicationQuitWithoutSuddenTermination = YES;
+        NSUnbufferedIO = YES;
+        "OS_ACTIVITY_DT_MODE" = YES;
+        "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT" = 1;
+        "PERFC_ENABLE_PROFILE_MODE" = 1;
+        "PERFC_RESET_INSERT_LIBRARIES" = 1;
+        "PERFC_SUPPRESS_SYSTEM_REPORTS" = 1;
+        "RUN_DESTINATION_DEVICE_NAME" = "Clone 5 of iPhone 17 Pro";
+        "RUN_DESTINATION_DEVICE_PLATFORM_IDENTIFIER" = "com.apple.platform.iphonesimulator";
+        "RUN_DESTINATION_DEVICE_UDID" = "86FA7D3D-EAB1-4F4B-B3E9-6B1A6ACAB763";
+        "SQLITE_ENABLE_THREAD_ASSERTIONS" = 1;
+        "SWIFT_BACKTRACE" = "enable=no";
+        TERM = dumb;
+        "XCODE_SCHEME_NAME" = Ausgaben;
+        "XCODE_TEST_PLAN_NAME" = Ausgaben;
+        XCTestBundleInjectPath = "/usr/lib/libRPAC.dylib:/Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib";
+        XCTestBundlePath = "PlugIns/AusgabenUITests.xctest";
+        XCTestConfigurationFilePath = "";
+        XCTestSessionIdentifier = "802C99D7-23CE-4FBF-9517-E13E274E339B";
+        "__XCODE_BUILT_PRODUCTS_DIR_PATHS" = "/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator";
+        "__XPC_DYLD_FRAMEWORK_PATH" = "/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator";
+        "__XPC_DYLD_LIBRARY_PATH" = "/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator";
+        "__XPC_LLVM_PROFILE_FILE" = "/var/folders/2k/5dyhkmbs3_n5fvz4bnctjv1w0000gn/T/com.marlow.AusgabenUITests.xctrunner/31E1F2DD-5623-44B8-8CF6-7F415BE312B2-79153-00000145F8525BE3/81EBA425-6B3C-4D32-8676-3BDAF5222B22-%p%c.profraw";
+    };
+    stderr = "/dev/ttys007";
+    stdout = "/dev/ttys007";
+    "terminate_running_process" = 1;
+    "wait_for_debugger" = 1;
+} (error = Error Domain=FBSOpenApplicationServiceErrorDomain Code=1 "Simulator device failed to launch com.marlow.AusgabenUITests.xctrunner." UserInfo={NSLocalizedDescription=Simulator device failed to launch com.marlow.AusgabenUITests.xctrunner., NSUnderlyingError=0x8a34e7db0 {Error Domain=FBSOpenApplicationServiceErrorDomain Code=1 "The request to open "com.marlow.AusgabenUITests.xctrunner" failed." UserInfo={BSErrorCodeDescription=RequestDenied, NSLocalizedDescription=The request to open "com.marlow.AusgabenUITests.xctrunner" failed., NSUnderlyingError=0x8a34e7a50 {Error Domain=FBProcessExit Code=64 "The process failed to launch." UserInfo={NSUnderlyingError=0x8a34e7ea0 {Error Domain=RBSRequestErrorDomain Code=5 "Launch failed." UserInfo=0x894130b40 (not displayed)}, BSErrorCodeDescription=launch-failed, NSLocalizedFailureReason=The process failed to launch.}}, FBSOpenApplicationRequestID=0xd50b, NSLocalizedFailureReason=The request was denied by service delegate (SBMainWorkspace).}}, NSLocalizedFailureReason=The request was denied by service delegate (SBMainWorkspace)., FBSOpenApplicationRequestID=0xd50b, SimCallingSelector=launchApplicationWithID:options:pid:error:, BSErrorCodeDescription=RequestDenied})
+2026-09-04 23:34:48.474 xcodebuild[79153:1626964] [MT] IDETestOperationsObserverDebug: 330.212 elapsed -- Testing started completed.
+2026-09-04 23:34:48.474 xcodebuild[79153:1626964] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-09-04 23:34:48.474 xcodebuild[79153:1626964] [MT] IDETestOperationsObserverDebug: 330.212 sec, +330.212 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Logs/Test/Test-Ausgaben-2026.09.04_23-29-15-+0200.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
+Test suite 'HaendlerLogoUITests' started on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (79351)'
+Test case 'HaendlerLogoUITests.testAbbrechenImZuschnittLaesstDenZustandUnveraendert()' passed on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (79351)' (30.206 seconds)
+Test suite 'HaendlerUITests' started on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (79669)'
+Test case 'HaendlerLogoUITests.testLogoEntfernenGibtDieSymbolauswahlWiederFrei()' passed on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (79351)' (52.303 seconds)
+Test case 'HaendlerUITests.testAbbrechenImFormularLaesstZustandUnveraendert()' passed on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (79669)' (53.201 seconds)
+Test case 'HaendlerLogoUITests.testLogoUeberlebtNamensaenderung()' passed on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (79351)' (41.381 seconds)
+Test case 'HaendlerUITests.testArchivierenUndEntarchivieren()' passed on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (79669)' (44.202 seconds)
+Test case 'HaendlerUITests.testHaendlerAnlegenMitStandardkategorieUndSymbol()' passed on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (79669)' (28.301 seconds)
+Test suite 'VerwaltungUITests' started on 'Clone 4 of iPhone 17 Pro - AusgabenUITests-Runner (80321)'
+Test case 'HaendlerLogoUITests.testLogoWaehlenErsetztDasSymbol()' passed on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (79351)' (41.749 seconds)
+Test case 'HaendlerUITests.testHaendlerAnlegenOhneStandardkategorie()' passed on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (79669)' (22.178 seconds)
+Test case 'VerwaltungUITests.testAnheftenBringtKategorieInDieSchnellkategorienDerErfassung()' passed on 'Clone 4 of iPhone 17 Pro - AusgabenUITests-Runner (80321)' (22.230 seconds)
+Test case 'HaendlerLogoUITests.testVerwaltungslisteZeigtDenHaendlerNachDemLogoWechselWeiterhin()' passed on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (79351)' (37.622 seconds)
+Test case 'VerwaltungUITests.testArchivierteKategorieWirdDurchNurAktiveAnzeigenAusgeblendet()' passed on 'Clone 4 of iPhone 17 Pro - AusgabenUITests-Runner (80321)' (21.345 seconds)
+Test case 'VerwaltungUITests.testNeueKategorieKannAngelegtWerden()' passed on 'Clone 4 of iPhone 17 Pro - AusgabenUITests-Runner (80321)' (16.700 seconds)
+Test case 'HaendlerUITests.testHaendlerStandardkategorieAendernLaesstBestehendeAusgabeUnveraendert()' passed on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (79669)' (41.278 seconds)
+Test case 'HaendlerUITests.testLeererNameVerhindertSpeichern()' passed on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (79669)' (11.435 seconds)
+Test case 'VerwaltungUITests.testNeueZahlungsquelleKannAngelegtWerden()' passed on 'Clone 4 of iPhone 17 Pro - AusgabenUITests-Runner (80321)' (15.063 seconds)
+Test case 'VerwaltungUITests.testSonstigesKannNichtArchiviertWerden()' passed on 'Clone 4 of iPhone 17 Pro - AusgabenUITests-Runner (80321)' (10.385 seconds)
+Test case 'VerwaltungUITests.testStandardkategorienSindInDerVerwaltungSichtbar()' passed on 'Clone 4 of iPhone 17 Pro - AusgabenUITests-Runner (80321)' (10.565 seconds)
+Test case 'HaendlerUITests.testStandardkategorieAendernUndEntfernen()' passed on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (79669)' (35.885 seconds)
+Test case 'HaendlerUITests.testSymbolWaehlenUndAendern()' passed on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (79669)' (30.089 seconds)

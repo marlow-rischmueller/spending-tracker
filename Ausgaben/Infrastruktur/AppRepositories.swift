@@ -25,6 +25,9 @@ struct AppRepositories: Sendable {
     let importSchreiber: any ImportSchreiber
     /// Seit P6: lokale Sicherungsstände (F-22) – siehe `SicherungsVerwaltung`.
     let sicherungsVerwaltung: any SicherungsVerwaltung
+    /// Seit P9.1 Schritt 7: Logodateien der Händler außerhalb der Datenbank (E-3) – siehe
+    /// `HaendlerLogoSpeicher`.
+    let haendlerLogos: any HaendlerLogoSpeicher
     /// Seit P7: wiederkehrende Ausgaben (F-11 bis F-16) – die eigentliche Regelverwaltungs-UI folgt
     /// erst in P8 (Entscheidung 10 der P7-Akzeptanzmatrix); die Repositories liegen hier bereits für
     /// die spätere Oberfläche bereit.

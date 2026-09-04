@@ -21,8 +21,17 @@ import XCTest
 ///   auf den übergebenen Pfad, sodass „Datei wählen“ im Import-Ablauf ohne den nicht automatisierbaren
 ///   System-Dateidialog eine vorbereitete Testdatei einliest. `nil` (Vorgabe) lässt die Variable
 ///   ungesetzt, für alle Tests ohne Import-Bezug.
+/// - Parameter mitLogoTestbild: Setzt zusätzlich `UI_TESTS_LOGO_TESTBILD` (`HaendlerDetailAnsicht.swift`)
+///   auf den Pfad einer vorbereiteten Bilddatei. „Logo wählen“ liest sie dann direkt ein, statt den
+///   `PhotosPicker` zu öffnen – der Systemdialog ist nicht zuverlässig automatisierbar. Der Hook
+///   ersetzt **ausschließlich die Bildquelle**: Zuschnittsberechnung, Aufbereitung und
+///   `HaendlerLogoSpeicher` laufen unverändert echt, und er täuscht keine Berechtigung vor.
 @MainActor
-func starteAppFrisch(mitAutofokus: Bool = false, mitImportDatei pfad: String? = nil) -> XCUIApplication {
+func starteAppFrisch(
+    mitAutofokus: Bool = false,
+    mitImportDatei pfad: String? = nil,
+    mitLogoTestbild logoPfad: String? = nil
+) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchEnvironment["UI_TESTS_IN_MEMORY_SPEICHER"] = "1"
     if !mitAutofokus {
@@ -30,6 +39,9 @@ func starteAppFrisch(mitAutofokus: Bool = false, mitImportDatei pfad: String? = 
     }
     if let pfad {
         app.launchEnvironment["UI_TESTS_IMPORT_DATEI_PFAD"] = pfad
+    }
+    if let logoPfad {
+        app.launchEnvironment["UI_TESTS_LOGO_TESTBILD"] = logoPfad
     }
     app.launch()
     return app
@@ -41,8 +53,12 @@ func starteAppFrisch(mitAutofokus: Bool = false, mitImportDatei pfad: String? = 
 /// bestehenden Aufrufstellen bestehen, die einen bereits eingerichteten Bestand voraussetzen und nicht
 /// selbst den Einrichtungspfad prüfen (dafür: `AppStartUITests`).
 @MainActor
-func starteAppNachEinrichtung(mitAutofokus: Bool = false, mitImportDatei pfad: String? = nil) -> XCUIApplication {
-    starteAppFrisch(mitAutofokus: mitAutofokus, mitImportDatei: pfad)
+func starteAppNachEinrichtung(
+    mitAutofokus: Bool = false,
+    mitImportDatei pfad: String? = nil,
+    mitLogoTestbild logoPfad: String? = nil
+) -> XCUIApplication {
+    starteAppFrisch(mitAutofokus: mitAutofokus, mitImportDatei: pfad, mitLogoTestbild: logoPfad)
 }
 
 extension XCUIApplication {

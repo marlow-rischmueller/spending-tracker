@@ -33,8 +33,9 @@ app_coding_test/
 │   ├── Infrastruktur/AppRepositories.swift  # Environment-Bündel der Stammdaten-Repositories (ab P4)
 │   ├── Navigation/WurzelAnsicht.swift  # TabView über die fünf Bereiche aus F-24
 │   ├── Verwaltung/                 # Stammdatenverwaltung: Kategorien, Unterkategorien,
-│   │                               # Zahlungsquellen, F-06/F-07/F-08 (ab P4); Händler ohne Logo,
-│   │                               # F-05 (ab P9.1 Schritt 6)
+│   │                               # Zahlungsquellen, F-06/F-07/F-08 (ab P4); Händler,
+│   │                               # F-05 (ab P9.1 Schritt 6), mit eigenem Logo,
+│   │                               # Zuschnitt und Fallbackkette (ab P9.1 Schritt 7)
 │   ├── Papierkorb/                 # Papierkorb gelöschter Ausgaben, F-10 (ab P6)
 │   ├── Sicherung/                  # Sicherungsstände, JSON-Export/-Import, F-21/F-22 (ab P6)
 │   ├── Uebersicht/, Auswertungen/  # je ein Platzhalter-View
@@ -348,6 +349,20 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   bleibt bestehen und wird direkt aus `AusgabenApp.initialisieren()` mit der Zahlungsquelle „Bar"
   (als Standard markiert) aufgerufen, bevor die Wurzelansicht erscheint – bei bereits vorhandenem
   Kategorienbestand ein garantiertes No-op (I-11).
+  **P9.1 Schritt 7 (Händlerlogos, ADR-011):** Neue Domänenbausteine
+  `Repositories/HaendlerLogoSpeicher.swift` (Vertrag) und
+  `Repositories/DateibasierterHaendlerLogoSpeicher.swift` (Umsetzung auf
+  `Foundation`/`FileManager`/`CryptoKit`, ohne SwiftData), `Erfassung/LogoZuschnitt.swift` (reine
+  Zuschnittsmathematik, R-6), `Erfassung/LogoKompression.swift` (Qualitätskaskade 0,8 → einmalig
+  0,6 → Ablehnung), `Entitaeten/HaendlerAnzeige.swift` (Fallbackkette E-7 als reine Regel) und
+  `Einrichtung/HaendlerLogoBereinigung.swift` (Verwaiste, T-33; einziger Aufruf im App-Start).
+  Neu im App-Ziel unter `Ausgaben/Verwaltung/`: `HaendlerLogoAufbereiter.swift` (UIKit – dekodieren,
+  zuschneiden, 512er-JPEG; enthält bewusst keine eigene Regel), `HaendlerLogoZuschnittAnsicht.swift`
+  (`PhotosPicker`-Ausschnitt mit Verschieben/Zoomen) und `HaendlerDarstellung.swift`
+  (`HaendlerDarstellung` als zentraler Darstellungsbaustein plus `HaendlerZeile` für die
+  Verwaltungsliste). `AppRepositories` erhält `haendlerLogos`. Die Bilddateien liegen unter
+  `Application Support/Haendlerlogos/` samt den Arbeitsverzeichnissen `.eingehend/` und `.vorherig/`
+  – Details in [`persistenz-schema.md`](persistenz-schema.md).
 - **P5 (abgeschlossen):** Zwei-Schritt-Erfassung einmaliger Ausgaben (F-02, F-04, F-09) unter
   `Ausgaben/Erfassung/` (`ErfassungAnsicht`, `ErfassungDetailAnsicht`, `RueckgaengigZustand`/
   `RueckgaengigBanner`) sowie eine einfache, chronologische Ausgabenliste mit Bearbeiten-Einstieg

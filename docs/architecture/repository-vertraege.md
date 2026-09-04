@@ -378,6 +378,43 @@ die von der Normalisierung gelöschten Markierungen und die eingehende Markierun
 behalten"-Duplikat bewusst nicht erbt (Neuanlage-Semantik, E-10 Regel 2) – letztere sieht die
 Normalisierung nicht, sie bliebe ohne eigenen Ausweis still.
 
+## Händlerlogos (P9.1 Schritt 7, E-3, E-9, ADR-011)
+
+`HaendlerLogoSpeicher` steht bewusst **neben** den fünf Repository-Protokollen, nicht in ihnen: Er
+verwaltet Dateien im Dateisystem, nicht Zeilen in der Datenbank, kennt keine `EntitaetsMetadaten` und
+vergibt keine Änderungskennungen – dieselbe Trennung wie bei `SicherungsVerwaltung` (ADR-007 §4.3).
+Er ist die **einzige** Stelle im Projekt, die eine Logodatei öffnet, schreibt oder löscht.
+
+Zusicherungen des Vertrags:
+
+- **Kein ungeprüfter Lesepfad.** `lesen(haendlerID:deskriptor:)` wirft, sobald die Datei fehlt, nicht
+  lesbar ist oder die SHA-256-Prüfsumme abweicht. Jede angezeigte oder exportierte Byte-Folge ist
+  damit gegen ihren Deskriptor belegt.
+- **Der Deskriptor entsteht nur hier.** `schreiben(haendlerID:daten:kantenlaenge:)` berechnet
+  Prüfsumme und Bytegröße selbst, schreibt atomar, liest die Datei erneut, bestätigt sie und liefert
+  erst dann den `HaendlerLogo`-Deskriptor. Kein Aufrufer konstruiert einen Deskriptor eigenhändig,
+  deshalb können Datei und Deskriptor über diesen Weg nicht auseinanderlaufen.
+- **Grenzen werden vor jedem Schreibvorgang geprüft** (Format `jpeg`, Kantenlänge 512, höchstens
+  256 KB, E-5) – eine abgelehnte Datei hinterlässt keine Spur.
+- **`befund(haendlerID:deskriptor:)` wirft nie.** Anzeige (E-7) und der abschließende Import-Abgleich
+  (E-9 Phase 4) prüfen viele Händler nacheinander und müssen jeden Fall benennen können, statt beim
+  ersten Fehler abzubrechen.
+- **Die Phasen-Operationen sammeln Fehler.** `bereitstellen(_:)` und `uebernehmen(haendlerIDs:)`
+  liefern `[LogoDateiFehler]` – Händler-ID plus Fehlerart als `Equatable`-Wert, damit ein Bericht
+  geprüft und nicht nur angezeigt werden kann.
+- **`entfernen(haendlerID:)` ist idempotent**; eine bereits fehlende Datei ist kein Fehler.
+
+Der Speicher ist ein `actor`: Die drei Verzeichnisse tragen keine Transaktionsgarantie, und ein
+laufender Import darf sich nicht mit Anzeige oder Bereinigung verschränken.
+
+**Was der Speicher ausdrücklich nicht tut:** Er kennt die Datenbank nicht und kann deshalb keinen
+Datensatz verändern. Ein Deskriptor ohne passende Datei bleibt bestehen (I-7) – die Entscheidung, ihn
+zu löschen, trifft ausschließlich die Person über „Logo entfernen" in der Händlerverwaltung.
+
+Die Verwaisten-Bereinigung (`HaendlerLogoBereinigung`, Domäne, analog `PapierkorbBereinigung`) läuft
+ausschließlich beim App-Start und entfernt nur Live-Dateien ohne zugehörige Händlerzeile. Sie setzt
+aus, solange ein zurückgestellter Bestand aus einem unvollständig gebliebenen Import existiert.
+
 ## Nicht Teil dieses Pakets
 
 - UI, Fachdaten-Attrappen, konkrete P4–P9-Features.

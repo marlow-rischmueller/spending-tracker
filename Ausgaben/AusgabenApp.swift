@@ -155,6 +155,14 @@ struct AusgabenApp: App {
                 ? FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
                 : try sicherungsVerzeichnisProduktiv()
             let sicherungsVerwaltung = try DateibasierteSicherungsVerwaltung(verzeichnis: sicherungsVerzeichnis)
+            // Logodateien liegen wie die Sicherungsstände außerhalb der Datenbank (E-3, ADR-007
+            // §4.3) und teilen deren Isolation im UI-Test: ein eigenes temporäres Basisverzeichnis
+            // statt `Application Support/`.
+            let logoBasisverzeichnis =
+                verwendetTestSpeicher
+                ? sicherungsVerzeichnis.appendingPathComponent("Logos")
+                : try anwendungsUnterstuetzungsVerzeichnis()
+            let haendlerLogos = try DateibasierterHaendlerLogoSpeicher(basisverzeichnis: logoBasisverzeichnis)
             let neueRepositories = AppRepositories(
                 kategorien: speicher,
                 unterkategorien: speicher,
@@ -166,6 +174,7 @@ struct AusgabenApp: App {
                 installationszustand: speicher,
                 importSchreiber: speicher,
                 sicherungsVerwaltung: sicherungsVerwaltung,
+                haendlerLogos: haendlerLogos,
                 wiederholungsSerien: speicher,
                 wiederholungsRegelVersionen: speicher,
                 wiederholungsVorkommnisse: speicher,
@@ -195,6 +204,15 @@ struct AusgabenApp: App {
             // holt fällige Einträge unverändert nach (Invariante 13, `PapierkorbBereinigung`).
             Task {
                 try? await PapierkorbBereinigung().bereinigen(ausgabeRepository: speicher, heute: uhr.heute())
+            }
+            // Verwaisten-Bereinigung der Logodateien (Matrix Abschnitt 7, T-33). **Dies ist der
+            // einzige Aufruf im gesamten Projekt** – insbesondere ruft der Importpfad sie nicht auf,
+            // womit die Zusicherung „läuft nie unmittelbar nach einem Import" strukturell und nicht
+            // nur zeitlich gilt. Best-Effort im Hintergrund wie die Papierkorb-Bereinigung: Ein
+            // Fehlschlag darf den App-Start nicht blockieren, der nächste Start holt ihn nach.
+            Task {
+                try? await HaendlerLogoBereinigung().bereinigen(
+                    haendlerRepository: speicher, logoSpeicher: haendlerLogos)
             }
         } catch {
             initialisierungsFehler = error.localizedDescription
@@ -255,11 +273,17 @@ struct AusgabenApp: App {
 
     /// `Application Support/Sicherungen/` (ADR-007 §4.3), außerhalb der Datenbankdatei.
     private func sicherungsVerzeichnisProduktiv() throws -> URL {
+        try anwendungsUnterstuetzungsVerzeichnis().appendingPathComponent("Sicherungen")
+    }
+
+    /// `Application Support/` – gemeinsames Basisverzeichnis der Sicherungsstände (ADR-007 §4.3) und
+    /// der Händlerlogos (E-3, Matrix Abschnitt 7).
+    private func anwendungsUnterstuetzungsVerzeichnis() throws -> URL {
         guard
             let verzeichnis = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
         else {
             throw AusgabenModelContainer.Fehler.anwendungsUnterstuetzungsVerzeichnisNichtVerfuegbar
         }
-        return verzeichnis.appendingPathComponent("Sicherungen")
+        return verzeichnis
     }
 }
