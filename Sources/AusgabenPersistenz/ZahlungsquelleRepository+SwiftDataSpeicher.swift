@@ -176,9 +176,10 @@ extension SwiftDataSpeicher {
     /// der Ersteinrichtungsabschluss –, jeweils **innerhalb** derselben Transaktion und **vor** deren
     /// `sichernMitRollback()`. Ein Fehlschlag rollt Import und Normalisierung gemeinsam zurück (T-20b).
     ///
-    /// Wendet exakt dieselbe reine Regel an wie die Wirkungsübersicht
-    /// (`StandardZahlungsquelle.normalisieren(_:)`), damit Vorschau und Schreibvorgang nie
-    /// auseinanderlaufen können.
+    /// Wendet dieselbe Normalisierungsregel an wie die Wirkungsübersicht
+    /// (`StandardZahlungsquelle.normalisieren(_:)`) – siehe `StandardquellenWirkung` in
+    /// `ImportWirkungsUebersicht.swift` für die dort dokumentierte Einschränkung bei einem „beide
+    /// behalten"-Duplikat (andere Identität als die später geschriebene Zeile).
     ///
     /// **Metadaten.** Eine gelöschte Markierung ist eine lokale fachliche Änderung an einer Zeile, die
     /// sonst die (fremde) Kennung ihrer Dateifassung trüge. Ohne neue Kennung hätte die Zeile hier

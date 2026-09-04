@@ -1,0 +1,701 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -scheme Ausgaben -destination "platform=iOS Simulator,name=iPhone 17 Pro" "-only-testing:AusgabenUITests/SicherungImportUITests" -parallel-testing-enabled NO
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  Ausgaben: /Users/marlow/Documents/Bewerbungen/app_coding_test @ local
+
+2026-09-04 12:36:33.784 xcodebuild[30305:550506] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-09-04 12:36:48.154017+0200 AusgabenUITests-Runner[30490:552398] [Default] Running tests...
+2026-09-04 12:36:48.187328+0200 AusgabenUITests-Runner[30490:552519] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-09-04 12:36:48.232339+0200 AusgabenUITests-Runner[30490:552521] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+objc[30490]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10b28c310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10a848398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-09-04 12:36:52.474.
+Test Suite 'AusgabenUITests.xctest' started at 2026-09-04 12:36:52.474.
+Test Suite 'SicherungImportUITests' started at 2026-09-04 12:36:52.475.
+Test Case '-[AusgabenUITests.SicherungImportUITests testFortfahrenIstBeiUnentschiedenemKonfliktGesperrt]' started.
+    t =     0.00s Start Test at 2026-09-04 12:36:52.475
+    t =     0.17s Set Up
+    t =     0.18s Open com.marlow.ausgaben
+    t =     0.18s     Launch com.marlow.ausgaben
+2026-09-04 12:36:52.971 xcodebuild[30305:550506] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 12:36:52.971 xcodebuild[30305:550506] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.53s         Setting up automation session
+    t =     2.40s         Wait for com.marlow.ausgaben to idle
+    t =     3.72s Waiting 3.0s for "einrichtung.ueberspringen" Button to exist
+    t =     4.73s     Checking `Expect predicate `existsNoRetry == 1` for object "einrichtung.ueberspringen" Button`
+    t =     4.73s         Checking existence of `"einrichtung.ueberspringen" Button`
+    t =     4.86s Tap "einrichtung.ueberspringen" Button
+    t =     4.86s     Wait for com.marlow.ausgaben to idle
+    t =     4.86s     Find the "einrichtung.ueberspringen" Button
+    t =     4.91s     Check for interrupting elements affecting "einrichtung.ueberspringen" Button
+    t =     4.96s     Synthesize event
+    t =     5.36s     Wait for com.marlow.ausgaben to idle
+    t =     5.75s Waiting 3.0s for "Verwaltung" Button to exist
+    t =     6.80s     Checking `Expect predicate `existsNoRetry == 1` for object "Verwaltung" Button`
+    t =     6.80s         Checking existence of `"Verwaltung" Button`
+    t =     6.87s Tap "Verwaltung" Button
+    t =     6.87s     Wait for com.marlow.ausgaben to idle
+    t =     6.87s     Find the "Verwaltung" Button
+    t =     6.90s     Check for interrupting elements affecting "gearshape" Button
+    t =     6.92s     Synthesize event
+    t =     7.21s     Wait for com.marlow.ausgaben to idle
+    t =     8.72s Waiting 1.0s for "verwaltung.sicherung.eintrag" Any to exist
+    t =     9.73s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.sicherung.eintrag" Any`
+    t =     9.73s         Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =     9.82s     Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =     9.89s Tap "verwaltung.sicherung.eintrag" Any
+    t =     9.89s     Wait for com.marlow.ausgaben to idle
+    t =     9.89s     Find the "verwaltung.sicherung.eintrag" Any
+    t =     9.95s     Check for interrupting elements affecting "verwaltung.sicherung.eintrag" Button
+    t =    10.01s     Synthesize event
+    t =    10.01s         Scroll element to visible
+    t =    10.02s         Find the "verwaltung.sicherung.eintrag" Button
+    t =    10.09s         Computed hit point {201, 745} after scrolling to visible
+    t =    10.38s     Wait for com.marlow.ausgaben to idle
+    t =    11.17s Waiting 3.0s for "sicherung.import.schaltflaeche" Button to exist
+    t =    12.21s     Checking `Expect predicate `existsNoRetry == 1` for object "sicherung.import.schaltflaeche" Button`
+    t =    12.21s         Checking existence of `"sicherung.import.schaltflaeche" Button`
+    t =    12.27s Tap "sicherung.import.schaltflaeche" Button
+    t =    12.27s     Wait for com.marlow.ausgaben to idle
+    t =    12.27s     Find the "sicherung.import.schaltflaeche" Button
+    t =    12.31s     Check for interrupting elements affecting "sicherung.import.schaltflaeche" Button
+    t =    12.34s     Synthesize event
+    t =    12.64s     Wait for com.marlow.ausgaben to idle
+    t =    13.37s Waiting 3.0s for "import.ansicht" Any to exist
+    t =    14.40s     Checking `Expect predicate `existsNoRetry == 1` for object "import.ansicht" Any`
+    t =    14.40s         Checking existence of `"import.ansicht" Any`
+    t =    14.44s Tap "import.datei_waehlen.schaltflaeche" Button
+    t =    14.44s     Wait for com.marlow.ausgaben to idle
+    t =    14.45s     Find the "import.datei_waehlen.schaltflaeche" Button
+    t =    14.48s     Check for interrupting elements affecting "import.datei_waehlen.schaltflaeche" Button
+    t =    14.52s     Synthesize event
+    t =    14.81s     Wait for com.marlow.ausgaben to idle
+    t =    15.59s Waiting 5.0s for "import.wirkungsuebersicht" Any to exist
+    t =    16.61s     Checking `Expect predicate `existsNoRetry == 1` for object "import.wirkungsuebersicht" Any`
+    t =    16.62s         Checking existence of `"import.wirkungsuebersicht" Any`
+    t =    16.71s Tap "import.fortfahren.schaltflaeche" Button
+    t =    16.71s     Wait for com.marlow.ausgaben to idle
+    t =    16.71s     Find the "import.fortfahren.schaltflaeche" Button
+    t =    16.76s     Check for interrupting elements affecting "import.fortfahren.schaltflaeche" Button
+    t =    16.81s     Synthesize event
+    t =    17.10s     Wait for com.marlow.ausgaben to idle
+    t =    17.96s Waiting 5.0s for "import.ergebnis" Any to exist
+    t =    19.01s     Checking `Expect predicate `existsNoRetry == 1` for object "import.ergebnis" Any`
+    t =    19.01s         Checking existence of `"import.ergebnis" Any`
+    t =    19.09s Tap "import.ergebnis.ok.schaltflaeche" Button
+    t =    19.09s     Wait for com.marlow.ausgaben to idle
+    t =    19.09s     Find the "import.ergebnis.ok.schaltflaeche" Button
+    t =    19.14s     Check for interrupting elements affecting "import.ergebnis.ok.schaltflaeche" Button
+    t =    19.18s     Synthesize event
+    t =    19.47s     Wait for com.marlow.ausgaben to idle
+    t =    19.85s Waiting 3.0s for "Verwaltung" Button to exist
+    t =    20.91s     Checking `Expect predicate `existsNoRetry == 1` for object "Verwaltung" Button`
+    t =    20.91s         Checking existence of `"Verwaltung" Button`
+    t =    20.97s Tap "Verwaltung" Button
+    t =    20.97s     Wait for com.marlow.ausgaben to idle
+    t =    20.97s     Find the "Verwaltung" Button
+    t =    21.01s     Check for interrupting elements affecting "gearshape" Button
+    t =    21.04s     Synthesize event
+    t =    21.33s     Wait for com.marlow.ausgaben to idle
+    t =    22.02s Waiting 1.0s for "verwaltung.sicherung.eintrag" Any to exist
+    t =    23.02s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.sicherung.eintrag" Any`
+    t =    23.02s         Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =    23.09s     Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =    23.16s Tap "verwaltung.sicherung.eintrag" Any
+    t =    23.16s     Wait for com.marlow.ausgaben to idle
+    t =    23.16s     Find the "verwaltung.sicherung.eintrag" Any
+    t =    23.23s     Check for interrupting elements affecting "verwaltung.sicherung.eintrag" Button
+    t =    23.28s     Synthesize event
+    t =    23.58s     Wait for com.marlow.ausgaben to idle
+    t =    24.36s Get number of matches for: Elements matching predicate '"sicherung.zeile" IN identifiers'
+    t =    24.42s Tap "sicherung.import.schaltflaeche" Button
+    t =    24.42s     Wait for com.marlow.ausgaben to idle
+    t =    24.42s     Find the "sicherung.import.schaltflaeche" Button
+    t =    24.45s     Check for interrupting elements affecting "sicherung.import.schaltflaeche" Button
+    t =    24.49s     Synthesize event
+    t =    24.79s     Wait for com.marlow.ausgaben to idle
+    t =    25.42s Waiting 3.0s for "import.ansicht" Any to exist
+    t =    26.46s     Checking `Expect predicate `existsNoRetry == 1` for object "import.ansicht" Any`
+    t =    26.46s         Checking existence of `"import.ansicht" Any`
+    t =    26.52s Tap "import.datei_waehlen.schaltflaeche" Button
+    t =    26.52s     Wait for com.marlow.ausgaben to idle
+    t =    26.52s     Find the "import.datei_waehlen.schaltflaeche" Button
+    t =    26.57s     Check for interrupting elements affecting "import.datei_waehlen.schaltflaeche" Button
+    t =    26.61s     Synthesize event
+    t =    26.91s     Wait for com.marlow.ausgaben to idle
+    t =    27.55s Waiting 5.0s for "import.wirkungsuebersicht" Any to exist
+    t =    28.61s     Checking `Expect predicate `existsNoRetry == 1` for object "import.wirkungsuebersicht" Any`
+    t =    28.61s         Checking existence of `"import.wirkungsuebersicht" Any`
+    t =    28.70s Waiting 3.0s for "import.fortfahren.schaltflaeche" Button to exist
+    t =    29.71s     Checking `Expect predicate `existsNoRetry == 1` for object "import.fortfahren.schaltflaeche" Button`
+    t =    29.72s         Checking existence of `"import.fortfahren.schaltflaeche" Button`
+    t =    29.80s Find the "import.fortfahren.schaltflaeche" Button
+    t =    29.87s Tap "import.abbrechen.schaltflaeche" Button
+    t =    29.87s     Wait for com.marlow.ausgaben to idle
+    t =    29.87s     Find the "import.abbrechen.schaltflaeche" Button
+    t =    29.93s     Check for interrupting elements affecting "import.abbrechen.schaltflaeche" Button
+    t =    29.99s     Synthesize event
+    t =    30.28s     Wait for com.marlow.ausgaben to idle
+    t =    30.92s Waiting 3.0s for "Verwaltung" Button to exist
+    t =    31.96s     Checking `Expect predicate `existsNoRetry == 1` for object "Verwaltung" Button`
+    t =    31.96s         Checking existence of `"Verwaltung" Button`
+    t =    32.02s Tap "Verwaltung" Button
+    t =    32.02s     Wait for com.marlow.ausgaben to idle
+    t =    32.02s     Find the "Verwaltung" Button
+    t =    32.06s     Check for interrupting elements affecting "gearshape" Button
+    t =    32.09s     Synthesize event
+    t =    32.38s     Wait for com.marlow.ausgaben to idle
+    t =    33.07s Waiting 1.0s for "verwaltung.sicherung.eintrag" Any to exist
+    t =    34.08s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.sicherung.eintrag" Any`
+    t =    34.08s         Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =    34.18s     Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =    34.25s Tap "verwaltung.sicherung.eintrag" Any
+    t =    34.25s     Wait for com.marlow.ausgaben to idle
+    t =    34.25s     Find the "verwaltung.sicherung.eintrag" Any
+    t =    34.31s     Check for interrupting elements affecting "verwaltung.sicherung.eintrag" Button
+    t =    34.37s     Synthesize event
+    t =    34.66s     Wait for com.marlow.ausgaben to idle
+    t =    35.44s Get number of matches for: Elements matching predicate '"sicherung.zeile" IN identifiers'
+    t =    35.50s Tap "sicherung.import.schaltflaeche" Button
+    t =    35.50s     Wait for com.marlow.ausgaben to idle
+    t =    35.50s     Find the "sicherung.import.schaltflaeche" Button
+    t =    35.54s     Check for interrupting elements affecting "sicherung.import.schaltflaeche" Button
+    t =    35.57s     Synthesize event
+    t =    35.86s     Wait for com.marlow.ausgaben to idle
+    t =    36.51s Waiting 3.0s for "import.ansicht" Any to exist
+    t =    37.56s     Checking `Expect predicate `existsNoRetry == 1` for object "import.ansicht" Any`
+    t =    37.56s         Checking existence of `"import.ansicht" Any`
+    t =    37.64s Tap "import.datei_waehlen.schaltflaeche" Button
+    t =    37.64s     Wait for com.marlow.ausgaben to idle
+    t =    37.64s     Find the "import.datei_waehlen.schaltflaeche" Button
+    t =    37.68s     Check for interrupting elements affecting "import.datei_waehlen.schaltflaeche" Button
+    t =    37.72s     Synthesize event
+    t =    38.02s     Wait for com.marlow.ausgaben to idle
+    t =    38.52s Waiting 5.0s for "import.wirkungsuebersicht" Any to exist
+    t =    39.56s     Checking `Expect predicate `existsNoRetry == 1` for object "import.wirkungsuebersicht" Any`
+    t =    39.56s         Checking existence of `"import.wirkungsuebersicht" Any`
+    t =    39.64s Waiting 3.0s for "import.konflikt.alle_lokale_behalten.schaltflaeche" Button to exist
+    t =    40.66s     Checking `Expect predicate `existsNoRetry == 1` for object "import.konflikt.alle_lokale_behalten.schaltflaeche" Button`
+    t =    40.67s         Checking existence of `"import.konflikt.alle_lokale_behalten.schaltflaeche" Button`
+    t =    40.75s Tap "import.konflikt.alle_lokale_behalten.schaltflaeche" Button
+    t =    40.75s     Wait for com.marlow.ausgaben to idle
+    t =    40.75s     Find the "import.konflikt.alle_lokale_behalten.schaltflaeche" Button
+    t =    40.81s     Check for interrupting elements affecting "import.konflikt.alle_lokale_behalten.schaltflaeche" Button
+    t =    40.87s     Synthesize event
+    t =    41.16s     Wait for com.marlow.ausgaben to idle
+    t =    41.42s Find the "import.fortfahren.schaltflaeche" Button
+    t =    41.51s Tap "import.fortfahren.schaltflaeche" Button
+    t =    41.51s     Wait for com.marlow.ausgaben to idle
+    t =    41.51s     Find the "import.fortfahren.schaltflaeche" Button
+    t =    41.57s     Check for interrupting elements affecting "import.fortfahren.schaltflaeche" Button
+    t =    41.63s     Synthesize event
+    t =    41.93s     Wait for com.marlow.ausgaben to idle
+    t =    41.93s Waiting 5.0s for "import.ergebnis" Any to exist
+    t =    42.96s     Checking `Expect predicate `existsNoRetry == 1` for object "import.ergebnis" Any`
+    t =    42.96s         Checking existence of `"import.ergebnis" Any`
+    t =    43.02s Tap "import.ergebnis.ok.schaltflaeche" Button
+    t =    43.02s     Wait for com.marlow.ausgaben to idle
+    t =    43.02s     Find the "import.ergebnis.ok.schaltflaeche" Button
+    t =    43.07s     Check for interrupting elements affecting "import.ergebnis.ok.schaltflaeche" Button
+    t =    43.11s     Synthesize event
+    t =    43.41s     Wait for com.marlow.ausgaben to idle
+    t =    43.80s Waiting 3.0s for "Verwaltung" Button to exist
+    t =    44.85s     Checking `Expect predicate `existsNoRetry == 1` for object "Verwaltung" Button`
+    t =    44.85s         Checking existence of `"Verwaltung" Button`
+    t =    44.89s Tap "Verwaltung" Button
+    t =    44.89s     Wait for com.marlow.ausgaben to idle
+    t =    44.89s     Find the "Verwaltung" Button
+    t =    44.92s     Check for interrupting elements affecting "gearshape" Button
+    t =    44.96s     Synthesize event
+    t =    45.25s     Wait for com.marlow.ausgaben to idle
+    t =    45.92s Waiting 1.0s for "verwaltung.sicherung.eintrag" Any to exist
+    t =    46.93s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.sicherung.eintrag" Any`
+    t =    46.93s         Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =    47.02s     Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =    47.09s Tap "verwaltung.sicherung.eintrag" Any
+    t =    47.09s     Wait for com.marlow.ausgaben to idle
+    t =    47.09s     Find the "verwaltung.sicherung.eintrag" Any
+    t =    47.16s     Check for interrupting elements affecting "verwaltung.sicherung.eintrag" Button
+    t =    47.21s     Synthesize event
+    t =    47.51s     Wait for com.marlow.ausgaben to idle
+    t =    48.29s Get number of matches for: Elements matching predicate '"sicherung.zeile" IN identifiers'
+    t =    48.35s Tear Down
+Test Case '-[AusgabenUITests.SicherungImportUITests testFortfahrenIstBeiUnentschiedenemKonfliktGesperrt]' passed (48.705 seconds).
+Test Case '-[AusgabenUITests.SicherungImportUITests testJetztSichernErzeugtSichtbarenNeuenStand]' started.
+    t =     0.00s Start Test at 2026-09-04 12:37:41.183
+    t =     0.02s Set Up
+    t =     0.03s Open com.marlow.ausgaben
+    t =     0.03s     Launch com.marlow.ausgaben
+    t =     0.03s         Terminate com.marlow.ausgaben:30527
+2026-09-04 12:37:42.303 xcodebuild[30305:550506] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 12:37:42.303 xcodebuild[30305:550506] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.34s         Setting up automation session
+    t =     2.18s         Wait for com.marlow.ausgaben to idle
+    t =     3.47s Waiting 3.0s for "einrichtung.ueberspringen" Button to exist
+    t =     4.50s     Checking `Expect predicate `existsNoRetry == 1` for object "einrichtung.ueberspringen" Button`
+    t =     4.50s         Checking existence of `"einrichtung.ueberspringen" Button`
+    t =     4.62s Tap "einrichtung.ueberspringen" Button
+    t =     4.62s     Wait for com.marlow.ausgaben to idle
+    t =     4.62s     Find the "einrichtung.ueberspringen" Button
+    t =     4.66s     Check for interrupting elements affecting "einrichtung.ueberspringen" Button
+    t =     4.70s     Synthesize event
+    t =     5.00s     Wait for com.marlow.ausgaben to idle
+    t =     5.40s Waiting 3.0s for "Verwaltung" Button to exist
+    t =     6.42s     Checking `Expect predicate `existsNoRetry == 1` for object "Verwaltung" Button`
+    t =     6.42s         Checking existence of `"Verwaltung" Button`
+    t =     6.46s Tap "Verwaltung" Button
+    t =     6.46s     Wait for com.marlow.ausgaben to idle
+    t =     6.47s     Find the "Verwaltung" Button
+    t =     6.49s     Check for interrupting elements affecting "gearshape" Button
+    t =     6.52s     Synthesize event
+    t =     6.81s     Wait for com.marlow.ausgaben to idle
+    t =     8.32s Waiting 1.0s for "verwaltung.sicherung.eintrag" Any to exist
+    t =     9.33s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.sicherung.eintrag" Any`
+    t =     9.33s         Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =     9.44s     Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =     9.50s Tap "verwaltung.sicherung.eintrag" Any
+    t =     9.50s     Wait for com.marlow.ausgaben to idle
+    t =     9.50s     Find the "verwaltung.sicherung.eintrag" Any
+    t =     9.57s     Check for interrupting elements affecting "verwaltung.sicherung.eintrag" Button
+    t =     9.62s     Synthesize event
+    t =     9.63s         Scroll element to visible
+    t =     9.63s         Find the "verwaltung.sicherung.eintrag" Button
+    t =     9.71s         Computed hit point {201, 745} after scrolling to visible
+    t =     9.99s     Wait for com.marlow.ausgaben to idle
+    t =    10.79s Waiting 3.0s for "sicherung.leer" Any to exist
+    t =    11.82s     Checking `Expect predicate `existsNoRetry == 1` for object "sicherung.leer" Any`
+    t =    11.83s         Checking existence of `"sicherung.leer" Any`
+    t =    11.89s Tap "sicherung.jetzt_sichern.schaltflaeche" Button
+    t =    11.89s     Wait for com.marlow.ausgaben to idle
+    t =    11.89s     Find the "sicherung.jetzt_sichern.schaltflaeche" Button
+    t =    11.92s     Check for interrupting elements affecting "sicherung.jetzt_sichern.schaltflaeche" Button
+    t =    11.96s     Synthesize event
+    t =    12.26s     Wait for com.marlow.ausgaben to idle
+    t =    13.07s Waiting 3.0s for "sicherung.liste" Any to exist
+    t =    14.11s     Checking `Expect predicate `existsNoRetry == 1` for object "sicherung.liste" Any`
+    t =    14.12s         Checking existence of `"sicherung.liste" Any`
+    t =    14.18s Waiting 3.0s for "sicherung.zeile" Any to exist
+    t =    15.22s     Checking `Expect predicate `existsNoRetry == 1` for object "sicherung.zeile" Any`
+    t =    15.23s         Checking existence of `"sicherung.zeile" Any`
+    t =    15.34s Tear Down
+Test Case '-[AusgabenUITests.SicherungImportUITests testJetztSichernErzeugtSichtbarenNeuenStand]' passed (15.637 seconds).
+Test Case '-[AusgabenUITests.SicherungImportUITests testReferentiellUnvollstaendigeDateiZeigtFehlermeldungOhneNeuenSicherungsstand]' started.
+    t =     0.00s Start Test at 2026-09-04 12:37:56.821
+    t =     0.03s Set Up
+    t =     0.04s Open com.marlow.ausgaben
+    t =     0.04s     Launch com.marlow.ausgaben
+    t =     0.04s         Terminate com.marlow.ausgaben:30587
+2026-09-04 12:37:57.912 xcodebuild[30305:550506] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 12:37:57.912 xcodebuild[30305:550506] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.30s         Setting up automation session
+    t =     2.11s         Wait for com.marlow.ausgaben to idle
+    t =     3.41s Waiting 3.0s for "einrichtung.ueberspringen" Button to exist
+    t =     4.44s     Checking `Expect predicate `existsNoRetry == 1` for object "einrichtung.ueberspringen" Button`
+    t =     4.44s         Checking existence of `"einrichtung.ueberspringen" Button`
+    t =     4.58s Tap "einrichtung.ueberspringen" Button
+    t =     4.58s     Wait for com.marlow.ausgaben to idle
+    t =     4.58s     Find the "einrichtung.ueberspringen" Button
+    t =     4.62s     Check for interrupting elements affecting "einrichtung.ueberspringen" Button
+    t =     4.66s     Synthesize event
+    t =     4.95s     Wait for com.marlow.ausgaben to idle
+    t =     5.36s Waiting 3.0s for "Verwaltung" Button to exist
+    t =     6.39s     Checking `Expect predicate `existsNoRetry == 1` for object "Verwaltung" Button`
+    t =     6.40s         Checking existence of `"Verwaltung" Button`
+    t =     6.45s Tap "Verwaltung" Button
+    t =     6.45s     Wait for com.marlow.ausgaben to idle
+    t =     6.45s     Find the "Verwaltung" Button
+    t =     6.48s     Check for interrupting elements affecting "gearshape" Button
+    t =     6.50s     Synthesize event
+    t =     6.79s     Wait for com.marlow.ausgaben to idle
+    t =     8.28s Waiting 1.0s for "verwaltung.sicherung.eintrag" Any to exist
+    t =     9.29s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.sicherung.eintrag" Any`
+    t =     9.29s         Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =     9.40s     Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =     9.46s Tap "verwaltung.sicherung.eintrag" Any
+    t =     9.46s     Wait for com.marlow.ausgaben to idle
+    t =     9.47s     Find the "verwaltung.sicherung.eintrag" Any
+    t =     9.54s     Check for interrupting elements affecting "verwaltung.sicherung.eintrag" Button
+    t =     9.59s     Synthesize event
+    t =     9.60s         Scroll element to visible
+    t =     9.60s         Find the "verwaltung.sicherung.eintrag" Button
+    t =     9.67s         Computed hit point {201, 745} after scrolling to visible
+    t =     9.96s     Wait for com.marlow.ausgaben to idle
+    t =    10.75s Waiting 3.0s for "sicherung.import.schaltflaeche" Button to exist
+    t =    11.78s     Checking `Expect predicate `existsNoRetry == 1` for object "sicherung.import.schaltflaeche" Button`
+    t =    11.79s         Checking existence of `"sicherung.import.schaltflaeche" Button`
+    t =    11.85s Tap "sicherung.import.schaltflaeche" Button
+    t =    11.85s     Wait for com.marlow.ausgaben to idle
+    t =    11.85s     Find the "sicherung.import.schaltflaeche" Button
+    t =    11.88s     Check for interrupting elements affecting "sicherung.import.schaltflaeche" Button
+    t =    11.91s     Synthesize event
+    t =    12.22s     Wait for com.marlow.ausgaben to idle
+    t =    12.96s Waiting 3.0s for "import.ansicht" Any to exist
+    t =    13.99s     Checking `Expect predicate `existsNoRetry == 1` for object "import.ansicht" Any`
+    t =    13.99s         Checking existence of `"import.ansicht" Any`
+    t =    14.06s Tap "import.datei_waehlen.schaltflaeche" Button
+    t =    14.06s     Wait for com.marlow.ausgaben to idle
+    t =    14.06s     Find the "import.datei_waehlen.schaltflaeche" Button
+    t =    14.10s     Check for interrupting elements affecting "import.datei_waehlen.schaltflaeche" Button
+    t =    14.14s     Synthesize event
+    t =    14.44s     Wait for com.marlow.ausgaben to idle
+    t =    14.47s Waiting 5.0s for Alert (First Match) to exist
+    t =    15.52s     Checking `Expect predicate `existsNoRetry == 1` for object Alert (First Match)`
+    t =    15.52s         Checking existence of `Alert (First Match)`
+    t =    15.54s Tap Button (First Match)
+    t =    15.54s     Wait for com.marlow.ausgaben to idle
+    t =    15.55s     Find the Button (First Match)
+    t =    15.58s     Check for interrupting elements affecting "OK" Button
+    t =    15.64s     Synthesize event
+    t =    15.93s     Wait for com.marlow.ausgaben to idle
+    t =    16.20s Tap "import.abbrechen.schaltflaeche" Button
+    t =    16.20s     Wait for com.marlow.ausgaben to idle
+    t =    16.20s     Find the "import.abbrechen.schaltflaeche" Button
+    t =    16.25s     Check for interrupting elements affecting "import.abbrechen.schaltflaeche" Button
+    t =    16.29s     Synthesize event
+    t =    16.58s     Wait for com.marlow.ausgaben to idle
+    t =    17.21s Waiting 3.0s for "Verwaltung" Button to exist
+    t =    18.27s     Checking `Expect predicate `existsNoRetry == 1` for object "Verwaltung" Button`
+    t =    18.27s         Checking existence of `"Verwaltung" Button`
+    t =    18.32s Tap "Verwaltung" Button
+    t =    18.33s     Wait for com.marlow.ausgaben to idle
+    t =    18.33s     Find the "Verwaltung" Button
+    t =    18.36s     Check for interrupting elements affecting "gearshape" Button
+    t =    18.39s     Synthesize event
+    t =    18.68s     Wait for com.marlow.ausgaben to idle
+    t =    19.39s Waiting 1.0s for "verwaltung.sicherung.eintrag" Any to exist
+    t =    20.40s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.sicherung.eintrag" Any`
+    t =    20.40s         Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =    20.49s     Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =    20.55s Tap "verwaltung.sicherung.eintrag" Any
+    t =    20.55s     Wait for com.marlow.ausgaben to idle
+    t =    20.55s     Find the "verwaltung.sicherung.eintrag" Any
+    t =    20.62s     Check for interrupting elements affecting "verwaltung.sicherung.eintrag" Button
+    t =    20.67s     Synthesize event
+    t =    20.97s     Wait for com.marlow.ausgaben to idle
+    t =    21.73s Waiting 3.0s for "sicherung.leer" Any to exist
+    t =    22.77s     Checking `Expect predicate `existsNoRetry == 1` for object "sicherung.leer" Any`
+    t =    22.77s         Checking existence of `"sicherung.leer" Any`
+    t =    22.81s Tear Down
+Test Case '-[AusgabenUITests.SicherungImportUITests testReferentiellUnvollstaendigeDateiZeigtFehlermeldungOhneNeuenSicherungsstand]' passed (23.095 seconds).
+Test Case '-[AusgabenUITests.SicherungImportUITests testStandardquellenAbschnittZeigtVerworfeneMarkierungUndKuenftigeStandardquelleVorBestaetigung]' started.
+    t =     0.00s Start Test at 2026-09-04 12:38:19.916
+    t =     0.03s Set Up
+    t =     0.03s Open com.marlow.ausgaben
+    t =     0.03s     Launch com.marlow.ausgaben
+    t =     0.03s         Terminate com.marlow.ausgaben:30607
+2026-09-04 12:38:21.025 xcodebuild[30305:550506] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 12:38:21.025 xcodebuild[30305:550506] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.32s         Setting up automation session
+    t =     2.17s         Wait for com.marlow.ausgaben to idle
+    t =     3.47s Waiting 3.0s for "einrichtung.ueberspringen" Button to exist
+    t =     4.47s     Checking `Expect predicate `existsNoRetry == 1` for object "einrichtung.ueberspringen" Button`
+    t =     4.47s         Checking existence of `"einrichtung.ueberspringen" Button`
+    t =     4.61s Tap "einrichtung.ueberspringen" Button
+    t =     4.61s     Wait for com.marlow.ausgaben to idle
+    t =     4.62s     Find the "einrichtung.ueberspringen" Button
+    t =     4.66s     Check for interrupting elements affecting "einrichtung.ueberspringen" Button
+    t =     4.70s     Synthesize event
+    t =     4.99s     Wait for com.marlow.ausgaben to idle
+    t =     5.38s Waiting 3.0s for "Verwaltung" Button to exist
+    t =     6.43s     Checking `Expect predicate `existsNoRetry == 1` for object "Verwaltung" Button`
+    t =     6.43s         Checking existence of `"Verwaltung" Button`
+    t =     6.49s Tap "Verwaltung" Button
+    t =     6.49s     Wait for com.marlow.ausgaben to idle
+    t =     6.49s     Find the "Verwaltung" Button
+    t =     6.52s     Check for interrupting elements affecting "gearshape" Button
+    t =     6.54s     Synthesize event
+    t =     6.83s     Wait for com.marlow.ausgaben to idle
+    t =     8.33s Waiting 3.0s for "verwaltung.liste" Any to exist
+    t =     9.37s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.liste" Any`
+    t =     9.38s         Checking existence of `"verwaltung.liste" Any`
+    t =     9.49s Tap "verwaltung.zahlungsquelle.neu.schaltflaeche" Button
+    t =     9.49s     Wait for com.marlow.ausgaben to idle
+    t =     9.49s     Find the "verwaltung.zahlungsquelle.neu.schaltflaeche" Button
+    t =     9.55s     Check for interrupting elements affecting "verwaltung.zahlungsquelle.neu.schaltflaeche" Button
+    t =     9.61s     Synthesize event
+    t =     9.90s     Wait for com.marlow.ausgaben to idle
+    t =     9.93s Waiting 2.0s for "stammdaten.formular.name" TextField to exist
+    t =    10.98s     Checking `Expect predicate `existsNoRetry == 1` for object "stammdaten.formular.name" TextField`
+    t =    10.98s         Checking existence of `"stammdaten.formular.name" TextField`
+    t =    11.10s Tap "stammdaten.formular.name" TextField
+    t =    11.10s     Wait for com.marlow.ausgaben to idle
+    t =    11.10s     Find the "stammdaten.formular.name" TextField
+    t =    11.18s     Check for interrupting elements affecting "stammdaten.formular.name" TextField
+    t =    11.25s     Synthesize event
+    t =    11.54s     Wait for com.marlow.ausgaben to idle
+    t =    12.09s Type 'Lokal-Standard' into "stammdaten.formular.name" TextField
+    t =    12.09s     Wait for com.marlow.ausgaben to idle
+    t =    13.10s     Find the "stammdaten.formular.name" TextField
+    t =    13.20s     Check for interrupting elements affecting "stammdaten.formular.name" TextField
+    t =    13.28s     Synthesize event
+    t =    13.71s     Wait for com.marlow.ausgaben to idle
+    t =    13.72s Tap "stammdaten.formular.speichern" Button
+    t =    13.72s     Wait for com.marlow.ausgaben to idle
+    t =    13.72s     Find the "stammdaten.formular.speichern" Button
+    t =    13.83s     Check for interrupting elements affecting "stammdaten.formular.speichern" Button
+    t =    13.91s     Synthesize event
+    t =    14.21s     Wait for com.marlow.ausgaben to idle
+    t =    14.86s Waiting 3.0s for Any (First Match) to exist
+    t =    15.90s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    15.90s         Checking existence of `Any (First Match)`
+    t =    16.04s Tap "verwaltung.zahlungsquelle.neu.schaltflaeche" Button
+    t =    16.04s     Wait for com.marlow.ausgaben to idle
+    t =    16.04s     Find the "verwaltung.zahlungsquelle.neu.schaltflaeche" Button
+    t =    16.10s     Check for interrupting elements affecting "verwaltung.zahlungsquelle.neu.schaltflaeche" Button
+    t =    16.15s     Synthesize event
+    t =    16.44s     Wait for com.marlow.ausgaben to idle
+    t =    17.18s Waiting 2.0s for "stammdaten.formular.name" TextField to exist
+    t =    18.22s     Checking `Expect predicate `existsNoRetry == 1` for object "stammdaten.formular.name" TextField`
+    t =    18.22s         Checking existence of `"stammdaten.formular.name" TextField`
+    t =    18.34s Tap "stammdaten.formular.name" TextField
+    t =    18.34s     Wait for com.marlow.ausgaben to idle
+    t =    18.35s     Find the "stammdaten.formular.name" TextField
+    t =    18.42s     Check for interrupting elements affecting "stammdaten.formular.name" TextField
+    t =    18.50s     Synthesize event
+    t =    18.78s     Wait for com.marlow.ausgaben to idle
+    t =    19.07s Type 'Lokal-Zweite' into "stammdaten.formular.name" TextField
+    t =    19.07s     Wait for com.marlow.ausgaben to idle
+    t =    19.07s     Find the "stammdaten.formular.name" TextField
+    t =    19.17s     Check for interrupting elements affecting "stammdaten.formular.name" TextField
+    t =    19.25s     Synthesize event
+    t =    19.65s     Wait for com.marlow.ausgaben to idle
+    t =    19.66s Tap "stammdaten.formular.speichern" Button
+    t =    19.66s     Wait for com.marlow.ausgaben to idle
+    t =    19.66s     Find the "stammdaten.formular.speichern" Button
+    t =    19.77s     Check for interrupting elements affecting "stammdaten.formular.speichern" Button
+    t =    19.85s     Synthesize event
+    t =    20.15s     Wait for com.marlow.ausgaben to idle
+    t =    21.42s Waiting 3.0s for Any (First Match) to exist
+    t =    22.47s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    22.48s         Checking existence of `Any (First Match)`
+    t =    22.60s Tap Any (First Match)
+    t =    22.61s     Wait for com.marlow.ausgaben to idle
+    t =    22.61s     Find the Any (First Match)
+    t =    22.71s     Check for interrupting elements affecting "Lokal-Standard" Button
+    t =    22.79s     Synthesize event
+    t =    23.07s     Wait for com.marlow.ausgaben to idle
+    t =    23.99s Waiting 3.0s for "zahlungsquelle.detail" Any to exist
+    t =    25.02s     Checking `Expect predicate `existsNoRetry == 1` for object "zahlungsquelle.detail" Any`
+    t =    25.03s         Checking existence of `"zahlungsquelle.detail" Any`
+    t =    25.08s Tap "zahlungsquelle.standard.festlegen.schaltflaeche" Button
+    t =    25.08s     Wait for com.marlow.ausgaben to idle
+    t =    25.08s     Find the "zahlungsquelle.standard.festlegen.schaltflaeche" Button
+    t =    25.11s     Check for interrupting elements affecting "zahlungsquelle.standard.festlegen.schaltflaeche" Button
+    t =    25.14s     Synthesize event
+    t =    25.44s     Wait for com.marlow.ausgaben to idle
+    t =    25.70s Waiting 3.0s for Any (First Match) to exist
+    t =    26.74s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    26.74s         Checking existence of `Any (First Match)`
+    t =    26.82s Tap Button (Element at index 0)
+    t =    26.82s     Wait for com.marlow.ausgaben to idle
+    t =    26.82s     Find the Button (Element at index 0)
+    t =    26.84s     Check for interrupting elements affecting "BackButton" Button
+    t =    26.87s     Synthesize event
+    t =    27.17s     Wait for com.marlow.ausgaben to idle
+    t =    28.01s Waiting 3.0s for "verwaltung.liste" Any to exist
+    t =    29.06s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.liste" Any`
+    t =    29.06s         Checking existence of `"verwaltung.liste" Any`
+    t =    29.13s Waiting 3.0s for "Verwaltung" Button to exist
+    t =    30.18s     Checking `Expect predicate `existsNoRetry == 1` for object "Verwaltung" Button`
+    t =    30.18s         Checking existence of `"Verwaltung" Button`
+    t =    30.26s Tap "Verwaltung" Button
+    t =    30.26s     Wait for com.marlow.ausgaben to idle
+    t =    30.27s     Find the "Verwaltung" Button
+    t =    30.33s     Check for interrupting elements affecting "gearshape" Button
+    t =    30.39s     Synthesize event
+    t =    30.67s     Wait for com.marlow.ausgaben to idle
+    t =    32.14s Waiting 1.0s for "verwaltung.sicherung.eintrag" Any to exist
+    t =    33.14s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.sicherung.eintrag" Any`
+    t =    33.14s         Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =    33.23s         Capturing element debug description
+    t =    33.23s     Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =    33.30s Collecting debug information to assist test failure triage
+    t =    33.30s     Requesting snapshot of accessibility hierarchy for app with pid 30626
+    t =    33.40s Swipe up Target Application 'com.marlow.ausgaben'
+    t =    33.40s     Wait for com.marlow.ausgaben to idle
+    t =    33.40s     Find the Target Application 'com.marlow.ausgaben'
+    t =    33.44s     Check for interrupting elements affecting "Ausgaben" Application
+    t =    33.49s     Synthesize event
+    t =    33.91s     Wait for com.marlow.ausgaben to idle
+    t =    34.90s Waiting 1.0s for "verwaltung.sicherung.eintrag" Any to exist
+    t =    35.91s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.sicherung.eintrag" Any`
+    t =    35.91s         Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =    35.98s     Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =    36.04s Tap "verwaltung.sicherung.eintrag" Any
+    t =    36.04s     Wait for com.marlow.ausgaben to idle
+    t =    36.05s     Find the "verwaltung.sicherung.eintrag" Any
+    t =    36.12s     Check for interrupting elements affecting "verwaltung.sicherung.eintrag" Button
+    t =    36.17s     Synthesize event
+    t =    36.47s     Wait for com.marlow.ausgaben to idle
+    t =    37.25s Waiting 3.0s for "sicherung.import.schaltflaeche" Button to exist
+    t =    38.27s     Checking `Expect predicate `existsNoRetry == 1` for object "sicherung.import.schaltflaeche" Button`
+    t =    38.28s         Checking existence of `"sicherung.import.schaltflaeche" Button`
+    t =    38.33s Tap "sicherung.import.schaltflaeche" Button
+    t =    38.33s     Wait for com.marlow.ausgaben to idle
+    t =    38.33s     Find the "sicherung.import.schaltflaeche" Button
+    t =    38.37s     Check for interrupting elements affecting "sicherung.import.schaltflaeche" Button
+    t =    38.40s     Synthesize event
+    t =    38.71s     Wait for com.marlow.ausgaben to idle
+    t =    39.43s Waiting 3.0s for "import.ansicht" Any to exist
+    t =    40.48s     Checking `Expect predicate `existsNoRetry == 1` for object "import.ansicht" Any`
+    t =    40.48s         Checking existence of `"import.ansicht" Any`
+    t =    40.54s Tap "import.datei_waehlen.schaltflaeche" Button
+    t =    40.54s     Wait for com.marlow.ausgaben to idle
+    t =    40.54s     Find the "import.datei_waehlen.schaltflaeche" Button
+    t =    40.58s     Check for interrupting elements affecting "import.datei_waehlen.schaltflaeche" Button
+    t =    40.63s     Synthesize event
+    t =    40.92s     Wait for com.marlow.ausgaben to idle
+    t =    41.67s Waiting 5.0s for "import.wirkungsuebersicht" Any to exist
+    t =    42.69s     Checking `Expect predicate `existsNoRetry == 1` for object "import.wirkungsuebersicht" Any`
+    t =    42.69s         Checking existence of `"import.wirkungsuebersicht" Any`
+    t =    42.80s Waiting 5.0s for "import.standardquelle" Any to exist
+    t =    43.82s     Checking `Expect predicate `existsNoRetry == 1` for object "import.standardquelle" Any`
+    t =    43.82s         Checking existence of `"import.standardquelle" Any`
+    t =    43.91s Waiting 3.0s for Any (First Match) to exist
+    t =    44.94s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    44.94s         Checking existence of `Any (First Match)`
+    t =    45.07s Waiting 3.0s for Any (First Match) to exist
+    t =    46.14s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    46.14s         Checking existence of `Any (First Match)`
+    t =    46.27s Tap "import.abbrechen.schaltflaeche" Button
+    t =    46.27s     Wait for com.marlow.ausgaben to idle
+    t =    46.27s     Find the "import.abbrechen.schaltflaeche" Button
+    t =    46.33s     Check for interrupting elements affecting "import.abbrechen.schaltflaeche" Button
+    t =    46.38s     Synthesize event
+    t =    46.67s     Wait for com.marlow.ausgaben to idle
+    t =    47.30s Waiting 3.0s for "Verwaltung" Button to exist
+    t =    48.34s     Checking `Expect predicate `existsNoRetry == 1` for object "Verwaltung" Button`
+    t =    48.34s         Checking existence of `"Verwaltung" Button`
+    t =    48.40s Tap "Verwaltung" Button
+    t =    48.40s     Wait for com.marlow.ausgaben to idle
+    t =    48.40s     Find the "Verwaltung" Button
+    t =    48.43s     Check for interrupting elements affecting "gearshape" Button
+    t =    48.47s     Synthesize event
+    t =    48.76s     Wait for com.marlow.ausgaben to idle
+    t =    49.44s Waiting 1.0s for "verwaltung.sicherung.eintrag" Any to exist
+    t =    50.45s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.sicherung.eintrag" Any`
+    t =    50.45s         Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =    50.55s     Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =    50.61s Tap "verwaltung.sicherung.eintrag" Any
+    t =    50.61s     Wait for com.marlow.ausgaben to idle
+    t =    50.62s     Find the "verwaltung.sicherung.eintrag" Any
+    t =    50.68s     Check for interrupting elements affecting "verwaltung.sicherung.eintrag" Button
+    t =    50.74s     Synthesize event
+    t =    51.03s     Wait for com.marlow.ausgaben to idle
+    t =    51.80s Waiting 3.0s for "sicherung.leer" Any to exist
+    t =    52.82s     Checking `Expect predicate `existsNoRetry == 1` for object "sicherung.leer" Any`
+    t =    52.82s         Checking existence of `"sicherung.leer" Any`
+    t =    52.88s Tear Down
+Test Case '-[AusgabenUITests.SicherungImportUITests testStandardquellenAbschnittZeigtVerworfeneMarkierungUndKuenftigeStandardquelleVorBestaetigung]' passed (53.166 seconds).
+Test Case '-[AusgabenUITests.SicherungImportUITests testWirkungsuebersichtIstVorDerBestaetigungSichtbarUndAbbruchHinterlaesstKeineSicherung]' started.
+    t =     0.00s Start Test at 2026-09-04 12:39:13.083
+    t =     0.03s Set Up
+    t =     0.03s Open com.marlow.ausgaben
+    t =     0.03s     Launch com.marlow.ausgaben
+    t =     0.03s         Terminate com.marlow.ausgaben:30626
+2026-09-04 12:39:14.163 xcodebuild[30305:550506] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 12:39:14.163 xcodebuild[30305:550506] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.29s         Setting up automation session
+    t =     2.13s         Wait for com.marlow.ausgaben to idle
+    t =     3.44s Waiting 3.0s for "einrichtung.ueberspringen" Button to exist
+    t =     4.46s     Checking `Expect predicate `existsNoRetry == 1` for object "einrichtung.ueberspringen" Button`
+    t =     4.46s         Checking existence of `"einrichtung.ueberspringen" Button`
+    t =     4.60s Tap "einrichtung.ueberspringen" Button
+    t =     4.60s     Wait for com.marlow.ausgaben to idle
+    t =     4.60s     Find the "einrichtung.ueberspringen" Button
+    t =     4.64s     Check for interrupting elements affecting "einrichtung.ueberspringen" Button
+    t =     4.69s     Synthesize event
+    t =     4.99s     Wait for com.marlow.ausgaben to idle
+    t =     5.38s Waiting 3.0s for "Verwaltung" Button to exist
+    t =     6.42s     Checking `Expect predicate `existsNoRetry == 1` for object "Verwaltung" Button`
+    t =     6.43s         Checking existence of `"Verwaltung" Button`
+    t =     6.46s Tap "Verwaltung" Button
+    t =     6.46s     Wait for com.marlow.ausgaben to idle
+    t =     6.46s     Find the "Verwaltung" Button
+    t =     6.49s     Check for interrupting elements affecting "gearshape" Button
+    t =     6.51s     Synthesize event
+    t =     6.81s     Wait for com.marlow.ausgaben to idle
+    t =     8.37s Waiting 1.0s for "verwaltung.sicherung.eintrag" Any to exist
+    t =     9.37s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.sicherung.eintrag" Any`
+    t =     9.37s         Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =     9.48s     Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =     9.54s Tap "verwaltung.sicherung.eintrag" Any
+    t =     9.54s     Wait for com.marlow.ausgaben to idle
+    t =     9.55s     Find the "verwaltung.sicherung.eintrag" Any
+    t =     9.61s     Check for interrupting elements affecting "verwaltung.sicherung.eintrag" Button
+    t =     9.67s     Synthesize event
+    t =     9.68s         Scroll element to visible
+    t =     9.68s         Find the "verwaltung.sicherung.eintrag" Button
+    t =     9.76s         Computed hit point {201, 745} after scrolling to visible
+    t =    10.04s     Wait for com.marlow.ausgaben to idle
+    t =    10.82s Waiting 3.0s for "sicherung.import.schaltflaeche" Button to exist
+    t =    11.86s     Checking `Expect predicate `existsNoRetry == 1` for object "sicherung.import.schaltflaeche" Button`
+    t =    11.86s         Checking existence of `"sicherung.import.schaltflaeche" Button`
+    t =    11.92s Tap "sicherung.import.schaltflaeche" Button
+    t =    11.92s     Wait for com.marlow.ausgaben to idle
+    t =    11.92s     Find the "sicherung.import.schaltflaeche" Button
+    t =    11.95s     Check for interrupting elements affecting "sicherung.import.schaltflaeche" Button
+    t =    11.98s     Synthesize event
+    t =    12.29s     Wait for com.marlow.ausgaben to idle
+    t =    13.02s Waiting 3.0s for "import.ansicht" Any to exist
+    t =    14.06s     Checking `Expect predicate `existsNoRetry == 1` for object "import.ansicht" Any`
+    t =    14.06s         Checking existence of `"import.ansicht" Any`
+    t =    14.13s Tap "import.datei_waehlen.schaltflaeche" Button
+    t =    14.13s     Wait for com.marlow.ausgaben to idle
+    t =    14.13s     Find the "import.datei_waehlen.schaltflaeche" Button
+    t =    14.17s     Check for interrupting elements affecting "import.datei_waehlen.schaltflaeche" Button
+    t =    14.21s     Synthesize event
+    t =    14.51s     Wait for com.marlow.ausgaben to idle
+    t =    15.23s Waiting 5.0s for "import.wirkungsuebersicht" Any to exist
+    t =    16.26s     Checking `Expect predicate `existsNoRetry == 1` for object "import.wirkungsuebersicht" Any`
+    t =    16.26s         Checking existence of `"import.wirkungsuebersicht" Any`
+    t =    16.36s Tap "import.abbrechen.schaltflaeche" Button
+    t =    16.36s     Wait for com.marlow.ausgaben to idle
+    t =    16.36s     Find the "import.abbrechen.schaltflaeche" Button
+    t =    16.41s     Check for interrupting elements affecting "import.abbrechen.schaltflaeche" Button
+    t =    16.46s     Synthesize event
+    t =    16.75s     Wait for com.marlow.ausgaben to idle
+    t =    17.38s Waiting 3.0s for "Verwaltung" Button to exist
+    t =    18.41s     Checking `Expect predicate `existsNoRetry == 1` for object "Verwaltung" Button`
+    t =    18.41s         Checking existence of `"Verwaltung" Button`
+    t =    18.46s Tap "Verwaltung" Button
+    t =    18.46s     Wait for com.marlow.ausgaben to idle
+    t =    18.47s     Find the "Verwaltung" Button
+    t =    18.50s     Check for interrupting elements affecting "gearshape" Button
+    t =    18.53s     Synthesize event
+    t =    18.83s     Wait for com.marlow.ausgaben to idle
+    t =    19.51s Waiting 1.0s for "verwaltung.sicherung.eintrag" Any to exist
+    t =    20.52s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.sicherung.eintrag" Any`
+    t =    20.52s         Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =    20.59s     Checking existence of `"verwaltung.sicherung.eintrag" Any`
+    t =    20.65s Tap "verwaltung.sicherung.eintrag" Any
+    t =    20.65s     Wait for com.marlow.ausgaben to idle
+    t =    20.65s     Find the "verwaltung.sicherung.eintrag" Any
+    t =    20.71s     Check for interrupting elements affecting "verwaltung.sicherung.eintrag" Button
+    t =    20.76s     Synthesize event
+    t =    21.05s     Wait for com.marlow.ausgaben to idle
+    t =    21.82s Waiting 3.0s for "sicherung.leer" Any to exist
+    t =    22.86s     Checking `Expect predicate `existsNoRetry == 1` for object "sicherung.leer" Any`
+    t =    22.86s         Checking existence of `"sicherung.leer" Any`
+    t =    22.91s Tear Down
+Test Case '-[AusgabenUITests.SicherungImportUITests testWirkungsuebersichtIstVorDerBestaetigungSichtbarUndAbbruchHinterlaesstKeineSicherung]' passed (23.210 seconds).
+Test Suite 'SicherungImportUITests' passed at 2026-09-04 12:39:36.294.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 163.813 (163.819) seconds
+Test Suite 'AusgabenUITests.xctest' passed at 2026-09-04 12:39:36.295.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 163.813 (163.821) seconds
+Test Suite 'Selected tests' passed at 2026-09-04 12:39:36.296.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 163.813 (163.822) seconds
+2026-09-04 12:39:36.660 xcodebuild[30305:550506] [MT] IDETestOperationsObserverDebug: 181.681 elapsed -- Testing started completed.
+2026-09-04 12:39:36.660 xcodebuild[30305:550506] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-09-04 12:39:36.660 xcodebuild[30305:550506] [MT] IDETestOperationsObserverDebug: 181.681 sec, +181.681 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Logs/Test/Test-Ausgaben-2026.09.04_12-36-33-+0200.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

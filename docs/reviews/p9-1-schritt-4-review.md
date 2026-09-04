@@ -164,8 +164,12 @@ Defekt ist als D-8 in `docs/testing/README.md` dokumentiert und eingeplant.
 
 - **Kein Gerätenachweis.** Stopp B, G-0 und G-3 bis G-5 offen; Schritt 4 setzt auf einem nie auf
   Hardware geprüften `SchemaV6` auf.
-- **D-8:** Der Import-Ablauf hat derzeit keine durchgängige UI-Absicherung.
+- **D-8:** Der Import-Ablauf hat derzeit keine durchgängige UI-Absicherung. *(Überholt – behoben und
+  unabhängig geprüft, `APPROVED`: siehe „Nachtrag" unten. Dieser Eintrag bleibt als Zeitdokument des
+  Erstbefunds unverändert.)*
 - **B-6:** Dass `import.standardquelle` vor „Fortfahren" erscheint, ist nur auf Datenebene belegt.
+  *(Überholt – UI-Test ergänzt und unabhängig geprüft, `APPROVED`: siehe „Nachtrag" unten. Dieser
+  Eintrag bleibt als Zeitdokument des Erstbefunds unverändert.)*
 - **I-5/I-6 bleiben Repository-Zusicherungen ohne Datenbankschutz** (ADR-004 §4, bewusst). Ein
   künftiger Schreibpfad, der `schreibeFachfelder` direkt verwendet und nicht normalisiert, kann sie
   wieder brechen.
@@ -177,3 +181,212 @@ Defekt ist als D-8 in `docs/testing/README.md` dokumentiert und eingeplant.
 B-11. Die vier redaktionellen Reste, die der Reviewer „für den Commit mitnehmen" empfahl, wurden vor
 dem Commit übernommen. Offen bleiben die dokumentierten Folgearbeiten (B-6, D-8, struktureller
 Schreibpfad-Test, ADR-Querverweis) sowie die Geräteprüfungen Stopp B, G-0 und G-3 bis G-5.
+
+## Nachtrag: Import-UI-Absicherung – D-8 und B-6 behoben (gezielte Nachprüfung: `APPROVED`)
+
+- **Auftrag:** Ausschließlich die beiden von diesem Review als Folgearbeit eingeplanten Punkte D-8 und
+  B-6 abschließen – keine neue Gesamtprüfung, kein Schritt 5. Basis: `478c80a` (dieser Commit, oben
+  dokumentiert). **Ergebnis der gezielten Nachprüfung (Abschnitt „Gezielte Nachprüfung" unten):
+  `APPROVED`.** Die erste Runde der Nachprüfung ergab `REVISION_REQUIRED` mit zehn Befunden; alle
+  wurden behoben (neun davon in dieser Runde, einer – eine dritte Kopie von `scrolleBisSichtbar` –
+  bewusst als Folgearbeit zurückgestellt, vom Reviewer akzeptiert). Der anschließende Commit ist damit
+  freigegeben.
+- **D-8 erfolgreich getestet – keine isoliert bewiesene Ursache.**
+  `starteAppFrisch(mitAutofokus:mitImportDatei:)` und
+  `starteAppNachEinrichtung(mitAutofokus:mitImportDatei:)` (`AusgabenUITests/UITestUnterstuetzung.swift`)
+  erhielten einen optionalen `mitImportDatei`-Parameter, der zusätzlich `UI_TESTS_IMPORT_DATEI_PFAD`
+  setzt. Die drei betroffenen Tests in `SicherungImportUITests.swift` starten seither über diesen
+  gemeinsamen Starthelfer statt eine eigene `XCUIApplication` mit fehlender
+  `UI_TESTS_AUTOFOKUS_DEAKTIVIERT`-Umgebung aufzubauen. Importdateien und alle fachlichen
+  Zusicherungen blieben unverändert; alle drei Tests sind seither reproduzierbar grün (einzeln und in
+  drei vollständigen Klassenläufen, siehe unten). Das ist ein starkes Indiz für die im Erstbefund als
+  Korrelation dokumentierte Ursache, **kein laborisolierter Beweis**: Die Umstellung tauschte den
+  Starthelfer als Ganzes aus, nicht ausschließlich die eine fehlende Umgebungsvariable – eine strikt
+  isolierte Gegenprobe (nur `UI_TESTS_AUTOFOKUS_DEAKTIVIERT` an der bisherigen, selbst gebauten
+  `XCUIApplication` ergänzen, sonst nichts ändern) wurde nicht zusätzlich durchgeführt. D-8 gilt damit
+  als erfolgreich behoben und getestet, die Ursachenzuschreibung bleibt eine sehr wahrscheinliche,
+  nicht eine isoliert bewiesene.
+- **B-6: Test ergänzt und unabhängig als beweiskräftig bestätigt.** Neuer Test
+  `testStandardquellenAbschnittZeigtVerworfeneMarkierungUndKuenftigeStandardquelleVorBestaetigung` in
+  `SicherungImportUITests.swift`: legt über die reguläre Verwaltungs-UI zwei Zahlungsquellen an,
+  markiert die erste als Standard, importiert danach im Modus „zusammenführen" eine Datei mit einer
+  neuen, ebenfalls markierten, aber nachrangigen Quelle (dieselbe Konstellation wie
+  `StandardZahlungsquelleImportPersistenzTests.testMergeNormalisiert`, hier erstmals über die UI
+  geprüft) und weist **vor** jeder Bestätigung nach: den Abschnitt `import.standardquelle`, die
+  verworfene Quelle „Datei-Standard" und die angekündigte künftige Standardquelle „Lokal-Standard" –
+  über Identifier **und** die von `LabeledContent` kombinierte Beschriftung im selben Element (nicht
+  über ein appweites Namensvorkommen; ein erster Testentwurf mit bloßem
+  `app.element(dasEnthaelt:)`-Namenscheck wurde deshalb verworfen). Ein Abbruch danach hinterlässt
+  keinen neuen Sicherungsstand (`sicherung.leer`).
+
+  Bei der Präzisierung zeigte sich eine konkrete Ausprägung eines bereits dokumentierten Fallstricks
+  (`docs/testing/README.md`, Abschnitt „Ein Lazy-`Form`-Fallstrick und ein `Section`-Identifier-
+  Fallstrick" – dort bereits als Fortsetzung der in P6 dokumentierten Familie „Container-Identifier
+  überschreibt Kind-Identifier" geführt): `.accessibilityIdentifier("import.standardquelle")` auf der
+  `Section` in `ImportAnsicht.standardquellenAbschnitt` wird von SwiftUI **nicht** auf einen einzelnen
+  Container-Knoten abgebildet, sondern auf jede einzelne `StaticText`-Zeile der Section einzeln
+  vererbt (Titel-, Verworfen- und Danach-Zeile tragen alle denselben Identifier) – belegt über die
+  exportierte Accessibility-Hierarchie eines fehlgeschlagenen Testlaufs. Ein Scoping über
+  `app.descendants(matching: .any)["import.standardquelle"].descendants(...)` griff deshalb ins Leere,
+  weil der erste Treffer nur die Titelzeile ohne Kindelemente war. Der Test sucht die Zeilen seither
+  direkt über `identifier == "import.standardquelle" AND label CONTAINS[c] …`. Neu an diesem Fund ist
+  nicht das Vererbungsverhalten selbst (bekannt), sondern dass es hier **nicht** interaktive
+  Kind-Identifier überschreibt (folgenlos, da `LabeledContent` keine eigenen trägt), sondern jede
+  `StaticText`-Zeile gleichermaßen markiert – die README wurde um diesen Fundort ergänzt.
+
+  **Korrektur der ursprünglichen Zurückstellung.** Der Erstbefund oben ordnete B-6 als „nicht
+  blockierend" ein, und der Abschnitt „Vorgenommene Nachbesserungen" schrieb dazu wörtlich: „Die
+  Anforderung selbst ist erfüllt – der Abschnitt steht unmittelbar über 'Fortfahren'; offen ist nur
+  der UI-*Nachweis*." Diese Einschätzung war zu zuversichtlich: Der UI-Nachweis war kein bloßer
+  Dokumentationsfleiß, sondern verlangte, das oben beschriebene Section-Identifier-Verhalten korrekt
+  zu berücksichtigen – eine naive Testimplementierung hätte hier falsch scopen und dadurch
+  fälschlich grün oder gar nichts prüfen können. **B-6 galt bis zur unabhängigen gezielten
+  Nachprüfung weiterhin als offener Erstbefund**, nicht als „nachgeholt" oder „behoben" auf bloße
+  Selbstauskunft hin. Die Nachprüfung (Abschnitt „Gezielte Nachprüfung" unten) hat den Test
+  eigenständig gegen den Katalog und den Code geprüft, eine verbliebene Falsch-Grün-Lücke benannt
+  (seither per `XCTAssertNotEqual` geschlossen, siehe dort) und bestätigt: B-6 ist damit
+  abgeschlossen.
+- **D-8-Zeile in `SicherungImportUITests`, dritter, unabhängiger Fund beim Präzisieren von B-6.**
+  Beim ersten Anlauf des präzisierten B-6-Tests schlug dieser an einer zweiten, mit D-8 nicht
+  verwandten Stelle fehl: Die beiden für den Test zusätzlich angelegten Zahlungsquellen schieben
+  `verwaltung.sicherung.eintrag` (letzte Zeile der Verwaltungsliste) unter den sichtbaren Bereich –
+  der bereits dokumentierte Fallstrick „Lists sind lazy" (`docs/testing/README.md`). Behoben, indem
+  `oeffneSicherungen(_:)` denselben in der Codebasis etablierten `scrolleBisSichtbar`-Ausweich
+  verwendet wie `AuswertungenUITests`/`RegelnUITests`.
+- **Kommentar-Nachbesserung.** Der Kommentar über
+  `ZahlungsquelleRepository.standardMarkierungenNormalisieren(heute:)`
+  (`ZahlungsquelleRepository+SwiftDataSpeicher.swift`) behauptete „damit Vorschau und Schreibvorgang
+  nie auseinanderlaufen können" – dieselbe Art Unmöglichkeitsgarantie, die B-3 im Erstbefund bereits
+  für eine andere Stelle blockierend fand. Auf die belegte Aussage begrenzt: dieselbe
+  Normalisierungsregel, mit Verweis auf die in `ImportWirkungsUebersicht.swift` dokumentierte
+  Duplikat-ID-Einschränkung statt einer eigenen, unbelegten Garantie.
+- **Tests:** Die drei zuvor roten Tests laufen jetzt einzeln grün; anschließend lief die vollständige
+  Klasse `SicherungImportUITests` (5 Tests, seriell, `-parallel-testing-enabled NO`) zweimal grün.
+  **Korrektur (gezielte Nachprüfung, Befund 1):** Der Scroll-Ausweich in `oeffneSicherungen(_:)`
+  (siehe oben, Bullet „D-8-Zeile in `SicherungImportUITests`") ist ein gemeinsamer Helfer aller fünf
+  Tests der Klasse. Ein dritter vollständiger Klassenlauf auf dem seither aktuellen Baum (5 Tests,
+  seriell) bestätigt: alle fünf weiterhin grün, keine Regression durch den Scroll-Ausweich – vollständiges
+  Log gesichert unter `docs/reviews/p9-1-schritt-4-nachtrag-logs/xcuitest-lauf-3-vollstaendige-klasse-5-tests-gruen.log`
+  (aus demselben Sitzungs-Scratchpad kopiert wie die `pruefen.sh`-Logs unten; auf ausdrückliche
+  Anforderung der gezielten Nachprüfung nachgereicht, die diese Aussage zunächst nur als Bericht ohne
+  Beleg vorfand). Keine weiteren UI-Klassen wiederholt.
+- **`scripts/pruefen.sh` – drei Läufe, vollständige Logs gesichert unter
+  `docs/reviews/p9-1-schritt-4-nachtrag-logs/`** (aus dem Sitzungs-Scratchpad
+  `60697d29-ed82-4ca8-9b32-d707e2126580` kopiert, da dieser nicht dauerhaft ist):
+  - `pruefen-lauf-1-groen-232ms.log` – erster Lauf, unmittelbar nach mehreren aufeinanderfolgenden
+    `xcodebuild build-for-testing`/`test-without-building`-Aufrufen (Simulator-Builds und drei
+    XCUITest-Klassenläufe für D-8/B-6). K14 „Auswertungsaggregat (Kalenderjahr)": Median **232,8 ms**.
+    Exit-Code dieses Laufs wurde **nicht zuverlässig geprüft** – er wurde über `| tee … | tail -80`
+    aufgerufen, wodurch `$?` den Exit-Code von `tail`, nicht von `pruefen.sh` widerspiegelt hätte; ein
+    methodischer Mangel, nicht nur eine Randnotiz.
+  - `pruefen-lauf-2-rot-255ms.log` – zweiter Lauf, direkt danach, diesmal ohne Pipe (`$?` also
+    verlässlich): **Exit 1.** K14 schlug fehl: Median **254,6 ms** gegen den unveränderten 250-ms-
+    Zielwert (`AuswertungsPerformanceTests.swift:129`). Alle 660 übrigen Tests blieben grün; kein
+    anderer Prüfschritt war betroffen.
+  - `pruefen-lauf-3-groen-231ms.log` – dritter Lauf, nach Abwarten (siehe Lastdiagnose unten): **Exit
+    0.** K14-Median **231,4 ms**, 661 Tests in 86 Suiten grün, alle übrigen Prüfschritte grün.
+
+  **Anlass der Wiederholung.** Lauf 1 prüfte nichts Verlässliches (Exit-Code-Lücke oben), Lauf 2 war
+  der erste tatsächlich geprüfte Exit-Code und schlug fehl – beide Läufe fielen in dieselbe
+  Zeitspanne unmittelbar nach den XCUITest-Klassenläufen für D-8/B-6. Lauf 3 wurde erst nach einer
+  Wartephase gestartet, um zu prüfen, ob der Fehlschlag mit der Systemlast zusammenhängt.
+
+  **Tatsächlich vorhandene Lastdiagnose (Messwerte, keine Vermutung).** `sysctl -n hw.ncpu
+  hw.physicalcpu` → 10/10 Kerne. `xcrun simctl list devices | grep Booted` → leer (kein Simulator zum
+  Zeitpunkt von Lauf 3 gestartet). `uptime`-Ablesungen (1-/5-/15-Minuten-Mittel) zwischen Lauf 2 und
+  Lauf 3, in dieser Reihenfolge: `5,89 46,26 58,32` → `5,11 40,31 55,50` → `4,49 38,45 54,57` →
+  `3,56 36,58 53,62` → `3,29 34,90 52,73` → `3,16 33,84 52,14` → `2,75 32,24 51,25` (Lauf 3 startete
+  bei diesem letzten Wert). Der stetige Rückgang über rund zwei Minuten passt zu nachlaufender Last aus
+  den vorangegangenen Simulator-/Build-Vorgängen.
+
+  **Fehlende Belege (ausdrücklich benannt, keine nachträgliche Ursachenbehauptung als Tatsache).**
+  - Keine kontrollierte Reproduktion: Der Fehlschlag wurde nicht gezielt durch erneute parallele
+    Simulator-Last erneut ausgelöst, um die Kausalität experimentell zu bestätigen – nur die zeitliche
+    Korrelation mit hoher `uptime`-Last ist belegt.
+  - Keine CPU-Takt-/Thermal-Telemetrie erhoben (z. B. `powermetrics`, `pmset -g therm`);
+    `uptime`-Lastmittelwerte sind ein grober Indikator, kein gemessener Kausalnachweis.
+  - Die Schwelle „1-Minuten-Mittel ≤ 2" für „ruhig genug" war eine pragmatische, nicht kalibrierte
+    Wahl; Lauf 3 startete tatsächlich bei 2,75 (durch Ganzzahl-Abschneiden in der Warteschleife als
+    „≤ 2" gewertet).
+  - Die Akzeptanzmatrix (Risiko R-1) dokumentiert die K14-Marge bereits als „knapp" (236–243 ms) auch
+    unter regulären Bedingungen; dass Lauf 2 gewöhnliches Messrauschen statt Lastartefakt war, ist
+    damit nicht ausgeschlossen. Die Lastdiagnose ist eine mit dem bereits im Erstbefund dokumentierten
+    Muster („zwei frühere Messungen … während parallel Simulator-UI-Tests liefen, sind Lastartefakte")
+    konsistente, plausible Erklärung – kein Beweis.
+  - K14-Grenzwert unverändert bei 250 ms belassen (Auftrag).
+- **Nicht Teil dieses Nachtrags:** Schritt 5 und alles Spätere, Geräteprüfungen (Stopp B, G-0, G-3 bis
+  G-5), CloudKit.
+
+## Gezielte Nachprüfung (unabhängiger, neu gestarteter Opus-Reviewer)
+
+Die ursprüngliche Review-Sitzung zu P9.1 Schritt 4 war in dieser Fortsetzung nicht mehr fortsetzbar
+(kein laufender Agent auffindbar). Auftragsgemäß deshalb ein frisch gestarteter, rein lesender
+Opus-Reviewer mit demselben Auftrag wie eine Fortsetzung: gezielte Nachprüfung ausschließlich der
+Punkte D-8, B-6, der Kommentar-Nachbesserung, der Dokumentation und dadurch verursachter
+Regressionen – kein neuer Gesamtreview von Schritt 4, keine erneute vollständige Prüfkette, kein
+weiterer Agent gestartet. Kontext: dieser Nachtrag, Basis-Commit `478c80a`, vollständiger Diff.
+
+### Runde 1: `REVISION_REQUIRED`
+
+Zehn Befunde, davon drei blockierend:
+
+1. Der Nachtrag behauptete „kein gemeinsamer Testhelfer geändert", obwohl `oeffneSicherungen(_:)` –
+   Helfer aller fünf Tests der Klasse – nach den beiden vollständigen Klassenläufen um den
+   Scroll-Ausweich ergänzt worden war; kein Regressionslauf auf dem geänderten Helfer belegt.
+2. Der D-8-Kasten in `docs/testing/README.md` widersprach sich im Präsens selbst (Überschrift „schlägt
+   fehl", Schlussabsatz „ist grün"), zusätzlich unbelegte Kausalbehauptung „Ursache … isoliert" gegen
+   die vorsichtigere spätere Formulierung.
+3. Der B-6-Absatz in derselben Datei behauptete im Präsens weiterhin „prüft heute kein UI-Test".
+
+Nachrangig: falscher Verweis im Kommentar zu `standardMarkierungenNormalisieren(heute:)` (Befund 4);
+die „bislang unbekannter Fallstrick"-Formulierung überzeichnete einen bereits dokumentierten Befund
+(Befund 5); ein falscher Richtungsverweis „siehe oben" (Befund 6); eine verbliebene, kleine
+Falsch-Grün-Lücke im B-6-Test (Befund 7); veraltete Zeilenangaben (Befund 8); eine dritte Kopie von
+`scrolleBisSichtbar` (Befund 9, als Folgearbeit akzeptiert); eine unbelegte Mechanismus-Behauptung im
+Testkommentar (Befund 10).
+
+Ausdrücklich bestätigt in Runde 1: Der D-8-Fix ist „sachlich richtig und minimal", der B-6-Test „ist
+inhaltlich beweiskräftig", die Kommentar-Nachbesserung „nimmt die Unmöglichkeitsgarantie korrekt
+zurück", alle drei `pruefen.sh`-Logs „decken sich exakt mit dem, was der Nachtrag über sie behauptet".
+
+### Nachbesserung
+
+Alle zehn Befunde in einer Runde behoben: Befund 1 durch einen dritten vollständigen Klassenlauf (5
+Tests, seriell, Log gesichert) plus Korrektur der falschen Aussage; Befunde 2 und 3 durch Umbau der
+betroffenen README-Abschnitte auf „aktueller Stand zuerst, historischer Teil im Präteritum markiert";
+Befund 4 durch Korrektur des Verweisziels; Befund 5 durch Verweis auf den bestehenden
+Fallstrick-Abschnitt statt Novitätsbehauptung, ergänzt um eine neue, dort dokumentierte bewusste
+Ausnahme; Befund 6 durch korrigierte Querverweise; Befund 7 durch eine neue `XCTAssertNotEqual`
+zwischen den beiden geprüften Zeilen; Befund 8 durch Ersetzen der Zeilenangaben durch
+verschiebungsrobuste Beschreibungen; Befund 9 bewusst als Folgearbeit belassen; Befund 10 durch
+Umformulierung auf „beobachtet, nicht als Mechanismus verifiziert".
+
+### Runde 2: `APPROVED`
+
+Alle drei blockierenden und sechs der sieben nachrangigen Befunde als behoben bestätigt (Befund 9
+vereinbarungsgemäß offen), keine neuen fachlichen Probleme durch die Korrekturen. Vier rein
+redaktionelle Reste wurden benannt und sind in diesem Dokument bereits nachgezogen:
+
+- ein falscher Richtungsverweis „weiter unten" statt „weiter oben" (README, B-6-Absatz) – korrigiert;
+- derselbe Richtungsfehler im Nachtrag selbst (Bullet „Tests:") – korrigiert;
+- der Klassenlauf-Zählstand „zwei" statt „drei" – korrigiert;
+- eine entbehrliche, in sich spannungsreiche Exkulpation im Bullet „Tests:" – gestrichen.
+
+Der Reviewer merkte an, dass der dritte Klassenlauf zunächst nur berichtet, nicht belegt war; das
+`APPROVED` stand ausdrücklich auf dieser Aussage. Nachgereicht: das vollständige Log unter
+`docs/reviews/p9-1-schritt-4-nachtrag-logs/xcuitest-lauf-3-vollstaendige-klasse-5-tests-gruen.log`
+(siehe Bullet „Tests:" oben).
+
+**Verbleibendes, vom Reviewer benanntes Risiko (unverändert gültig):** Die D-8-Ursache bleibt eine
+Korrelation ohne isolierte Gegenprobe. Der B-6-Test hängt an SwiftUI-Detailverhalten (Identifier-
+Vererbung, `LabeledContent`-Beschriftung) und deutschen UI-Texten – bricht das, wird er rot, nicht
+falsch grün. Ungeprüft über die UI bleiben: die Duplikat-Zeile `import.standardquelle.verworfen_duplikat`,
+der Fall „danach keine Standardquelle", der Abschnitt im Modus `vollstaendigWiederherstellen`, die
+exakte visuelle Reihenfolge relativ zu „Fortfahren" (nur „vorhanden vor jeder Bestätigung" ist
+zugesichert) sowie der Zustand bei offenen Konfliktentscheidungen. K14 bleibt knapp und
+lastempfindlich. Alles unverändert offen aus Runde 1 des ursprünglichen Reviews (Gerätenachweis,
+I-5/I-6 ohne Datenbankschutz, Zwischenzustand ohne markiertes „Bar") bleibt offen.
+
+### Finales Urteil dieses Nachtrags
+
+**`APPROVED`.** D-8 und B-6 sind abgeschlossen. Der anschließende Commit ist freigegeben.

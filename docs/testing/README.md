@@ -409,29 +409,38 @@ Fester Prüfkontext: `docs/reviews/p6-akzeptanzmatrix.md`.
 | `PapierkorbUITests.swift` | Eine über eine Schnellkategorie erfasste und unmittelbar per „Rückgängig" gelöschte Ausgabe erscheint im Papierkorb; „Wiederherstellen" bringt sie zurück in die reguläre Ausgabenliste. |
 | `SicherungImportUITests.swift` | „Jetzt sichern" erzeugt sichtbar einen neuen Stand in der Sicherungen-Liste. Für den Import-Ablauf: Die Wirkungsübersicht ist vor jeder Bestätigung sichtbar; ein Abbruch danach hinterlässt keinen neuen Sicherungsstand; eine referentiell unvollständige Testdatei zeigt vor jeder Bestätigung eine deutsche Fehlermeldung und erzeugt ebenfalls keinen neuen Sicherungsstand. Der System-Dateidialog (`UIDocumentPickerViewController`) lässt sich nicht zuverlässig über XCUITest bedienen – `ImportAnsicht` liest deshalb testweise über `UI_TESTS_IMPORT_DATEI_PFAD` eine vorbereitete Testdatei ein, statt den Dialog zu öffnen (analog `UI_TESTS_IN_MEMORY_SPEICHER`). **`testFortfahrenIstBeiUnentschiedenemKonfliktGesperrt`** (P6-Fix-Commit, Opus-Review-Befund B-2 – eine frühere Fassung dieser Zeile behauptete fälschlich, ein echter Merge-Konflikt sei über einen Black-Box-UI-Test nicht erzeugbar): baut einen echten `Vorrang.konflikt` (ADR-009 §4.5) vollständig deterministisch über zwei sequenzielle Importe derselben Test-`id`/`revision` mit abweichender `geraeteID` auf – möglich, weil `zusammenfuehrenSchreiben` die Änderungskennung einer „neu"/„aktualisiert" klassifizierten Fassung unverändert aus der Datei übernimmt (ADR-009 §4.4), der erste Import also eine exakt bekannte lokale Kennung hinterlässt. Prüft: „Fortfahren" ist bei offenem Konflikt gesperrt (`isEnabled == false`), ein Abbruch währenddessen hinterlässt keinen neuen Sicherungsstand, nach einer Sammelentscheidung wird „Fortfahren" nutzbar und der abgeschlossene Import legt eine weitere Sicherung an. |
 
-> **D-8 – drei dieser Import-UI-Tests schlagen seit P9.1 Schritt 2 fehl (offener Defekt, Stand
-> Schritt 4).** `testWirkungsuebersichtIstVorDerBestaetigungSichtbarUndAbbruchHinterlaesstKeineSicherung`,
-> `testReferentiellUnvollstaendigeDateiZeigtFehlermeldungOhneNeuenSicherungsstand` und
-> `testFortfahrenIstBeiUnentschiedenemKonfliktGesperrt` brechen jeweils an
-> `SicherungImportUITests.swift:38` ab – die Verwaltungsliste liefert den Eintrag
-> `verwaltung.sicherung.eintrag` nicht innerhalb der Wartezeit. Die oben beschriebenen Zusicherungen
-> sind damit **derzeit nicht abgesichert**.
+> **D-8 – behoben (Schritt 4, Import-UI-Absicherung; ursprünglich gefunden in P9.1 Schritt 2).**
+> Aktueller Stand zuerst, damit dieser Kasten nicht wie ein offener Defekt gelesen wird: Alle drei
+> betroffenen Tests sind seit der unten beschriebenen Behebung reproduzierbar grün. Details und
+> Testläufe: `docs/reviews/p9-1-schritt-4-review.md`, Abschnitt „Nachtrag".
 >
-> **Ursache (belegt, nicht vermutet):** Genau diese drei Tests bauen ihre `XCUIApplication` selbst
-> (`SicherungImportUITests.swift:71`, `:101`, `:140`) und setzen `UI_TESTS_AUTOFOKUS_DEAKTIVIERT`
-> **nicht**, das `starteAppFrisch(mitAutofokus:)` für alle übrigen Tests setzt. Der vierte Test
-> derselben Datei, `testJetztSichernErzeugtSichtbarenNeuenStand`, durchläuft dieselbe Hilfsmethode
-> `oeffneSicherungen` bis zur identischen Zeile 38, startet aber über `starteAppNachEinrichtung()` –
-> und ist grün. Das isoliert die Launch-Umgebung als Ursache und passt zu der in
+> **Historischer Befund (Stand Schritt 4, vor der Behebung).**
+> `testWirkungsuebersichtIstVorDerBestaetigungSichtbarUndAbbruchHinterlaesstKeineSicherung`,
+> `testReferentiellUnvollstaendigeDateiZeigtFehlermeldungOhneNeuenSicherungsstand` und
+> `testFortfahrenIstBeiUnentschiedenemKonfliktGesperrt` brachen jeweils in `oeffneSicherungen(_:)` ab –
+> die Verwaltungsliste lieferte den Eintrag `verwaltung.sicherung.eintrag` nicht innerhalb der
+> Wartezeit. Die oben beschriebenen Zusicherungen waren zu diesem Zeitpunkt nicht abgesichert.
+>
+> **Ursache (Korrelation, kein isolierter Beweis – siehe die Einordnung unten).** Genau diese drei
+> Tests bauten ihre `XCUIApplication` selbst und setzten `UI_TESTS_AUTOFOKUS_DEAKTIVIERT` **nicht**,
+> das `starteAppFrisch(mitAutofokus:)` für alle übrigen Tests setzt. Der vierte Test derselben Datei,
+> `testJetztSichernErzeugtSichtbarenNeuenStand`, durchlief dieselbe Hilfsmethode `oeffneSicherungen`,
+> startete aber über `starteAppNachEinrichtung()` – und war grün. Das passt zu der in
 > `ErfassungAnsicht.swift` (D-5) dokumentierten Simulator-Eigenheit des Autofokus.
 >
 > **Nicht durch Schritt 4 verursacht.** Der Arbeitsbaum von Schritt 4 wurde gestasht und dieselben drei
-> Tests auf dem unveränderten Basis-Commit `1f52326` ausgeführt: identischer Fehlschlag an derselben
-> Zeile. Schritt 4 fasst `SicherungImportUITests.swift` nicht an.
+> Tests auf dem unveränderten Basis-Commit `1f52326` ausgeführt: identischer Fehlschlag. Schritt 4
+> fasste `SicherungImportUITests.swift` nicht an.
 >
-> **Reparaturweg (eingeplant, nicht Teil von Schritt 4):** den drei Tests dieselbe Launch-Umgebung
-> geben wie den übrigen (`UI_TESTS_AUTOFOKUS_DEAKTIVIERT`), bei Bedarf über eine Variante von
-> `starteAppNachEinrichtung(mitImportDatei:)`.
+> **Behoben.** `starteAppFrisch(mitAutofokus:mitImportDatei:)`/`starteAppNachEinrichtung(mitAutofokus:
+> mitImportDatei:)` (`UITestUnterstuetzung.swift`) erhielten einen optionalen `mitImportDatei`-Parameter,
+> der zusätzlich `UI_TESTS_IMPORT_DATEI_PFAD` setzt. Alle drei Tests starten seither über diesen
+> gemeinsamen Starthelfer statt eine eigene `XCUIApplication` aufzubauen – Importdatei und alle
+> fachlichen Zusicherungen blieben dabei unverändert, und alle drei Tests sind seither reproduzierbar
+> grün. Das ist ein starkes Indiz für die oben beschriebene Korrelation, **kein isolierter Beweis**:
+> Die Umstellung tauschte den Starthelfer als Ganzes aus, nicht nur die eine fehlende
+> Umgebungsvariable – eine strikt isolierte
+> Gegenprobe wurde nicht zusätzlich durchgeführt.
 
 ### Ein Herkunft-Codable-Fallstrick, per Decodierfehler diagnostiziert
 
@@ -607,6 +616,16 @@ Beide betreffen ausschließlich die Oberfläche bzw. deren Testbarkeit, nicht di
   enthaltenes Kindelement geprüft, nicht über einen Identifier auf der `Section` selbst – ergänzt die
   bereits in P6 dokumentierte Fallstrick-Familie „Container-Identifier überschreibt Kind-Identifier"
   (dort: `VStack`, hier zusätzlich `Section`).
+
+  **Bewusste Ausnahme (Schritt 4, `import.standardquelle`).**
+  `ImportAnsicht.standardquellenAbschnitt` (`Ausgaben/Sicherung/ImportAnsicht.swift`) setzt ebenfalls
+  `.accessibilityIdentifier("import.standardquelle")` auf die `Section` – hier folgenlos, weil der
+  Abschnitt ausschließlich `LabeledContent`-Zeilen ohne eigene Identifier enthält, deren Identität
+  also nichts zu überschreiben gibt. Dieselbe Vererbung tritt trotzdem auf: **jede** Zeile der Section
+  (Titel, „verworfen", „danach") trägt denselben Identifier statt eines einzelnen Container-Knotens –
+  siehe `SicherungImportUITests.testStandardquellenAbschnittZeigtVerworfeneMarkierungUndKuenftigeStandardquelleVorBestaetigung`,
+  die deshalb gezielt über `identifier == "import.standardquelle" AND label CONTAINS[c] …` statt über
+  Container-Scoping sucht.
 
 ## Testgruppen in P9 (Domänenfundament, Volltext-Fix, K14, F-20-Filterleiste, F-17-Übersicht, F-18/F-19-Auswertungen)
 
@@ -1012,12 +1031,35 @@ hält diesen Zwischenzustand fest (`XCTAssertFalse(... "Standard" ...)`). Diese
 Zusicherung ist **kein Regressionsschutz**: Sobald Schritt 5 „Bar" markiert anlegt, muss genau diese
 Erwartung angepasst werden.
 
-**Nachgeforderte, aber zurückgestellte Absicherung (Opus-Befund B-6).** Dass der Abschnitt
-`import.standardquelle` in der Oberfläche tatsächlich vor „Fortfahren" erscheint, prüft heute kein
-UI-Test – abgesichert ist nur die Datenebene (`StandardquellenWirkung`, elf Persistenztests). Ein
-solcher Test gehört in den Import-Ablauf, dessen UI-Abdeckung derzeit durch D-8 (siehe oben) rot ist,
-und liegt zudem außerhalb der für Schritt 4 vereinbarten UI-Testgrenze („nur Standardwahl,
-Archivierung und Erfassungsvorbelegung"). Er wird gemeinsam mit der Reparatur von D-8 eingeplant.
+**Nachgeforderte, dann zurückgestellte Absicherung (Opus-Befund B-6, historisch – siehe Korrektur
+unten).** Dass der Abschnitt `import.standardquelle` in der Oberfläche tatsächlich vor „Fortfahren"
+erscheint, prüfte zu diesem Zeitpunkt kein UI-Test – abgesichert war nur die Datenebene
+(`StandardquellenWirkung`, elf Persistenztests). Ein solcher Test gehörte in den Import-Ablauf, dessen
+UI-Abdeckung zu diesem Zeitpunkt durch D-8 (siehe oben) rot war, und lag zudem außerhalb der für
+Schritt 4 vereinbarten UI-Testgrenze („nur Standardwahl, Archivierung und Erfassungsvorbelegung"). Er
+wurde gemeinsam mit der Reparatur von D-8 eingeplant.
+
+**Test ergänzt – B-6 unabhängig geprüft und abgeschlossen (`APPROVED`).** Neu:
+`SicherungImportUITests.testStandardquellenAbschnittZeigtVerworfeneMarkierungUndKuenftigeStandardquelleVorBestaetigung`.
+Legt über die reguläre Verwaltungs-UI zwei Zahlungsquellen an und markiert die erste als Standard,
+importiert danach im Modus „zusammenführen" eine Datei mit einer neuen, ebenfalls markierten, aber
+nachrangigen Quelle (dieselbe Konstellation wie
+`StandardZahlungsquelleImportPersistenzTests.testMergeNormalisiert`) und weist **vor** jeder
+Bestätigung nach: den Abschnitt `import.standardquelle`, die verworfene Quelle „Datei-Standard" und
+die angekündigte künftige Standardquelle „Lokal-Standard" – jeweils über den Accessibility-Identifier
+**und** die von `LabeledContent` kombinierte Beschriftung im selben Element, nicht über ein bloßes
+appweites Namensvorkommen. Ein Abbruch danach hinterlässt keinen neuen Sicherungsstand.
+
+Beim Präzisieren griff ein Scoping über den Container-Knoten von `import.standardquelle` ins Leere –
+Ursache ist die oben („Ein Lazy-`Form`-Fallstrick und ein `Section`-Identifier-Fallstrick") bereits
+dokumentierte Identifier-Vererbung auf jede Zeile der Section, hier zusätzlich mit dem
+`ImportAnsicht`-Fundort ergänzt. Details, die daraus folgende Korrektur der ursprünglichen
+B-6-Zurückstellung und der offene Nachprüfungsstatus stehen in
+`docs/reviews/p9-1-schritt-4-review.md`, Abschnitt „Nachtrag" (Ergebnis: `APPROVED`, siehe dort).
+Ausweich gegen den Fallstrick „Lists sind lazy" (siehe „Ein Lazy-`Form`-Fallstrick …" weiter oben sowie
+den gleichnamigen Fallstrick-Absatz weiter oben, Abschnitt „Testgruppen in P9", für ein weiteres
+Vorkommen): Zwei zusätzliche Zahlungsquellen schieben `verwaltung.sicherung.eintrag` unter den
+sichtbaren Bereich, `oeffneSicherungen(_:)` scrollt seither bei Bedarf nach.
 
 **Bewusst nicht Teil von Schritt 4** (jeweils einem späteren Schritt zugeordnet): die automatische
 Anlage von „Bar" mit gesetzter Markierung und der Wegfall der Ersteinrichtung (Schritt 5), die

@@ -17,24 +17,31 @@ import XCTest
 ///   D-5-Tests (`ErfassungUITests`) setzen `true` und aktivieren das reale Produktverhalten
 ///   ausdrücklich. Das Produktverhalten selbst ändert sich dadurch nicht; die Variable unterdrückt
 ///   ausschließlich diese eine Fokuszuweisung.
+/// - Parameter mitImportDatei: Setzt zusätzlich `UI_TESTS_IMPORT_DATEI_PFAD` (`ImportAnsicht.swift`)
+///   auf den übergebenen Pfad, sodass „Datei wählen" im Import-Ablauf ohne den nicht automatisierbaren
+///   System-Dateidialog eine vorbereitete Testdatei einliest. `nil` (Vorgabe) lässt die Variable
+///   ungesetzt, für alle Tests ohne Import-Bezug.
 @MainActor
-func starteAppFrisch(mitAutofokus: Bool = false) -> XCUIApplication {
+func starteAppFrisch(mitAutofokus: Bool = false, mitImportDatei pfad: String? = nil) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchEnvironment["UI_TESTS_IN_MEMORY_SPEICHER"] = "1"
     if !mitAutofokus {
         app.launchEnvironment["UI_TESTS_AUTOFOKUS_DEAKTIVIERT"] = "1"
     }
+    if let pfad {
+        app.launchEnvironment["UI_TESTS_IMPORT_DATEI_PFAD"] = pfad
+    }
     app.launch()
     return app
 }
 
-/// Startet die App wie `starteAppFrisch(mitAutofokus:)`, überspringt aber sofort den
+/// Startet die App wie `starteAppFrisch(mitAutofokus:mitImportDatei:)`, überspringt aber sofort den
 /// Einrichtungsablauf, falls er erscheint – für Tests, die einen bereits eingerichteten Bestand
 /// (Standardkategorien, keine Zahlungsquellen) voraussetzen und nicht selbst den Einrichtungsablauf
 /// prüfen.
 @MainActor
-func starteAppNachEinrichtung(mitAutofokus: Bool = false) -> XCUIApplication {
-    let app = starteAppFrisch(mitAutofokus: mitAutofokus)
+func starteAppNachEinrichtung(mitAutofokus: Bool = false, mitImportDatei pfad: String? = nil) -> XCUIApplication {
+    let app = starteAppFrisch(mitAutofokus: mitAutofokus, mitImportDatei: pfad)
     let ueberspringen = app.buttons["einrichtung.ueberspringen"]
     if ueberspringen.waitForExistence(timeout: 3) {
         ueberspringen.tap()

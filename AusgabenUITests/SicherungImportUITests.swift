@@ -35,8 +35,27 @@ final class SicherungImportUITests: XCTestCase {
         XCTAssertTrue(verwaltungTab.waitForExistence(timeout: 3))
         verwaltungTab.tap()
         let sicherungEintrag = app.descendants(matching: .any)["verwaltung.sicherung.eintrag"]
-        XCTAssertTrue(sicherungEintrag.waitForExistence(timeout: 3))
+        // „Lists sind lazy" (docs/testing/README.md): der Sicherungseintrag ist die letzte Zeile der
+        // Verwaltungsliste. Beobachtet (nicht als Mechanismus verifiziert): Ein erneutes Antippen des
+        // bereits aktiven Tabs (wie hier bei jedem zweiten Aufruf innerhalb desselben Tests) macht den
+        // Eintrag wieder unauffindbar, sobald zuvor angelegte Zahlungsquellen ihn unter den sichtbaren
+        // Bereich schieben (B-6-Test) – ohne diesen Scroll-Ausweich schlägt der nachfolgende Aufruf fehl.
+        XCTAssertTrue(scrolleBisSichtbar(sicherungEintrag, in: app))
         sicherungEintrag.tap()
+    }
+
+    /// Sucht `element`, scrollt bei Bedarf mehrfach nach oben – Ausweich gegen den dokumentierten
+    /// Fallstrick „Lists sind lazy" (`docs/testing/README.md`): SwiftUI `List` materialisiert Zeilen
+    /// außerhalb des Viewports nicht, ein reiner `.exists`-Check schlägt dann fehl, obwohl das Element
+    /// nach Scrollen vorhanden wäre.
+    @MainActor
+    @discardableResult
+    private func scrolleBisSichtbar(_ element: XCUIElement, in app: XCUIApplication, maxVersuche: Int = 4) -> Bool {
+        for _ in 0..<maxVersuche {
+            if element.waitForExistence(timeout: 1) { return true }
+            app.swipeUp()
+        }
+        return element.waitForExistence(timeout: 1)
     }
 
     // MARK: - Sicherungen
@@ -68,14 +87,7 @@ final class SicherungImportUITests: XCTestCase {
     @MainActor
     func testWirkungsuebersichtIstVorDerBestaetigungSichtbarUndAbbruchHinterlaesstKeineSicherung() throws {
         let dateiURL = Testdateien.schreibeGueltigeZusammenfuehrenDatei()
-        let app = XCUIApplication()
-        app.launchEnvironment["UI_TESTS_IN_MEMORY_SPEICHER"] = "1"
-        app.launchEnvironment["UI_TESTS_IMPORT_DATEI_PFAD"] = dateiURL.path
-        app.launch()
-        let ueberspringen = app.buttons["einrichtung.ueberspringen"]
-        if ueberspringen.waitForExistence(timeout: 3) {
-            ueberspringen.tap()
-        }
+        let app = starteAppNachEinrichtung(mitImportDatei: dateiURL.path)
 
         oeffneImport(app)
         app.buttons["import.datei_waehlen.schaltflaeche"].tap()
@@ -98,14 +110,7 @@ final class SicherungImportUITests: XCTestCase {
     @MainActor
     func testReferentiellUnvollstaendigeDateiZeigtFehlermeldungOhneNeuenSicherungsstand() throws {
         let dateiURL = Testdateien.schreibeHaengendeReferenzDatei()
-        let app = XCUIApplication()
-        app.launchEnvironment["UI_TESTS_IN_MEMORY_SPEICHER"] = "1"
-        app.launchEnvironment["UI_TESTS_IMPORT_DATEI_PFAD"] = dateiURL.path
-        app.launch()
-        let ueberspringen = app.buttons["einrichtung.ueberspringen"]
-        if ueberspringen.waitForExistence(timeout: 3) {
-            ueberspringen.tap()
-        }
+        let app = starteAppNachEinrichtung(mitImportDatei: dateiURL.path)
 
         oeffneImport(app)
         app.buttons["import.datei_waehlen.schaltflaeche"].tap()
@@ -137,14 +142,7 @@ final class SicherungImportUITests: XCTestCase {
         let dateiURL = Testdateien.neuerFesterPfad()
         Testdateien.schreibeGueltigeZusammenfuehrenDatei(an: dateiURL)
 
-        let app = XCUIApplication()
-        app.launchEnvironment["UI_TESTS_IN_MEMORY_SPEICHER"] = "1"
-        app.launchEnvironment["UI_TESTS_IMPORT_DATEI_PFAD"] = dateiURL.path
-        app.launch()
-        let ueberspringen = app.buttons["einrichtung.ueberspringen"]
-        if ueberspringen.waitForExistence(timeout: 3) {
-            ueberspringen.tap()
-        }
+        let app = starteAppNachEinrichtung(mitImportDatei: dateiURL.path)
 
         // Schritt 1: Erster, konfliktfreier Import legt die lokale Kategorie mit exakt der in der
         // Datei hartkodierten Änderungskennung an (revision: 1, geraeteID: 1111…) und erzeugt dabei
@@ -225,6 +223,125 @@ final class SicherungImportUITests: XCTestCase {
     @MainActor
     private func sicherungszeilenAnzahl(_ app: XCUIApplication) -> Int {
         app.descendants(matching: .any).matching(identifier: "sicherung.zeile").count
+    }
+
+    // MARK: - Wirkung auf die Standard-Zahlungsquelle (Opus-Review-Befund B-6)
+
+    @MainActor
+    private func oeffneVerwaltungsliste(_ app: XCUIApplication) {
+        let verwaltungTab = app.tabBars.buttons["Verwaltung"]
+        XCTAssertTrue(verwaltungTab.waitForExistence(timeout: 3))
+        verwaltungTab.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["verwaltung.liste"].waitForExistence(timeout: 3))
+    }
+
+    /// Opus-Review-Befund B-6 (Schritt 4, gezielte Nachprüfung): Dass der Abschnitt
+    /// `import.standardquelle` tatsächlich vor „Fortfahren" erscheint, war bislang nur auf der
+    /// Datenebene abgesichert (`StandardquellenWirkung`,
+    /// `StandardZahlungsquelleImportPersistenzTests`). Baut über die reguläre Verwaltungs-UI eine
+    /// lokal bereits markierte Standardquelle auf. `VerwaltungAnsicht.zahlungsquelleAnlegen(...)`
+    /// vergibt `sortierung: bestehende.count` – „Lokal-Standard" entsteht deshalb zuerst (sortierung
+    /// `0`), „Lokal-Zweite" danach (sortierung `1`). Eine zweite Quelle ist nötig, weil E-10
+    /// Ableitungsregel 2 die einzige aktive Quelle ohne jede Markierungshandlung bereits zur wirksamen
+    /// Standardquelle macht – `zahlungsquelle.standard.festlegen.schaltflaeche` existiert dann gar
+    /// nicht (siehe `StandardZahlungsquelleUITests.testEinzigeZahlungsquelleIstAlsStandardGekennzeichnet`).
+    /// Der anschließende Import bringt im Modus „zusammenführen" eine neue, ebenfalls markierte, aber
+    /// nachrangige Quelle (`sortierung: 1`, keine ID-Kollision, also kein Konflikt). Nach E-10 Regel 4
+    /// gewinnt die kleinere `sortierung`: „Lokal-Standard" (`0`) bleibt wirksame Standardquelle, die
+    /// eingehende Markierung wird verworfen – dieselbe Konstellation wie
+    /// `StandardZahlungsquelleImportPersistenzTests.testMergeNormalisiert`, hier erstmals über die UI
+    /// belegt, **vor** jeder Bestätigung.
+    @MainActor
+    func testStandardquellenAbschnittZeigtVerworfeneMarkierungUndKuenftigeStandardquelleVorBestaetigung() throws {
+        let dateiURL = Testdateien.neuerFesterPfad()
+        let app = starteAppNachEinrichtung(mitImportDatei: dateiURL.path)
+
+        // Vorbereitung: zwei lokale Zahlungsquellen anlegen (siehe Dokumentation oben) und die erste
+        // als Standard festlegen.
+        oeffneVerwaltungsliste(app)
+        for name in ["Lokal-Standard", "Lokal-Zweite"] {
+            app.buttons["verwaltung.zahlungsquelle.neu.schaltflaeche"].tap()
+            let nameFeld = app.textFields["stammdaten.formular.name"]
+            XCTAssertTrue(nameFeld.waitForExistence(timeout: 2))
+            nameFeld.tap()
+            nameFeld.typeText(name)
+            app.buttons["stammdaten.formular.speichern"].tap()
+            XCTAssertTrue(app.element(mitText: name).waitForExistence(timeout: 3))
+        }
+
+        app.element(mitText: "Lokal-Standard").tap()
+        XCTAssertTrue(app.descendants(matching: .any)["zahlungsquelle.detail"].waitForExistence(timeout: 3))
+        app.buttons["zahlungsquelle.standard.festlegen.schaltflaeche"].tap()
+        XCTAssertTrue(app.element(dasEnthaelt: "Für neue Ausgaben").waitForExistence(timeout: 3))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.descendants(matching: .any)["verwaltung.liste"].waitForExistence(timeout: 3))
+
+        // Importdatei: eine neue, ebenfalls markierte, aber nachrangige Quelle – keine ID-Kollision,
+        // also ein reiner Neuanlage-Fall ohne Konflikt.
+        Testdateien.schreibeMarkierteNeueZahlungsquelleDatei(an: dateiURL)
+
+        oeffneImport(app)
+        app.buttons["import.datei_waehlen.schaltflaeche"].tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["import.wirkungsuebersicht"].waitForExistence(timeout: 5)
+        )
+
+        let standardquelleAbschnitt = app.descendants(matching: .any)["import.standardquelle"]
+        XCTAssertTrue(
+            standardquelleAbschnitt.waitForExistence(timeout: 5),
+            "Der Abschnitt „Standard-Zahlungsquelle“ muss vor der Bestätigung erscheinen, wenn der Import eine Markierung verwirft."
+        )
+
+        // Belastbarer Nachweis statt bloßem appweiten Namensvorkommen (analog
+        // `ErfassungDetailUITests`, Zeile mit „7,50“ und „Aldi Süd“ im selben Element). `.accessibilityIdentifier("import.standardquelle")`
+        // auf der `Section` in `ImportAnsicht.standardquellenAbschnitt` wird von SwiftUI nicht auf
+        // einen einzelnen Container-Knoten abgebildet, sondern auf **jede** `StaticText`-Zeile der
+        // Section einzeln vererbt (belegt über die Accessibility-Hierarchie eines fehlgeschlagenen
+        // Testlaufs: Titel-, Verworfen- und Danach-Zeile tragen alle drei denselben Identifier). Der
+        // erste Treffer aus `app.descendants(matching: .any)["import.standardquelle"]` ist deshalb nur
+        // die Titelzeile ohne weitere Kindelemente – ein Scoping über deren `.descendants(...)` fände
+        // nie etwas. Der Nachweis sucht die konkrete Zeile stattdessen direkt über Identifier **und**
+        // die kombinierte, von `LabeledContent` erzeugte Beschriftung (Label-Text und Quellenname im
+        // selben Element) – das bleibt auf den Abschnitt beschränkt, weil nur dessen Zeilen den
+        // Identifier tragen.
+        let verworfenZeile = app.descendants(matching: .any).matching(
+            NSPredicate(
+                format: "identifier == %@ AND label CONTAINS[c] %@ AND label CONTAINS[c] %@",
+                "import.standardquelle", "Markierung wird verworfen", "Datei-Standard"
+            )
+        ).firstMatch
+        XCTAssertTrue(
+            verworfenZeile.waitForExistence(timeout: 3),
+            "Der Abschnitt muss ausweisen, dass die Markierung der eingehenden Quelle „Datei-Standard“ verworfen wird."
+        )
+        let danachZeile = app.descendants(matching: .any).matching(
+            NSPredicate(
+                format: "identifier == %@ AND label CONTAINS[c] %@ AND label CONTAINS[c] %@",
+                "import.standardquelle", "Standard danach", "Lokal-Standard"
+            )
+        ).firstMatch
+        XCTAssertTrue(
+            danachZeile.waitForExistence(timeout: 3),
+            "Der Abschnitt muss „Lokal-Standard“ als wirksame Standardquelle danach ausweisen."
+        )
+        // Schließt aus, dass beide Prädikate zufällig dasselbe, alle Zeilenbeschriftungen
+        // konkatenierende Element treffen (siehe `UITestUnterstuetzung.element(dasEnthaelt:)`: manche
+        // Container fassen ihre Kindtexte zu einem einzigen Label zusammen) – ohne diese Zusicherung
+        // wäre ein solches Element mit beiden Suchbegriffen fälschlich als Beleg für zwei getrennte
+        // Zeilen durchgegangen.
+        XCTAssertNotEqual(
+            verworfenZeile.label, danachZeile.label,
+            "„Verworfen“- und „Danach“-Zeile müssen zwei unterschiedliche Elemente sein, nicht ein gemeinsamer Container."
+        )
+
+        // Ein Abbruch nach Anzeige der verworfenen Markierung darf keinen neuen Sicherungsstand
+        // erzeugen – der Abschnitt zeigt nur die Wirkung eines noch nicht ausgeführten Schreibvorgangs.
+        app.buttons["import.abbrechen.schaltflaeche"].tap()
+        oeffneSicherungen(app)
+        XCTAssertTrue(
+            app.descendants(matching: .any)["sicherung.leer"].waitForExistence(timeout: 3),
+            "Ein Abbruch nach Anzeige der verworfenen Markierung darf keinen neuen Sicherungsstand hinterlassen."
+        )
     }
 }
 
@@ -382,6 +499,41 @@ private enum Testdateien {
               "ausgabenGrabsteine": []
             }
             """
+        )
+    }
+
+    /// Eine Datei mit genau einer neuen, markierten Zahlungsquelle (`sortierung: 1`) – ihre `id`
+    /// kollidiert mit keiner lokalen ID, ist also im Modus „zusammenführen" ein reiner Neuanlage-Fall
+    /// ohne Konflikt (siehe
+    /// `SicherungImportUITests.testStandardquellenAbschnittZeigtVerworfeneMarkierungUndKuenftigeStandardquelleVorBestaetigung`).
+    @discardableResult
+    static func schreibeMarkierteNeueZahlungsquelleDatei(an url: URL) -> URL {
+        schreibe(
+            """
+            {
+              \(kopf),
+              "kategorien": [],
+              "unterkategorien": [],
+              "haendler": [],
+              "zahlungsquellen": [
+                {
+                  "metadaten": {
+                    "id": "66666666-6666-6666-6666-666666666666",
+                    "erstelltAm": {"jahr": 2026, "monat": 8, "tag": 1},
+                    "geaendertAm": {"jahr": 2026, "monat": 8, "tag": 1},
+                    "aenderungskennung": {"revision": 1, "geraeteID": "11111111-1111-1111-1111-111111111111"}
+                  },
+                  "name": "Datei-Standard",
+                  "sortierung": 1,
+                  "istStandard": true,
+                  "archiviert": false
+                }
+              ],
+              "ausgaben": [],
+              "ausgabenGrabsteine": []
+            }
+            """,
+            an: url
         )
     }
 }
