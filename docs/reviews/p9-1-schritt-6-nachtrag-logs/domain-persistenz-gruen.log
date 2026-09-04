@@ -1,0 +1,136 @@
+Building for debugging...
+[0/2] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.23s)
+Test Suite 'Selected tests' started at 2026-09-04 20:40:29.213.
+Test Suite 'AusgabenPackageTests.xctest' started at 2026-09-04 20:40:29.215.
+Test Suite 'AusgabenPackageTests.xctest' passed at 2026-09-04 20:40:29.216.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-09-04 20:40:29.216.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.003) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite "HaendlerRepository – Vertrag" started.
+◇ Suite "Haendler" started.
+◇ Suite "Händler – Standardkategorie und Logo-Deskriptor" started.
+◇ Suite "HaendlerRepository – Persistenz" started.
+◇ Test "speichern nimmt einen Händler ganz ohne Standardkategorie an" started.
+◇ Test "vorschlaege findet Händler unabhängig von Groß-/Kleinschreibung und Diakritika" started.
+◇ Test "Mehrfacher und führender/folgender Leerraum wird normalisiert" started.
+◇ Test "loeschen einer referenzierten Händler wirft nochReferenziert" started.
+◇ Test "Ein Händler mit gültigem Anzeigenamen wird erzeugt" started.
+◇ Test "speichern lehnt eine unbekannte Standardkategorie ab" started.
+◇ Test "vorschlaege blendet archivierte Händler aus" started.
+◇ Test "loeschen entfernt einen unreferenzierten Händler" started.
+◇ Test "speichern nimmt eine vorhandene Standardkategorie an" started.
+◇ Test "mitMetadaten behält Standardkategorie, Symbol und Logo" started.
+◇ Test "mitMetadaten ersetzt ausschließlich die Metadaten" started.
+◇ Test "Eine abgelehnte Standardkategorie berührt den Installationszustand nicht" started.
+◇ Test "Ein aktiver Händler mit gültiger, nicht archivierter Standardkategorie ist Kandidat" started.
+◇ Test "Ein archivierter Händler ist kein Kandidat, auch mit gültiger Standardkategorie" started.
+◇ Test "Diakritika werden für den Suchwert entfernt" started.
+◇ Test "vorschlaege liefert keinen Treffer für einen nicht enthaltenen Text" started.
+◇ Test "Groß-/Kleinschreibung liefert denselben normalisierten Suchwert" started.
+◇ Test "Ein Händler-JSON ohne die neuen Felder bleibt lesbar (Formatversion 1)" started.
+◇ Test "Ein Händler ohne Standardkategorie ist kein Kandidat" started.
+◇ Test "archivieren() und entarchivieren() setzen den Archivierungsstatus" started.
+◇ Test "Der Suchwert dient nur der Vorschlagssuche und ändert den Anzeigenamen nicht" started.
+◇ Test "Ein Händler mit einer nicht mehr auflösbaren Standardkategorie ist kein Kandidat" started.
+◇ Test "Ein leerer Anzeigename ist ungültig" started.
+◇ Test "Ein Händler mit archivierter Standardkategorie ist kein Kandidat" started.
+◇ Test "T-11: Ein Händler mit Symbol UND Logo wird abgelehnt" started.
+◇ Test "T-16: Der Kandidatenfilter berücksichtigt archivierte Kategorie und archivierten Händler" started.
+◇ Test "T-15: speichern lehnt eine unbekannte Standardkategorie gegen echte Persistenz ab" started.
+◇ Test "Codable-Roundtrip liefert einen identischen Händler" started.
+◇ Test "T-11: Ein Händler ganz ohne Symbol und Logo bleibt gültig" started.
+◇ Test "Codable-Roundtrip erhält Standardkategorie und Logo-Deskriptor" started.
+◇ Test "T-12: Ein vollständiger Logo-Deskriptor überlebt Schreiben und Lesen unverändert" started.
+◇ Test "alle(einschliesslichArchivierter:) sortiert nach Anzeigename und blendet archivierte aus" started.
+◇ Test "T-11: Symbol allein und Logo allein sind jeweils gültig" started.
+◇ Test "T-13: Jede partielle Logo-Feldkombination wird als Lesefehler gemeldet, nicht still verworfen" started.
+◇ Test "vorschlaege findet unabhängig von Groß-/Kleinschreibung und Diakritika" started.
+◇ Test "archivieren()/entarchivieren() lassen Standardkategorie, Symbol und Logo unverändert" started.
+◇ Test "B-7: Eine Zeile mit Symbol UND vollständigem Logo-Deskriptor wird als Lesefehler gemeldet" started.
+◇ Test "B-6: Erfassung mit unbekannter Standardkategorie hinterlässt weder Ausgabe noch Händler" started.
+◇ Test "vorschlaege liefert eine leere Liste bei fehlendem Treffer" started.
+◇ Test "T-15: speichern lehnt eine unbekannte Standardkategorie ab" started.
+◇ Test "loeschen lehnt einen durch eine Ausgabe referenzierten Händler ab" started.
+◇ Test "B-6: Erfassung ohne Standardkategorie bleibt unverändert möglich" started.
+◇ Test "T-13: Alle vier Felder nil bedeutet schlicht: kein Logo" started.
+◇ Test "vorschlaege blendet archivierte Händler aus" started.
+◇ Test "T-15: Eine abgelehnte Standardkategorie berührt den Installationszustand nicht" started.
+◇ Test "T-15: Eine vorhandene Standardkategorie wird angenommen – auch eine archivierte" started.
+◇ Test "T-12: Ein Händler mit Symbol statt Logo liefert beim Lesen kein Logo" started.
+◇ Test "B-6: Erfassung mit vorhandener Standardkategorie speichert Händler und Ausgabe gemeinsam" started.
+◇ Test "T-12: Das Entfernen des Logos löscht alle vier Deskriptorfelder" started.
+◇ Test "Eine als Standardkategorie referenzierte Kategorie lässt sich nicht löschen" started.
+◇ Test "T-14: Das Ändern der Händler-Standardkategorie lässt jede bestehende Ausgabe unverändert" started.
+◇ Test case passing 2 arguments eingabe → "Edeka", erwartet → "edeka" to "Groß-/Kleinschreibung liefert denselben normalisierten Suchwert" started.
+◇ Test case passing 2 arguments eingabe → "edeka", erwartet → "edeka" to "Groß-/Kleinschreibung liefert denselben normalisierten Suchwert" started.
+◇ Test case passing 2 arguments eingabe → "EDEKA", erwartet → "edeka" to "Groß-/Kleinschreibung liefert denselben normalisierten Suchwert" started.
+◇ Test case passing 1 argument name → "" to "Ein leerer Anzeigename ist ungültig" started.
+◇ Test case passing 1 argument name → "  " to "Ein leerer Anzeigename ist ungültig" started.
+◇ Test case passing 1 argument felder → (Optional("jpeg"), nil, nil, nil) to "T-13: Jede partielle Logo-Feldkombination wird als Lesefehler gemeldet, nicht still verworfen" started.
+◇ Test case passing 1 argument felder → (nil, Optional(512), nil, nil) to "T-13: Jede partielle Logo-Feldkombination wird als Lesefehler gemeldet, nicht still verworfen" started.
+◇ Test case passing 1 argument felder → (nil, nil, Optional(42137), nil) to "T-13: Jede partielle Logo-Feldkombination wird als Lesefehler gemeldet, nicht still verworfen" started.
+◇ Test case passing 1 argument felder → (nil, nil, nil, Optional("a1b2c3d4")) to "T-13: Jede partielle Logo-Feldkombination wird als Lesefehler gemeldet, nicht still verworfen" started.
+◇ Test case passing 1 argument felder → (Optional("jpeg"), Optional(512), Optional(42137), nil) to "T-13: Jede partielle Logo-Feldkombination wird als Lesefehler gemeldet, nicht still verworfen" started.
+◇ Test case passing 1 argument felder → (Optional("jpeg"), Optional(512), nil, Optional("a1b2c3d4")) to "T-13: Jede partielle Logo-Feldkombination wird als Lesefehler gemeldet, nicht still verworfen" started.
+◇ Test case passing 1 argument felder → (Optional("jpeg"), nil, Optional(42137), Optional("a1b2c3d4")) to "T-13: Jede partielle Logo-Feldkombination wird als Lesefehler gemeldet, nicht still verworfen" started.
+◇ Test case passing 1 argument felder → (nil, Optional(512), Optional(42137), Optional("a1b2c3d4")) to "T-13: Jede partielle Logo-Feldkombination wird als Lesefehler gemeldet, nicht still verworfen" started.
+✔ Test "mitMetadaten behält Standardkategorie, Symbol und Logo" passed after 0.051 seconds.
+✔ Test "loeschen entfernt einen unreferenzierten Händler" passed after 0.052 seconds.
+✔ Test "speichern nimmt einen Händler ganz ohne Standardkategorie an" passed after 0.052 seconds.
+✔ Test "speichern nimmt eine vorhandene Standardkategorie an" passed after 0.052 seconds.
+✔ Test "Mehrfacher und führender/folgender Leerraum wird normalisiert" passed after 0.052 seconds.
+✔ Test "vorschlaege blendet archivierte Händler aus" passed after 0.052 seconds.
+✔ Test "Ein Händler mit gültigem Anzeigenamen wird erzeugt" passed after 0.052 seconds.
+✔ Test "speichern lehnt eine unbekannte Standardkategorie ab" passed after 0.052 seconds.
+✔ Test "Ein archivierter Händler ist kein Kandidat, auch mit gültiger Standardkategorie" passed after 0.052 seconds.
+✔ Test "mitMetadaten ersetzt ausschließlich die Metadaten" passed after 0.052 seconds.
+✔ Test "Eine abgelehnte Standardkategorie berührt den Installationszustand nicht" passed after 0.052 seconds.
+✔ Test "Diakritika werden für den Suchwert entfernt" passed after 0.052 seconds.
+✔ Test "vorschlaege findet Händler unabhängig von Groß-/Kleinschreibung und Diakritika" passed after 0.052 seconds.
+✔ Test "Ein aktiver Händler mit gültiger, nicht archivierter Standardkategorie ist Kandidat" passed after 0.052 seconds.
+✔ Test "vorschlaege liefert keinen Treffer für einen nicht enthaltenen Text" passed after 0.052 seconds.
+✔ Test "Ein Händler ohne Standardkategorie ist kein Kandidat" passed after 0.052 seconds.
+✔ Test "Groß-/Kleinschreibung liefert denselben normalisierten Suchwert" with 3 test cases passed after 0.052 seconds.
+✔ Test "archivieren() und entarchivieren() setzen den Archivierungsstatus" passed after 0.052 seconds.
+✔ Test "Ein Händler mit archivierter Standardkategorie ist kein Kandidat" passed after 0.052 seconds.
+✔ Test "Ein Händler mit einer nicht mehr auflösbaren Standardkategorie ist kein Kandidat" passed after 0.052 seconds.
+✔ Test "loeschen einer referenzierten Händler wirft nochReferenziert" passed after 0.052 seconds.
+✔ Test "Der Suchwert dient nur der Vorschlagssuche und ändert den Anzeigenamen nicht" passed after 0.052 seconds.
+✔ Test "T-11: Ein Händler ganz ohne Symbol und Logo bleibt gültig" passed after 0.052 seconds.
+✔ Test "T-11: Ein Händler mit Symbol UND Logo wird abgelehnt" passed after 0.052 seconds.
+✔ Test "Ein leerer Anzeigename ist ungültig" with 2 test cases passed after 0.052 seconds.
+✔ Test "T-11: Symbol allein und Logo allein sind jeweils gültig" passed after 0.052 seconds.
+✔ Test "Codable-Roundtrip liefert einen identischen Händler" passed after 0.052 seconds.
+✔ Test "Codable-Roundtrip erhält Standardkategorie und Logo-Deskriptor" passed after 0.052 seconds.
+✔ Test "Ein Händler-JSON ohne die neuen Felder bleibt lesbar (Formatversion 1)" passed after 0.053 seconds.
+✔ Test "archivieren()/entarchivieren() lassen Standardkategorie, Symbol und Logo unverändert" passed after 0.052 seconds.
+✔ Test "vorschlaege findet unabhängig von Groß-/Kleinschreibung und Diakritika" passed after 0.052 seconds.
+✔ Test "T-15: speichern lehnt eine unbekannte Standardkategorie gegen echte Persistenz ab" passed after 0.052 seconds.
+✔ Test "T-12: Ein vollständiger Logo-Deskriptor überlebt Schreiben und Lesen unverändert" passed after 0.052 seconds.
+✔ Test "T-13: Jede partielle Logo-Feldkombination wird als Lesefehler gemeldet, nicht still verworfen" with 8 test cases passed after 0.052 seconds.
+✔ Test "B-7: Eine Zeile mit Symbol UND vollständigem Logo-Deskriptor wird als Lesefehler gemeldet" passed after 0.052 seconds.
+✔ Test "alle(einschliesslichArchivierter:) sortiert nach Anzeigename und blendet archivierte aus" passed after 0.052 seconds.
+✔ Test "T-15: speichern lehnt eine unbekannte Standardkategorie ab" passed after 0.053 seconds.
+✔ Test "T-16: Der Kandidatenfilter berücksichtigt archivierte Kategorie und archivierten Händler" passed after 0.053 seconds.
+✔ Test "vorschlaege liefert eine leere Liste bei fehlendem Treffer" passed after 0.053 seconds.
+✔ Test "T-13: Alle vier Felder nil bedeutet schlicht: kein Logo" passed after 0.052 seconds.
+✔ Test "B-6: Erfassung mit unbekannter Standardkategorie hinterlässt weder Ausgabe noch Händler" passed after 0.053 seconds.
+✔ Test "loeschen lehnt einen durch eine Ausgabe referenzierten Händler ab" passed after 0.052 seconds.
+✔ Test "B-6: Erfassung ohne Standardkategorie bleibt unverändert möglich" passed after 0.053 seconds.
+✔ Suite "Haendler" passed after 0.053 seconds.
+✔ Suite "HaendlerRepository – Vertrag" passed after 0.053 seconds.
+✔ Test "T-15: Eine abgelehnte Standardkategorie berührt den Installationszustand nicht" passed after 0.053 seconds.
+✔ Test "T-12: Ein Händler mit Symbol statt Logo liefert beim Lesen kein Logo" passed after 0.053 seconds.
+✔ Test "vorschlaege blendet archivierte Händler aus" passed after 0.054 seconds.
+✔ Suite "HaendlerRepository – Persistenz" passed after 0.055 seconds.
+✔ Test "T-12: Das Entfernen des Logos löscht alle vier Deskriptorfelder" passed after 0.055 seconds.
+✔ Test "T-15: Eine vorhandene Standardkategorie wird angenommen – auch eine archivierte" passed after 0.055 seconds.
+✔ Test "B-6: Erfassung mit vorhandener Standardkategorie speichert Händler und Ausgabe gemeinsam" passed after 0.056 seconds.
+✔ Test "Eine als Standardkategorie referenzierte Kategorie lässt sich nicht löschen" passed after 0.057 seconds.
+✔ Test "T-14: Das Ändern der Händler-Standardkategorie lässt jede bestehende Ausgabe unverändert" passed after 0.060 seconds.
+✔ Suite "Händler – Standardkategorie und Logo-Deskriptor" passed after 0.061 seconds.
+✔ Test run with 51 tests in 4 suites passed after 0.062 seconds.

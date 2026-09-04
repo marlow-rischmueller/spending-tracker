@@ -184,4 +184,53 @@ struct HaendlerTests {
     private func testLogo() -> HaendlerLogo {
         HaendlerLogo(format: "jpeg", kantenlaenge: 512, byteGroesse: 42_137, pruefsumme: "a1b2c3")
     }
+
+    // MARK: - istSchnellzugriffsKandidat (I-2, P9.1 Schritt 6)
+
+    private func testKategorie(archiviert: Bool = false) throws -> Kategorie {
+        try Kategorie(metadaten: try testMetadaten(), name: "Lebensmittel", sortierung: 0, archiviert: archiviert)
+    }
+
+    @Test("Ein aktiver Händler mit gültiger, nicht archivierter Standardkategorie ist Kandidat")
+    func testKandidatBeiGueltigerStandardkategorie() throws {
+        let kategorie = try testKategorie()
+        let haendler = try Haendler(
+            metadaten: testMetadaten(), anzeigename: "Edeka", standardKategorieID: kategorie.metadaten.id
+        )
+        #expect(haendler.istSchnellzugriffsKandidat(standardKategorie: kategorie))
+    }
+
+    @Test("Ein Händler ohne Standardkategorie ist kein Kandidat")
+    func testKeinKandidatOhneStandardkategorie() throws {
+        let haendler = try Haendler(metadaten: testMetadaten(), anzeigename: "Edeka")
+        #expect(!haendler.istSchnellzugriffsKandidat(standardKategorie: nil))
+    }
+
+    @Test("Ein Händler mit einer nicht mehr auflösbaren Standardkategorie ist kein Kandidat")
+    func testKeinKandidatBeiFehlenderKategorie() throws {
+        let haendler = try Haendler(
+            metadaten: testMetadaten(), anzeigename: "Edeka", standardKategorieID: UUID()
+        )
+        // `standardKategorie: nil` bildet ab, dass der Aufrufer die ID nicht mehr auflösen konnte
+        // (z. B. gelöschte Kategorie) – die ID selbst bleibt am Händler gesetzt.
+        #expect(!haendler.istSchnellzugriffsKandidat(standardKategorie: nil))
+    }
+
+    @Test("Ein Händler mit archivierter Standardkategorie ist kein Kandidat")
+    func testKeinKandidatBeiArchivierterKategorie() throws {
+        let kategorie = try testKategorie(archiviert: true)
+        let haendler = try Haendler(
+            metadaten: testMetadaten(), anzeigename: "Edeka", standardKategorieID: kategorie.metadaten.id
+        )
+        #expect(!haendler.istSchnellzugriffsKandidat(standardKategorie: kategorie))
+    }
+
+    @Test("Ein archivierter Händler ist kein Kandidat, auch mit gültiger Standardkategorie")
+    func testKeinKandidatBeiArchiviertemHaendler() throws {
+        let kategorie = try testKategorie()
+        let haendler = try Haendler(
+            metadaten: testMetadaten(), anzeigename: "Edeka", standardKategorieID: kategorie.metadaten.id
+        ).archivieren()
+        #expect(!haendler.istSchnellzugriffsKandidat(standardKategorie: kategorie))
+    }
 }

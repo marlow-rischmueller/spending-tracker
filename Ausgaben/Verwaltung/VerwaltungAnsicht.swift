@@ -1,7 +1,8 @@
 import AusgabenDomain
 import SwiftUI
 
-/// Stammdatenverwaltung für Kategorien, Unterkategorien und Zahlungsquellen (F-06, F-07, F-08).
+/// Stammdatenverwaltung für Kategorien, Unterkategorien, Zahlungsquellen (F-06, F-07, F-08) und
+/// Händler ohne Logo (P9.1 Schritt 6, F-05).
 struct VerwaltungAnsicht: View {
     @Environment(\.appRepositories) private var repositories
 
@@ -32,12 +33,14 @@ private struct VerwaltungInhaltAnsicht: View {
 
     @State private var kategorien: [Kategorie] = []
     @State private var zahlungsquellen: [Zahlungsquelle] = []
+    @State private var haendler: [Haendler] = []
     /// Vorgabe „alles anzeigen": Anders als eine Neuanlage-Auswahlliste (F-06) ist diese Ansicht der
     /// Ort, an dem archivierte Elemente wieder entarchiviert werden – sie standardmäßig zu verstecken
     /// würde genau das erschweren.
     @State private var nurAktiveAnzeigen = false
     @State private var zeigtNeueKategorie = false
     @State private var zeigtNeueZahlungsquelle = false
+    @State private var zeigtNeuerHaendler = false
     @State private var fehlermeldung: String?
 
     /// Die **wirksame** Standard-Zahlungsquelle (E-10), nicht bloß die persistierte Markierung: Bei
@@ -109,6 +112,29 @@ private struct VerwaltungInhaltAnsicht: View {
                 }
 
                 Section {
+                    ForEach(haendler, id: \.metadaten.id) { einzelnerHaendler in
+                        NavigationLink {
+                            HaendlerDetailAnsicht(
+                                haendler: einzelnerHaendler,
+                                repositories: repositories,
+                                onAenderung: { await laden() }
+                            )
+                        } label: {
+                            StammdatenZeile(
+                                name: einzelnerHaendler.anzeigename,
+                                symbol: einzelnerHaendler.symbol,
+                                farbeHex: nil,
+                                archiviert: einzelnerHaendler.archiviert
+                            )
+                        }
+                    }
+                } header: {
+                    kopfzeile(
+                        titel: "verwaltung.haendler.titel", aktion: { zeigtNeuerHaendler = true },
+                        kennung: "haendler")
+                }
+
+                Section {
                     NavigationLink {
                         RegelnAnsicht(repositories: repositories)
                     } label: {
@@ -158,6 +184,15 @@ private struct VerwaltungInhaltAnsicht: View {
                     await zahlungsquelleAnlegen(name: name, symbol: symbol)
                 }
             }
+            .sheet(isPresented: $zeigtNeuerHaendler) {
+                HaendlerFormularAnsicht(
+                    titel: "verwaltung.haendler.neu",
+                    hatLogo: false,
+                    repositories: repositories
+                ) { name, symbol, standardKategorieID in
+                    await haendlerAnlegen(name: name, symbol: symbol, standardKategorieID: standardKategorieID)
+                }
+            }
             .alert(
                 "fehler.stammdaten.titel",
                 isPresented: Binding(
@@ -190,8 +225,10 @@ private struct VerwaltungInhaltAnsicht: View {
             async let geladeneKategorien = repositories.kategorien.alle(einschliesslichArchivierter: !nurAktiveAnzeigen)
             async let geladeneZahlungsquellen = repositories.zahlungsquellen.alle(
                 einschliesslichArchivierter: !nurAktiveAnzeigen)
+            async let geladeneHaendler = repositories.haendler.alle(einschliesslichArchivierter: !nurAktiveAnzeigen)
             kategorien = try await geladeneKategorien
             zahlungsquellen = try await geladeneZahlungsquellen
+            haendler = try await geladeneHaendler
             aktiveZahlungsquellen =
                 nurAktiveAnzeigen ? zahlungsquellen : zahlungsquellen.filter { !$0.archiviert }
         } catch {
@@ -229,6 +266,23 @@ private struct VerwaltungInhaltAnsicht: View {
                 sortierung: bestehende.count
             )
             _ = try await repositories.zahlungsquellen.speichern(zahlungsquelle, heute: heute)
+            await laden()
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    private func haendlerAnlegen(name: String, symbol: String?, standardKategorieID: UUID?) async -> String? {
+        let heute = uhr.heute()
+        do {
+            let neuerHaendler = try Haendler(
+                metadaten: .neuAngelegt(heute: heute),
+                anzeigename: name,
+                standardKategorieID: standardKategorieID,
+                symbol: symbol
+            )
+            _ = try await repositories.haendler.speichern(neuerHaendler, heute: heute)
             await laden()
             return nil
         } catch {

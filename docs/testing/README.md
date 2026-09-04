@@ -1122,6 +1122,50 @@ Stopp B – weiterhin vom Benutzer zurückgestellt, nicht mit Schritt 5 nachgeho
 (frischer Start ohne Einrichtungsbildschirm) und G-9 (Update-Prüfung, I-15) folgen erst nach der
 Geräteprüfung dieses Schritts.
 
+## Testgruppen in P9.1 Schritt 6 (Händlerverwaltung ohne Logo)
+
+Domäne, Persistenz und Repository-Vertrag für `Haendler` existierten bereits seit Schritt 3
+(inkl. `HaendlerSpeichernFehler.standardKategorieUnbekannt`); Schritt 6 ergänzt ausschließlich die
+UI (`HaendlerFormularAnsicht.swift`, `HaendlerDetailAnsicht.swift`, neue Section in
+`VerwaltungAnsicht.swift`) sowie eine kleine reine Domänenfunktion.
+
+| Testgruppe | Prüft |
+|---|---|
+| `HaendlerTests` (erweitert) | **I-2:** `Haendler.istSchnellzugriffsKandidat(standardKategorie:)` – reine, zustandslose Regel (nicht archiviert, Standardkategorie gesetzt/aufgelöst/nicht archiviert). Nimmt die bereits aufgelöste `Kategorie?` entgegen, prüft selbst keine Persistenz. |
+| `HaendlerRepositoryPersistenzTests` (erweitert) | **T-15** gegen echten `SwiftDataSpeicher` (bislang nur als Vertragstest gegen `SpeicherFake` in `HaendlerRepositoryVertragsTests` belegt). **T-16:** Kandidatenfilter gegen echte Persistenz, vier Fälle (gültiger Kandidat, keine Standardkategorie, archivierte Standardkategorie, archivierter Händler trotz gültiger Kategorie). |
+| `HaendlerStandardkategorieUndLogoPersistenzTests` (unverändert seit Schritt 3) | **T-14** (Standardkategorie-Änderung lässt jede bestehende `SDAusgabe`-Zeile unverändert, I-1) deckt denselben Sachverhalt wie T-38 bereits vollwertig auf Persistenzebene ab (Werte- **und** Metadatenvergleich, aktive **und** Papierkorb-Ausgabe). |
+| `HaendlerUITests` (neu) | Anlegen mit/ohne Standardkategorie und Symbol; Standardkategorie ändern/entfernen; Symbol wählen/ändern; Archivieren/Entarchivieren inkl. „nur aktive anzeigen"-Filter; Abbrechen lässt den Zustand unverändert; leerer Name sperrt „Speichern". **T-38 (UI-Ergänzung zu T-14):** Ausgabe mit Kategorie „Lebensmittel" und neuem Händler „Netto" anlegen, danach dessen Standardkategorie auf „Freizeit" ändern, die Ausgabe erneut öffnen – die Kategoriezeile muss weiterhin „Lebensmittel" zeigen. Prüft dabei gezielt `kategoriePickerNachher.staticTexts["Lebensmittel"]` (auf das Picker-Element selbst beschränkt), nicht `.label`/`.value` des Pickers: Anders als bei der Zahlungsquelle (deren Wert direkt ins kombinierte Label einfließt) hängt SwiftUI den aktuell gewählten Kategorienamen der mit `Label(_:systemImage:)` gebauten `erfassung.detail.kategorie`-Zeile als eigenständiges `StaticText`-Kind an, nicht ins Label/Value des Picker-Buttons selbst – ein reiner `.label`/`.value`-Vergleich läuft dort ins Leere, unabhängig vom tatsächlichen Auswahlzustand (vorbestehende Eigenheit dieser Picker-Zeile, keine Schritt-6-Besonderheit). |
+
+**Zwischenzeitlich gefundener und behobener Fehler (während der Entwicklung von T-38):**
+`HaendlerFormularAnsicht` erhielt die Standardkategorien-Liste ursprünglich als vom Aufrufer
+(`HaendlerDetailAnsicht`) vorgeladenen `let`-Parameter. Reproduzierbar leer, wenn das Bearbeiten-Formular
+für einen Händler geöffnet wurde, der kurz zuvor auf einem *anderen* Bildschirm (hier: über die
+Erfassung per Freitext) angelegt worden war – der eigene, unabhängige Ladevorgang des Aufrufers
+(`HaendlerDetailAnsicht.kategorienLaden()`) hatte zu diesem Zeitpunkt noch nicht abgeschlossen, und
+der als `let` übergebene Schnappschuss blieb dauerhaft leer. Behoben, indem `HaendlerFormularAnsicht`
+die Kategorienliste über einen eigenen `.task` selbst lädt (`repositories: AppRepositories` statt
+vorgeladenem Array) – unabhängig vom Ladezustand des Aufrufers. Zusätzlich wurde die
+Standardkategorie-Auswahl von einer gepushten `.pickerStyle(.navigationLink)`-Liste auf
+`.pickerStyle(.inline)` umgestellt (alle ~8 Optionen direkt im Formular sichtbar, kein separater,
+für die Diagnose zusätzlich verwirrender Bildschirm).
+
+**Regressionsnachweis:** Domäne/Persistenz (`HaendlerTests`, `HaendlerRepositoryVertragsTests`,
+`HaendlerRepositoryPersistenzTests`, `HaendlerStandardkategorieUndLogoPersistenzTests`) 51/51 grün.
+`HaendlerUITests` isoliert 8/8 grün. Batch-Regression der von der neuen Händler-Section in
+`VerwaltungAnsicht.swift` potenziell betroffenen Nachbar-Klassen (`VerwaltungUITests`,
+`StandardZahlungsquelleUITests`, `SicherungImportUITests`, `RegelnUITests`, `PapierkorbUITests`,
+`ErfassungDetailUITests`) grün bis auf zwei Fälle in `RegelnUITests` – beide nachweislich
+schritt-6-unabhängig, da `RegelnUITests.swift` seit dem Schritt-5-Abschlusscommit (`420f9f5`)
+unverändert ist (`git diff 420f9f5 -- AusgabenUITests/RegelnUITests.swift` liefert keinen Diff):
+`testVergangeneTermineNacherzeugenErstelltTatsaechlichAusgabenInDerVergangenheit` ist der bereits in
+Schritt 5 diagnostizierte, vorbestehende, kalenderdatumsabhängige Fehlschlag.
+`testPausierenGefolgtVonFortsetzenBleibtNachErneutemLadenLadefaehig` schlägt nur im Verbund mit den
+übrigen elf `RegelnUITests`-Fällen fehl (auch bei isolierter Ausführung von `RegelnUITests` allein,
+ohne jede andere Testklasse), läuft aber sowohl einzeln als auch innerhalb eines eigenen
+`RegelnUITests`-Laufs direkt danach erneut zuverlässig grün – ein reihenfolgeabhängiger,
+vorbestehender Flake ohne Bezug zu einer inhaltlichen Codeänderung. Beide als Folgearbeit
+dokumentiert, nicht in Schritt 6 behoben (P8-Testlogik, außerhalb des freigegebenen Scopes).
+
 ## Prüfkette stellt sicher
 
 Die lokale Prüfkette `scripts/pruefen.sh` erzwingt:

@@ -83,4 +83,87 @@ struct HaendlerRepositoryPersistenzTests {
             try await haendlerRepo.loeschen(haendlerID: angelegt.metadaten.id)
         }
     }
+
+    // MARK: - T-15: speichern lehnt eine unbekannte Standardkategorie ab (Persistenzbeleg)
+
+    /// Denselben Fall prüft `HaendlerRepositoryVertragsTests` gegen `SpeicherFake`. Beide
+    /// Implementierungen müssen sich gleich verhalten (E-1) – dieser Test ist der Beleg für die
+    /// echte `SwiftDataSpeicher`-Umsetzung, wie von der Akzeptanzmatrix unter „10.2 Persistenz"
+    /// verlangt.
+    @Test("T-15: speichern lehnt eine unbekannte Standardkategorie gegen echte Persistenz ab")
+    func testSpeichernLehntUnbekannteStandardkategorieAbPersistenz() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any HaendlerRepository = speicher
+        let tag = try heute()
+        let versuch = try Haendler(
+            metadaten: try testMetadaten(tag: tag),
+            anzeigename: "Edeka",
+            standardKategorieID: UUID()
+        )
+        await #expect(throws: HaendlerSpeichernFehler.standardKategorieUnbekannt) {
+            try await repo.speichern(versuch, heute: tag)
+        }
+        #expect(try await repo.finden(id: versuch.metadaten.id) == nil)
+    }
+
+    // MARK: - T-16: Schnellzugriffs-Kandidatenfilter gegen echte Persistenz (I-2)
+
+    @Test("T-16: Der Kandidatenfilter berücksichtigt archivierte Kategorie und archivierten Händler")
+    func testSchnellzugriffsKandidatenfilterGegenPersistenz() async throws {
+        let speicher = try neuerSpeicher()
+        let haendlerRepo: any HaendlerRepository = speicher
+        let kategorieRepo: any KategorieRepository = speicher
+        let tag = try heute()
+
+        let aktiveKategorie = try await kategorieRepo.speichern(
+            Kategorie(metadaten: try testMetadaten(tag: tag), name: "Lebensmittel", sortierung: 0),
+            heute: tag
+        )
+        let archivierteKategorie = try await kategorieRepo.speichern(
+            try Kategorie(metadaten: try testMetadaten(tag: tag), name: "Freizeit", sortierung: 1).archivieren(),
+            heute: tag
+        )
+
+        let gueltigerKandidat = try await haendlerRepo.speichern(
+            Haendler(
+                metadaten: try testMetadaten(tag: tag), anzeigename: "Edeka",
+                standardKategorieID: aktiveKategorie.metadaten.id
+            ),
+            heute: tag
+        )
+        let ohneStandardkategorie = try await haendlerRepo.speichern(
+            Haendler(metadaten: try testMetadaten(tag: tag), anzeigename: "Rewe"), heute: tag
+        )
+        let mitArchivierterKategorie = try await haendlerRepo.speichern(
+            Haendler(
+                metadaten: try testMetadaten(tag: tag), anzeigename: "Aldi",
+                standardKategorieID: archivierteKategorie.metadaten.id
+            ),
+            heute: tag
+        )
+        let archivierterHaendlerMitGueltigerKategorie = try await haendlerRepo.speichern(
+            Haendler(
+                metadaten: try testMetadaten(tag: tag), anzeigename: "Lidl",
+                standardKategorieID: aktiveKategorie.metadaten.id
+            ).archivieren(),
+            heute: tag
+        )
+
+        // Die Kandidatenprüfung selbst kennt keine Persistenz – der Aufrufer löst die
+        // Standardkategorie einmalig gegen den geladenen Bestand auf (Doku `istSchnellzugriffsKandidat`).
+        let alleHaendler = try await haendlerRepo.alle(einschliesslichArchivierter: true)
+        let alleKategorien = try await kategorieRepo.alle(einschliesslichArchivierter: true)
+        func kandidat(_ haendler: Haendler) -> Bool {
+            haendler.istSchnellzugriffsKandidat(
+                standardKategorie: alleKategorien.first { $0.metadaten.id == haendler.standardKategorieID }
+            )
+        }
+
+        #expect(kandidat(alleHaendler.first { $0.metadaten.id == gueltigerKandidat.metadaten.id }!))
+        #expect(!kandidat(alleHaendler.first { $0.metadaten.id == ohneStandardkategorie.metadaten.id }!))
+        #expect(!kandidat(alleHaendler.first { $0.metadaten.id == mitArchivierterKategorie.metadaten.id }!))
+        #expect(
+            !kandidat(alleHaendler.first { $0.metadaten.id == archivierterHaendlerMitGueltigerKategorie.metadaten.id }!)
+        )
+    }
 }

@@ -1,0 +1,1942 @@
+==========================================
+Prüfkette für Ausgaben-Domain
+==========================================
+
+Schritt 1: Formatprüfung...
+[0;32m✓ Formatprüfung erfolgreich[0m
+
+Schritt 2: Build...
+[0/1] Planning build
+Building for debugging...
+[0/1] Write swift-version--58304C5D6DBC2206.txt
+[2/74] Compiling AusgabenDomain Zahlungsquelle.swift
+[3/74] Compiling AusgabenDomain AusgabeErfassung.swift
+[4/74] Compiling AusgabenDomain AusgabenNutzungszaehler.swift
+[5/74] Compiling AusgabenDomain Schnellkategorien.swift
+[6/74] Compiling AusgabenDomain Aenderungskennungsvergabe.swift
+[7/74] Compiling AusgabenDomain AusgabeRepository.swift
+[8/74] Compiling AusgabenDomain AusgabenFilter.swift
+[9/74] Compiling AusgabenDomain AusgabenSortierung.swift
+[10/82] Compiling AusgabenDomain WiederholungsFaelligkeitsberechnung.swift
+[11/82] Compiling AusgabenDomain WiederholungsNichtNacherzeugt.swift
+[12/82] Compiling AusgabenDomain WiederholungsRegelAenderung.swift
+[13/82] Compiling AusgabenDomain WiederholungsRegelAnlage.swift
+[14/82] Compiling AusgabenDomain WiederholungsRegelVersion.swift
+[15/82] Compiling AusgabenDomain WiederholungsRegelVersionRepository.swift
+[16/82] Compiling AusgabenDomain WiederholungsRegelverwaltung.swift
+[17/82] Compiling AusgabenDomain WiederholungsSerie.swift
+[18/82] Emitting module AusgabenDomain
+[19/82] Compiling AusgabenDomain Uhr.swift
+[20/82] Compiling AusgabenDomain Wiederholungsintervall.swift
+[21/82] Compiling AusgabenDomain ErsteinrichtungAbschluss.swift
+[22/82] Compiling AusgabenDomain PapierkorbBereinigung.swift
+[23/82] Compiling AusgabenDomain StammdatenEinrichtung.swift
+[24/82] Compiling AusgabenDomain StandardKategorien.swift
+[25/82] Compiling AusgabenDomain StandardZahlungsquelle.swift
+[26/82] Compiling AusgabenDomain Aenderungskennung.swift
+[27/82] Compiling AusgabenDomain AusgabenSuchfehler.swift
+[28/82] Compiling AusgabenDomain EntitaetMitMetadaten.swift
+[29/82] Compiling AusgabenDomain GrabsteinRepository.swift
+[30/82] Compiling AusgabenDomain HaendlerRepository.swift
+[31/82] Compiling AusgabenDomain Installationszustand.swift
+[32/82] Compiling AusgabenDomain InstallationszustandSpeicher.swift
+[33/82] Compiling AusgabenDomain KategorieRepository.swift
+[34/82] Compiling AusgabenDomain PapierkorbFehler.swift
+[35/82] Compiling AusgabenDomain ImportKonfliktAnwendung.swift
+[36/82] Compiling AusgabenDomain ImportOrchestrierung.swift
+[37/82] Compiling AusgabenDomain ImportWirkungsUebersicht.swift
+[38/82] Compiling AusgabenDomain KonfliktEntscheidung.swift
+[39/82] Compiling AusgabenDomain ReferentielleValidierung.swift
+[40/82] Compiling AusgabenDomain SicherungsDatei.swift
+[41/82] Compiling AusgabenDomain SicherungsEintrag.swift
+[42/82] Compiling AusgabenDomain SicherungsGrund.swift
+[43/82] Compiling AusgabenDomain StammdatenLoeschFehler.swift
+[44/82] Compiling AusgabenDomain UnterkategorieRepository.swift
+[45/82] Compiling AusgabenDomain ZahlungsquelleRepository.swift
+[46/82] Compiling AusgabenDomain Aenderungsfassung.swift
+[47/82] Compiling AusgabenDomain AusgabeFassung.swift
+[48/82] Compiling AusgabenDomain EindeutigkeitsValidierung.swift
+[49/82] Compiling AusgabenDomain ExportErzeugung.swift
+[50/82] Compiling AusgabenDomain ImportFehler.swift
+[51/82] Compiling AusgabenDomain SicherungsVerwaltung.swift
+[52/82] Compiling AusgabenDomain Vorrang.swift
+[53/82] Compiling AusgabenDomain Zusammenfuehrung.swift
+[54/82] Compiling AusgabenDomain ZusammenfuehrungsSchreibplan.swift
+[55/82] Compiling AusgabenDomain TerminankerAbleitung.swift
+[56/82] Compiling AusgabenDomain WiederholungsAusnahmeBearbeitung.swift
+[57/82] Compiling AusgabenDomain WiederholungsErzeugung.swift
+[58/82] Compiling AusgabenDomain WiederholungsErzeugungsLauf.swift
+[59/82] Compiling AusgabenDomain AusgabenDomainInfo.swift
+[60/82] Compiling AusgabenDomain Auswertung.swift
+[61/82] Compiling AusgabenDomain AuswertungsFilterkontext.swift
+[62/82] Compiling AusgabenDomain Auswertungszeitraum.swift
+[63/82] Compiling AusgabenDomain Geldbetrag.swift
+[64/82] Compiling AusgabenDomain KalenderProvider.swift
+[65/82] Compiling AusgabenDomain Kalendertag.swift
+[66/82] Compiling AusgabenDomain Kalenderzeitraum.swift
+[67/82] Compiling AusgabenDomain Ausgabe.swift
+[68/82] Compiling AusgabenDomain EntitaetsMetadaten.swift
+[69/82] Compiling AusgabenDomain EntitaetsTyp.swift
+[70/82] Compiling AusgabenDomain Grabstein.swift
+[71/82] Compiling AusgabenDomain Haendler.swift
+[72/82] Compiling AusgabenDomain HaendlerLogo.swift
+[73/82] Compiling AusgabenDomain Kategorie.swift
+[74/82] Compiling AusgabenDomain Unterkategorie.swift
+[75/82] Compiling AusgabenDomain WiederholungsSerieRepository.swift
+[76/82] Compiling AusgabenDomain WiederholungsSerieStatus.swift
+[77/82] Compiling AusgabenDomain WiederholungsVorkommnis.swift
+[78/82] Compiling AusgabenDomain WiederholungsVorkommnisRepository.swift
+[79/82] Compiling AusgabenDomain WiederholungsVorlage.swift
+[80/82] Compiling AusgabenDomain WiederholungsVorschau.swift
+[81/82] Compiling AusgabenDomain Wiederholungspause.swift
+[82/82] Compiling AusgabenDomain WiederholungspauseRepository.swift
+[83/119] Compiling AusgabenTestunterstuetzung ReferenzbestandGenerator.swift
+[84/119] Emitting module AusgabenTestunterstuetzung
+[85/119] Compiling AusgabenPersistenz WiederholungspauseMapping.swift
+[86/119] Compiling AusgabenPersistenz ZahlungsquelleMapping.swift
+[87/119] Compiling AusgabenPersistenz AktuellesSchema.swift
+[88/119] Compiling AusgabenPersistenz AusgabenMigrationPlan.swift
+[89/122] Compiling AusgabenPersistenz UnterkategorieMapping.swift
+[90/122] Compiling AusgabenPersistenz WiederholungsRegelVersionMapping.swift
+[91/122] Compiling AusgabenPersistenz WiederholungsSerieMapping.swift
+[92/122] Compiling AusgabenPersistenz WiederholungsVorkommnisMapping.swift
+[93/122] Compiling AusgabenPersistenz WiederholungsAusnahmeBearbeitung+SwiftDataSpeicher.swift
+[94/122] Compiling AusgabenPersistenz WiederholungsErzeugung+SwiftDataSpeicher.swift
+[95/122] Compiling AusgabenPersistenz WiederholungsRegelAenderung+SwiftDataSpeicher.swift
+[96/122] Compiling AusgabenPersistenz WiederholungsRegelAnlage+SwiftDataSpeicher.swift
+[97/122] Compiling AusgabenPersistenz WiederholungsRegelVersionRepository+SwiftDataSpeicher.swift
+[98/122] Compiling AusgabenPersistenz WiederholungsSerieRepository+SwiftDataSpeicher.swift
+[99/122] Compiling AusgabenPersistenz AusgabeErfassung+SwiftDataSpeicher.swift
+[100/122] Compiling AusgabenPersistenz AusgabeRepository+SwiftDataSpeicher.swift
+[101/122] Compiling AusgabenPersistenz AusgabenModelContainer.swift
+[102/122] Compiling AusgabenPersistenz ErsteinrichtungAbschluss+SwiftDataSpeicher.swift
+[103/122] Compiling AusgabenPersistenz WiederholungsVorkommnisRepository+SwiftDataSpeicher.swift
+[104/122] Compiling AusgabenPersistenz WiederholungspauseRepository+SwiftDataSpeicher.swift
+[105/122] Compiling AusgabenPersistenz ZahlungsquelleRepository+SwiftDataSpeicher.swift
+[106/122] Emitting module AusgabenPersistenz
+[107/122] Compiling AusgabenPersistenz SchemaV1.swift
+[108/122] Compiling AusgabenPersistenz SchemaV2.swift
+[109/122] Compiling AusgabenPersistenz SchemaV3.swift
+[110/122] Compiling AusgabenPersistenz SchemaV4.swift
+[111/122] Compiling AusgabenPersistenz GrabsteinRepository+SwiftDataSpeicher.swift
+[112/122] Compiling AusgabenPersistenz HaendlerRepository+SwiftDataSpeicher.swift
+[113/122] Compiling AusgabenPersistenz ImportSchreiber+SwiftDataSpeicher.swift
+[114/122] Compiling AusgabenPersistenz AusgabeMapping.swift
+[115/122] Compiling AusgabenPersistenz GrabsteinMapping.swift
+[116/122] Compiling AusgabenPersistenz HaendlerMapping.swift
+[117/122] Compiling AusgabenPersistenz KategorieMapping.swift
+[118/122] Compiling AusgabenPersistenz SDEntitaetMitMetadaten.swift
+[119/122] Compiling AusgabenPersistenz SchemaV5.swift
+[120/122] Compiling AusgabenPersistenz SchemaV6.swift
+[121/122] Compiling AusgabenPersistenz SwiftDataSpeicher.swift
+[122/122] Compiling AusgabenPersistenz UnterkategorieRepository+SwiftDataSpeicher.swift
+Build complete! (3.89s)
+[0;32m✓ Build erfolgreich[0m
+
+Schritt 3: Tests...
+[0/1] Planning build
+Building for debugging...
+[0/3] Write swift-version--58304C5D6DBC2206.txt
+[2/93] Compiling AusgabenDomainTests SicherungsDateiTests.swift
+[3/93] Compiling AusgabenDomainTests SicherungsVerwaltungTests.swift
+[4/93] Compiling AusgabenDomainTests ZusammenfuehrungTests.swift
+[5/96] Compiling AusgabenDomainTests TerminankerAbleitungTests.swift
+[6/96] Compiling AusgabenDomainTests AusgabeRepositoryVertragsTests.swift
+[7/96] Compiling AusgabenDomainTests AusgabenSucheTests.swift
+[8/96] Compiling AusgabenDomainTests HaendlerRepositoryVertragsTests.swift
+[9/96] Compiling AusgabenDomainTests AusgabenNutzungszaehlerTests.swift
+[10/96] Compiling AusgabenDomainTests SchnellkategorienTests.swift
+[11/96] Compiling AusgabenDomainTests ModulinfrastrukturTests.swift
+[12/96] Compiling AusgabenDomainTests PapierkorbBereinigungTests.swift
+[13/96] Compiling AusgabenPersistenzTests WiederholungsRegelAnlagePersistenzTests.swift
+[14/96] Compiling AusgabenPersistenzTests ZahlungsquelleRepositoryPersistenzTests.swift
+[15/96] Compiling AusgabenPersistenzTests resource_bundle_accessor.swift
+[16/96] Compiling AusgabenDomainTests Testhilfen.swift
+[17/96] Compiling AusgabenDomainTests UnterkategorieTests.swift
+[18/96] Compiling AusgabenDomainTests ReferentielleValidierungTests.swift
+[19/96] Compiling AusgabenDomainTests SicherungTesthilfen.swift
+[26/101] Compiling AusgabenDomainTests AusgabeTests.swift
+[27/101] Compiling AusgabenDomainTests EntitaetsMetadatenTests.swift
+[28/101] Compiling AusgabenDomainTests HaendlerTests.swift
+[29/101] Compiling AusgabenDomainTests KategorieTests.swift
+[32/101] Emitting module AusgabenDomainTests
+[33/101] Compiling AusgabenDomainTests ZahlungsquelleTests.swift
+[42/101] Compiling AusgabenDomainTests KategorieRepositoryVertragsTests.swift
+[43/101] Compiling AusgabenDomainTests StammdatenEinrichtungTests.swift
+[44/101] Compiling AusgabenDomainTests SpeicherFake.swift
+[45/101] Compiling AusgabenDomainTests KalendertagAnkerTests.swift
+[46/101] Compiling AusgabenDomainTests KalendertagTests.swift
+[47/101] Compiling AusgabenDomainTests KalenderzeitraumTests.swift
+[48/101] Compiling AusgabenDomainTests UhrUndKalenderProviderTests.swift
+[49/101] Compiling AusgabenDomainTests WiederholungsintervallTests.swift
+[50/101] Compiling AusgabenDomainTests StandardZahlungsquelleTests.swift
+[53/101] Compiling AusgabenDomainTests WiederholungsAusnahmeBearbeitungTests.swift
+[54/101] Compiling AusgabenDomainTests WiederholungsErzeugungTests.swift
+[55/101] Compiling AusgabenDomainTests WiederholungsErzeugungsLaufTests.swift
+[56/101] Compiling AusgabenDomainTests WiederholungsFaelligkeitsberechnungTests.swift
+[57/101] Compiling AusgabenDomainTests UnterkategorieRepositoryVertragsTests.swift
+[58/101] Compiling AusgabenDomainTests ZahlungsquelleRepositoryVertragsTests.swift
+[59/101] Compiling AusgabenDomainTests AusgabeFassungGrabsteinTests.swift
+[60/101] Compiling AusgabenDomainTests EindeutigkeitsValidierungTests.swift
+[61/101] Compiling AusgabenDomainTests ImportKonfliktAnwendungTests.swift
+[62/101] Compiling AusgabenDomainTests ImportOrchestrierungTests.swift
+[63/101] Compiling AusgabenDomainTests WiederholungsNichtNacherzeugtTests.swift
+[64/101] Compiling AusgabenDomainTests WiederholungsRegelAenderungTests.swift
+[65/101] Compiling AusgabenDomainTests WiederholungsRegelAnlageTests.swift
+[66/101] Compiling AusgabenDomainTests WiederholungsRegelVersionTests.swift
+[67/101] Compiling AusgabenDomainTests WiederholungsRegelverwaltungTests.swift
+[68/101] Compiling AusgabenDomainTests WiederholungsSerieStatusTests.swift
+[69/101] Compiling AusgabenDomainTests WiederholungsSerieTests.swift
+[70/101] Compiling AusgabenDomainTests WiederholungsVorkommnisTests.swift
+[71/101] Compiling AusgabenDomainTests WiederholungsVorschauTests.swift
+[72/101] Compiling AusgabenDomainTests WiederholungspauseTests.swift
+[73/101] Compiling AusgabenDomainTests AuswertungTests.swift
+[74/101] Compiling AusgabenDomainTests AuswertungVorschauInvarianteTests.swift
+[75/101] Compiling AusgabenDomainTests AuswertungsFilterkontextTests.swift
+[76/101] Compiling AusgabenDomainTests ReferenzbestandGeneratorTests.swift
+[77/101] Compiling AusgabenDomainTests AuswertungszeitraumTests.swift
+[78/101] Compiling AusgabenDomainTests GeldbetragTests.swift
+[91/101] Emitting module AusgabenPersistenzTests
+[100/103] Compiling AusgabenPackageTests runner.swift
+[101/103] Emitting module AusgabenPackageTests
+[101/102] Linking AusgabenPackageTests
+Build complete! (7.00s)
+Test Suite 'All tests' started at 2026-09-04 21:03:23.793.
+Test Suite 'All tests' passed at 2026-09-04 21:03:23.796.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite "Aenderungskennungsvergabe" started.
+◇ Test "Erste Vergabe bei leerem Zähler ergibt Revision 1" started.
+✔ Test "Erste Vergabe bei leerem Zähler ergibt Revision 1" passed after 0.001 seconds.
+◇ Test "Wiederholte lokale Änderungen erhöhen die Revision fortlaufend" started.
+✔ Test "Wiederholte lokale Änderungen erhöhen die Revision fortlaufend" passed after 0.001 seconds.
+◇ Test "Eine zuvor empfangene, höhere Revision hebt den nächsten lokalen Wert über sie" started.
+✔ Test "Eine zuvor empfangene, höhere Revision hebt den nächsten lokalen Wert über sie" passed after 0.001 seconds.
+◇ Test "Eine höhere Entitätsrevision als der Zähler bestimmt das Ergebnis" started.
+✔ Test "Eine höhere Entitätsrevision als der Zähler bestimmt das Ergebnis" passed after 0.001 seconds.
+◇ Test "Neuanlage setzt erstelltAm und geaendertAm auf heute und vergibt Revision 1" started.
+✔ Test "Neuanlage setzt erstelltAm und geaendertAm auf heute und vergibt Revision 1" passed after 0.001 seconds.
+◇ Test "Aktualisierung erhält erstelltAm, aktualisiert geaendertAm und erhöht die Revision" started.
+✔ Test "Aktualisierung erhält erstelltAm, aktualisiert geaendertAm und erhöht die Revision" passed after 0.001 seconds.
+◇ Test "Schreiben mit heute vor dem bestehenden erstelltAm wird abgelehnt" started.
+✔ Test "Schreiben mit heute vor dem bestehenden erstelltAm wird abgelehnt" passed after 0.001 seconds.
+◇ Test "Die geraeteID der Kennung entspricht der geraeteID der Installation" started.
+✔ Test "Die geraeteID der Kennung entspricht der geraeteID der Installation" passed after 0.001 seconds.
+✔ Suite "Aenderungskennungsvergabe" passed after 0.001 seconds.
+◇ Suite "AusgabeFassung – Grabstein-Vergleich (ADR-009 §4.8)" started.
+◇ Test "Grabstein mit höherer Revision überstimmt eine ältere Ausgabe-Änderung (eingehender Grabstein)" started.
+✔ Test "Grabstein mit höherer Revision überstimmt eine ältere Ausgabe-Änderung (eingehender Grabstein)" passed after 0.001 seconds.
+◇ Test "Grabstein mit höherer Revision überstimmt eine ältere Ausgabe-Änderung (lokaler Grabstein)" started.
+✔ Test "Grabstein mit höherer Revision überstimmt eine ältere Ausgabe-Änderung (lokaler Grabstein)" passed after 0.001 seconds.
+◇ Test "Eine neuere Wiederherstellung überstimmt einen älteren lokalen Grabstein (eingehende Ausgabe)" started.
+✔ Test "Eine neuere Wiederherstellung überstimmt einen älteren lokalen Grabstein (eingehende Ausgabe)" passed after 0.001 seconds.
+◇ Test "Ein eingehender, älterer Grabstein löscht eine bereits wiederhergestellte/aktuellere lokale Ausgabe nicht erneut" started.
+✔ Test "Ein eingehender, älterer Grabstein löscht eine bereits wiederhergestellte/aktuellere lokale Ausgabe nicht erneut" passed after 0.001 seconds.
+◇ Test "Grabstein und Wiederherstellung mit gleicher Revision aus unterschiedlichen Geräten sind ein Konflikt" started.
+✔ Test "Grabstein und Wiederherstellung mit gleicher Revision aus unterschiedlichen Geräten sind ein Konflikt" passed after 0.001 seconds.
+◇ Test "Löschung (Papierkorb) gegen inhaltliche Änderung bei gleicher Revision ist ein Konflikt, keine stille Löschung" started.
+✔ Test "Löschung (Papierkorb) gegen inhaltliche Änderung bei gleicher Revision ist ein Konflikt, keine stille Löschung" passed after 0.001 seconds.
+✔ Suite "AusgabeFassung – Grabstein-Vergleich (ADR-009 §4.8)" passed after 0.001 seconds.
+◇ Suite "AusgabeRepository – Vertrag" started.
+◇ Test "speichern vergibt bei Neuanlage Revision 1, bei Aktualisierung eine höhere Revision" started.
+✔ Test "speichern vergibt bei Neuanlage Revision 1, bei Aktualisierung eine höhere Revision" passed after 0.001 seconds.
+◇ Test "suchen filtert nach Zeitraum" started.
+✔ Test "suchen filtert nach Zeitraum" passed after 0.001 seconds.
+◇ Test "suchen filtert nach Kategorie" started.
+✔ Test "suchen filtert nach Kategorie" passed after 0.001 seconds.
+◇ Test "suchen filtert nach Herkunft" started.
+✔ Test "suchen filtert nach Herkunft" passed after 0.001 seconds.
+◇ Test "suchen mit Volltext findet Treffer in der Notiz" started.
+✔ Test "suchen mit Volltext findet Treffer in der Notiz" passed after 0.001 seconds.
+◇ Test "suchen mit Volltext findet Treffer im Händlernamen" started.
+✔ Test "suchen mit Volltext findet Treffer im Händlernamen" passed after 0.001 seconds.
+◇ Test "suchen mit ausschließlich Leerzeichen als Volltext liefert dasselbe Ergebnis wie ohne Volltextfilter" started.
+✔ Test "suchen mit ausschließlich Leerzeichen als Volltext liefert dasselbe Ergebnis wie ohne Volltextfilter" passed after 0.001 seconds.
+◇ Test "suchen blendet Papierkorb-Einträge standardmäßig aus" started.
+✔ Test "suchen blendet Papierkorb-Einträge standardmäßig aus" passed after 0.001 seconds.
+◇ Test "suchen mit nurPapierkorb liefert ausschließlich gelöschte Ausgaben" started.
+✔ Test "suchen mit nurPapierkorb liefert ausschließlich gelöschte Ausgaben" passed after 0.001 seconds.
+◇ Test "suchen sortiert nach Datum absteigend" started.
+✔ Test "suchen sortiert nach Datum absteigend" passed after 0.001 seconds.
+◇ Test "suchen sortiert nach Betrag aufsteigend" started.
+✔ Test "suchen sortiert nach Betrag aufsteigend" passed after 0.001 seconds.
+◇ Test "suchen respektiert limit" started.
+✔ Test "suchen respektiert limit" passed after 0.001 seconds.
+◇ Test "suchen mit negativem limit wirft ungueltigesLimit" started.
+✔ Test "suchen mit negativem limit wirft ungueltigesLimit" passed after 0.001 seconds.
+◇ Test "suchen mit limit 0 liefert ein leeres Ergebnis statt eines Fehlers" started.
+✔ Test "suchen mit limit 0 liefert ein leeres Ergebnis statt eines Fehlers" passed after 0.001 seconds.
+◇ Test "Gleichstand bei Datum wird sekundär stabil nach UUID aufsteigend sortiert" started.
+✔ Test "Gleichstand bei Datum wird sekundär stabil nach UUID aufsteigend sortiert" passed after 0.001 seconds.
+◇ Test "Gleichstand bei Betrag wird sekundär stabil nach UUID aufsteigend sortiert" started.
+✔ Test "Gleichstand bei Betrag wird sekundär stabil nach UUID aufsteigend sortiert" passed after 0.001 seconds.
+◇ Test "limit liefert bei Gleichständen über wiederholte Aufrufe dieselbe begrenzte Menge" started.
+✔ Test "limit liefert bei Gleichständen über wiederholte Aufrufe dieselbe begrenzte Menge" passed after 0.001 seconds.
+◇ Test "gibtEsAktiveAusgabe liefert false für einen völlig leeren Bestand" started.
+✔ Test "gibtEsAktiveAusgabe liefert false für einen völlig leeren Bestand" passed after 0.001 seconds.
+◇ Test "gibtEsAktiveAusgabe liefert true, sobald mindestens eine aktive Ausgabe existiert, auch außerhalb jedes Filters" started.
+✔ Test "gibtEsAktiveAusgabe liefert true, sobald mindestens eine aktive Ausgabe existiert, auch außerhalb jedes Filters" passed after 0.001 seconds.
+◇ Test "gibtEsAktiveAusgabe ignoriert Papierkorb-Einträge – ein Bestand ausschließlich im Papierkorb liefert false" started.
+✔ Test "gibtEsAktiveAusgabe ignoriert Papierkorb-Einträge – ein Bestand ausschließlich im Papierkorb liefert false" passed after 0.001 seconds.
+✔ Suite "AusgabeRepository – Vertrag" passed after 0.002 seconds.
+◇ Suite "Ausgabe" started.
+◇ Test "Ausgabedatum gleich heute ist gültig" started.
+✔ Test "Ausgabedatum gleich heute ist gültig" passed after 0.001 seconds.
+◇ Test "Ausgabedatum in der Vergangenheit ist gültig" started.
+✔ Test "Ausgabedatum in der Vergangenheit ist gültig" passed after 0.001 seconds.
+◇ Test "Ausgabedatum in der Zukunft ist bei Neuanlage ungültig" started.
+✔ Test "Ausgabedatum in der Zukunft ist bei Neuanlage ungültig" passed after 0.001 seconds.
+◇ Test "Codable akzeptiert einen Bestandsdatensatz, dessen Datum inzwischen in der Zukunft liegt" started.
+✔ Test "Codable akzeptiert einen Bestandsdatensatz, dessen Datum inzwischen in der Zukunft liegt" passed after 0.001 seconds.
+◇ Test "Alle Detailfelder sind unabhängig voneinander optional" started.
+✔ Test "Alle Detailfelder sind unabhängig voneinander optional" passed after 0.001 seconds.
+◇ Test "Herkunft unterscheidet manuell und wiederkehrend" started.
+◇ Test case passing 1 argument herkunft → .manuell to "Herkunft unterscheidet manuell und wiederkehrend" started.
+◇ Test case passing 1 argument herkunft → .wiederkehrend to "Herkunft unterscheidet manuell und wiederkehrend" started.
+✔ Test "Herkunft unterscheidet manuell und wiederkehrend" with 2 test cases passed after 0.001 seconds.
+◇ Test "Ohne Löschung ist geloeschtAm nil" started.
+✔ Test "Ohne Löschung ist geloeschtAm nil" passed after 0.001 seconds.
+◇ Test "Papierkorb-Markierung wird übernommen" started.
+✔ Test "Papierkorb-Markierung wird übernommen" passed after 0.001 seconds.
+◇ Test "geloescht(am:) setzt geloeschtAm, alle Fachfelder bleiben unverändert" started.
+✔ Test "geloescht(am:) setzt geloeschtAm, alle Fachfelder bleiben unverändert" passed after 0.001 seconds.
+◇ Test "wiederhergestellt() setzt geloeschtAm auf nil" started.
+✔ Test "wiederhergestellt() setzt geloeschtAm auf nil" passed after 0.001 seconds.
+◇ Test "geloescht(am:) gefolgt von wiederhergestellt() ergibt wieder die ursprüngliche Ausgabe" started.
+✔ Test "geloescht(am:) gefolgt von wiederhergestellt() ergibt wieder die ursprüngliche Ausgabe" passed after 0.001 seconds.
+◇ Test "mitMetadaten ersetzt ausschließlich die Metadaten" started.
+✔ Test "mitMetadaten ersetzt ausschließlich die Metadaten" passed after 0.001 seconds.
+◇ Test "Codable-Roundtrip liefert eine identische Ausgabe" started.
+✔ Test "Codable-Roundtrip liefert eine identische Ausgabe" passed after 0.001 seconds.
+✔ Suite "Ausgabe" passed after 0.001 seconds.
+◇ Suite "AusgabenNutzungszaehler" started.
+◇ Test "Zählt Treffer je Kategorie-ID korrekt" started.
+✔ Test "Zählt Treffer je Kategorie-ID korrekt" passed after 0.001 seconds.
+◇ Test "Eine leere Ausgabenliste liefert eine leere Zählung" started.
+✔ Test "Eine leere Ausgabenliste liefert eine leere Zählung" passed after 0.001 seconds.
+◇ Test "Eine nicht referenzierte Kategorie-ID taucht nicht im Ergebnis auf" started.
+✔ Test "Eine nicht referenzierte Kategorie-ID taucht nicht im Ergebnis auf" passed after 0.001 seconds.
+✔ Suite "AusgabenNutzungszaehler" passed after 0.001 seconds.
+◇ Suite "AusgabenSuche" started.
+◇ Test "nil ist ein gültiges (unbegrenztes) limit" started.
+✔ Test "nil ist ein gültiges (unbegrenztes) limit" passed after 0.001 seconds.
+◇ Test "0 ist ein gültiges limit" started.
+✔ Test "0 ist ein gültiges limit" passed after 0.001 seconds.
+◇ Test "Ein positives limit bleibt unverändert" started.
+✔ Test "Ein positives limit bleibt unverändert" passed after 0.001 seconds.
+◇ Test "Ein negatives limit wirft ungueltigesLimit mit dem übergebenen Wert" started.
+✔ Test "Ein negatives limit wirft ungueltigesLimit mit dem übergebenen Wert" passed after 0.001 seconds.
+◇ Test "Ein stark negatives limit wirft ebenfalls ungueltigesLimit" started.
+✔ Test "Ein stark negatives limit wirft ebenfalls ungueltigesLimit" passed after 0.001 seconds.
+◇ Test "nil bleibt nil" started.
+✔ Test "nil bleibt nil" passed after 0.001 seconds.
+◇ Test "Ein leerer String wird zu nil" started.
+✔ Test "Ein leerer String wird zu nil" passed after 0.001 seconds.
+◇ Test "Ein String aus ausschließlich Leerzeichen/Tabs/Zeilenumbrüchen wird zu nil" started.
+✔ Test "Ein String aus ausschließlich Leerzeichen/Tabs/Zeilenumbrüchen wird zu nil" passed after 0.001 seconds.
+◇ Test "Rand-Whitespace wird getrimmt, der Kerntext bleibt unverändert" started.
+✔ Test "Rand-Whitespace wird getrimmt, der Kerntext bleibt unverändert" passed after 0.001 seconds.
+✔ Suite "AusgabenSuche" passed after 0.001 seconds.
+◇ Suite "Auswertung" started.
+◇ Test "Gesamtsumme und Anzahl einer leeren Menge sind 0" started.
+✔ Test "Gesamtsumme und Anzahl einer leeren Menge sind 0" passed after 0.001 seconds.
+◇ Test "Gesamtsumme und Anzahl summieren korrekt über mehrere Ausgaben" started.
+✔ Test "Gesamtsumme und Anzahl summieren korrekt über mehrere Ausgaben" passed after 0.001 seconds.
+◇ Test "Verteilung nach Kategorie: Summe der Anteile entspricht der Gesamtsumme" started.
+✔ Test "Verteilung nach Kategorie: Summe der Anteile entspricht der Gesamtsumme" passed after 0.001 seconds.
+◇ Test "Verteilung nach Unterkategorie zeigt einen eigenen Posten „ohne Unterkategorie“" started.
+✔ Test "Verteilung nach Unterkategorie zeigt einen eigenen Posten „ohne Unterkategorie“" passed after 0.001 seconds.
+◇ Test "Verteilung nach Kategorie ist bei Summengleichstand nach kategorieID.uuidString sortiert" started.
+✔ Test "Verteilung nach Kategorie ist bei Summengleichstand nach kategorieID.uuidString sortiert" passed after 0.001 seconds.
+◇ Test "Verteilung nach Unterkategorie ist bei Summengleichstand nach unterkategorieID?.uuidString sortiert" started.
+✔ Test "Verteilung nach Unterkategorie ist bei Summengleichstand nach unterkategorieID?.uuidString sortiert" passed after 0.001 seconds.
+◇ Test "Monatsverlauf enthält alle zwölf Monate eines Jahres, auch ohne jede Ausgabe" started.
+✔ Test "Monatsverlauf enthält alle zwölf Monate eines Jahres, auch ohne jede Ausgabe" passed after 0.001 seconds.
+◇ Test "Monatsverlauf summiert mehrere Ausgaben desselben Monats korrekt" started.
+✔ Test "Monatsverlauf summiert mehrere Ausgaben desselben Monats korrekt" passed after 0.001 seconds.
+◇ Test "Monatsverlauf bei Teilmonaten an den Zeitraumrändern zählt nur Tage innerhalb des Zeitraums" started.
+✔ Test "Monatsverlauf bei Teilmonaten an den Zeitraumrändern zählt nur Tage innerhalb des Zeitraums" passed after 0.001 seconds.
+◇ Test "Tagesansicht enthält alle Tage eines Monats, auch ohne jede Ausgabe" started.
+✔ Test "Tagesansicht enthält alle Tage eines Monats, auch ohne jede Ausgabe" passed after 0.001 seconds.
+◇ Test "Tagesansicht bei einem Teilmonat an den Zeitraumrändern liefert nur die Tage dazwischen" started.
+✔ Test "Tagesansicht bei einem Teilmonat an den Zeitraumrändern liefert nur die Tage dazwischen" passed after 0.001 seconds.
+◇ Test "Verteilung nach Kategorie einer leeren Menge ist leer" started.
+✔ Test "Verteilung nach Kategorie einer leeren Menge ist leer" passed after 0.001 seconds.
+◇ Test "Verteilung nach Unterkategorie einer leeren Menge ist leer" started.
+✔ Test "Verteilung nach Unterkategorie einer leeren Menge ist leer" passed after 0.001 seconds.
+◇ Test "Wiederkehrend- und Unregelmäßig-Summe ergeben zusammen die Gesamtsumme" started.
+✔ Test "Wiederkehrend- und Unregelmäßig-Summe ergeben zusammen die Gesamtsumme" passed after 0.001 seconds.
+✔ Suite "Auswertung" passed after 0.001 seconds.
+◇ Suite "Auswertung – Invariante 6 (Vorschau-Termine)" started.
+◇ Test "Kommende, noch nicht erzeugte Vorschau-Termine fließen nicht in gespeicherte Ausgaben oder Kennzahlen ein" started.
+✔ Test "Kommende, noch nicht erzeugte Vorschau-Termine fließen nicht in gespeicherte Ausgaben oder Kennzahlen ein" passed after 0.001 seconds.
+✔ Suite "Auswertung – Invariante 6 (Vorschau-Termine)" passed after 0.001 seconds.
+◇ Suite "AuswertungsFilterkontext" started.
+◇ Test "aktuellerFilter und vorperiodeFilter übernehmen identische Nicht-Zeitraum-Felder" started.
+✔ Test "aktuellerFilter und vorperiodeFilter übernehmen identische Nicht-Zeitraum-Felder" passed after 0.001 seconds.
+◇ Test "Alle sieben Auswertungszeitraumart-Fälle liefern denselben Vorperiode-Zeitraum wie Auswertungszeitraum selbst" started.
+◇ Test case passing 1 argument art → .aktuellerMonat to "Alle sieben Auswertungszeitraumart-Fälle liefern denselben Vorperiode-Zeitraum wie Auswertungszeitraum selbst" started.
+◇ Test case passing 1 argument art → .gewaehlterMonat(jahr: 2026, monat: 3) to "Alle sieben Auswertungszeitraumart-Fälle liefern denselben Vorperiode-Zeitraum wie Auswertungszeitraum selbst" started.
+◇ Test case passing 1 argument art → .kalenderjahr to "Alle sieben Auswertungszeitraumart-Fälle liefern denselben Vorperiode-Zeitraum wie Auswertungszeitraum selbst" started.
+◇ Test case passing 1 argument art → .letztesKalenderjahr to "Alle sieben Auswertungszeitraumart-Fälle liefern denselben Vorperiode-Zeitraum wie Auswertungszeitraum selbst" started.
+◇ Test case passing 1 argument art → .yearToDate to "Alle sieben Auswertungszeitraumart-Fälle liefern denselben Vorperiode-Zeitraum wie Auswertungszeitraum selbst" started.
+◇ Test case passing 1 argument art → .letzte365Tage to "Alle sieben Auswertungszeitraumart-Fälle liefern denselben Vorperiode-Zeitraum wie Auswertungszeitraum selbst" started.
+◇ Test case passing 1 argument art → .benutzerdefiniert(start: AusgabenDomain.Kalendertag(jahr: 2026, monat: 1, tag: 1), ende: AusgabenDomain.Kalendertag(jahr: 2026, monat: 3, tag: 1)) to "Alle sieben Auswertungszeitraumart-Fälle liefern denselben Vorperiode-Zeitraum wie Auswertungszeitraum selbst" started.
+✔ Test "Alle sieben Auswertungszeitraumart-Fälle liefern denselben Vorperiode-Zeitraum wie Auswertungszeitraum selbst" with 7 test cases passed after 0.001 seconds.
+◇ Test "Kategoriewechsel setzt eine nicht mehr passende Unterkategorie zurück" started.
+✔ Test "Kategoriewechsel setzt eine nicht mehr passende Unterkategorie zurück" passed after 0.001 seconds.
+◇ Test "Kategoriewechsel behält eine weiterhin gültige Unterkategorie" started.
+✔ Test "Kategoriewechsel behält eine weiterhin gültige Unterkategorie" passed after 0.001 seconds.
+◇ Test "Rücksetzen auf alle Kategorien (nil) setzt immer auch die Unterkategorie zurück" started.
+✔ Test "Rücksetzen auf alle Kategorien (nil) setzt immer auch die Unterkategorie zurück" passed after 0.001 seconds.
+◇ Test "Drill-down und Rücksprung im Kreisdiagramm verwenden denselben Code-Pfad wie ein regulärer Kategoriewechsel" started.
+✔ Test "Drill-down und Rücksprung im Kreisdiagramm verwenden denselben Code-Pfad wie ein regulärer Kategoriewechsel" passed after 0.001 seconds.
+◇ Test "mitUnterkategorie setzt ausschließlich das Unterkategorie-Feld, alle übrigen Felder bleiben unverändert" started.
+✔ Test "mitUnterkategorie setzt ausschließlich das Unterkategorie-Feld, alle übrigen Felder bleiben unverändert" passed after 0.001 seconds.
+✔ Suite "AuswertungsFilterkontext" passed after 0.001 seconds.
+◇ Suite "Auswertungszeitraum" started.
+◇ Test "aktuellerMonat löst auf den vollen Kalendermonat von 'heute' auf" started.
+✔ Test "aktuellerMonat löst auf den vollen Kalendermonat von 'heute' auf" passed after 0.001 seconds.
+◇ Test "gewaehlterMonat löst einen beliebigen Monat unabhängig von 'heute' auf" started.
+✔ Test "gewaehlterMonat löst einen beliebigen Monat unabhängig von 'heute' auf" passed after 0.001 seconds.
+◇ Test "gewaehlterMonat mit ungültigem Monat wirft einen Fehler" started.
+✔ Test "gewaehlterMonat mit ungültigem Monat wirft einen Fehler" passed after 0.001 seconds.
+◇ Test "kalenderjahr löst auf das volle Kalenderjahr von 'heute' auf" started.
+✔ Test "kalenderjahr löst auf das volle Kalenderjahr von 'heute' auf" passed after 0.001 seconds.
+◇ Test "letztesKalenderjahr löst auf das volle Vorjahr auf" started.
+✔ Test "letztesKalenderjahr löst auf das volle Vorjahr auf" passed after 0.001 seconds.
+◇ Test "yearToDate reicht vom 1. Januar bis einschließlich 'heute'" started.
+✔ Test "yearToDate reicht vom 1. Januar bis einschließlich 'heute'" passed after 0.001 seconds.
+◇ Test "letzte365Tage umfasst genau 365 Tage bis einschließlich 'heute'" started.
+✔ Test "letzte365Tage umfasst genau 365 Tage bis einschließlich 'heute'" passed after 0.001 seconds.
+◇ Test "benutzerdefiniert mit gültigem Zeitraum bis zu einem Jahr wird akzeptiert" started.
+✔ Test "benutzerdefiniert mit gültigem Zeitraum bis zu einem Jahr wird akzeptiert" passed after 0.001 seconds.
+◇ Test "benutzerdefiniert mit Ende vor Start wird abgelehnt" started.
+✔ Test "benutzerdefiniert mit Ende vor Start wird abgelehnt" passed after 0.001 seconds.
+◇ Test "benutzerdefiniert genau ein volles Kalenderjahr (Nichtschaltjahr) wird akzeptiert" started.
+✔ Test "benutzerdefiniert genau ein volles Kalenderjahr (Nichtschaltjahr) wird akzeptiert" passed after 0.001 seconds.
+◇ Test "benutzerdefiniert über ein volles Schaltjahr (366 Tage) wird akzeptiert" started.
+✔ Test "benutzerdefiniert über ein volles Schaltjahr (366 Tage) wird akzeptiert" passed after 0.001 seconds.
+◇ Test "benutzerdefiniert über einem Jahr (ein Tag mehr als ein Jahr) wird als Fehler abgelehnt" started.
+✔ Test "benutzerdefiniert über einem Jahr (ein Tag mehr als ein Jahr) wird als Fehler abgelehnt" passed after 0.001 seconds.
+◇ Test "benutzerdefiniert mit Start an einem Schalttag: Grenze verwendet die Monatsende-Regel" started.
+✔ Test "benutzerdefiniert mit Start an einem Schalttag: Grenze verwendet die Monatsende-Regel" passed after 0.001 seconds.
+◇ Test "Vorperiode von Februar ist Januar, trotz unterschiedlicher Tagesanzahl" started.
+✔ Test "Vorperiode von Februar ist Januar, trotz unterschiedlicher Tagesanzahl" passed after 0.001 seconds.
+◇ Test "Vorperiode von März ist Februar, trotz unterschiedlicher Tagesanzahl" started.
+✔ Test "Vorperiode von März ist Februar, trotz unterschiedlicher Tagesanzahl" passed after 0.001 seconds.
+◇ Test "Vorperiode von Januar ist Dezember des Vorjahres (Monatswechsel über den Jahreswechsel)" started.
+✔ Test "Vorperiode von Januar ist Dezember des Vorjahres (Monatswechsel über den Jahreswechsel)" passed after 0.001 seconds.
+◇ Test "Vorperiode des Kalenderjahres ist das volle Vorjahr" started.
+✔ Test "Vorperiode des Kalenderjahres ist das volle Vorjahr" passed after 0.001 seconds.
+◇ Test "Vorperiode von 'letztes Kalenderjahr' ist das Jahr davor" started.
+✔ Test "Vorperiode von 'letztes Kalenderjahr' ist das Jahr davor" passed after 0.001 seconds.
+◇ Test "Vorperiode von Year-to-date ist derselbe Ausschnitt des Vorjahres" started.
+✔ Test "Vorperiode von Year-to-date ist derselbe Ausschnitt des Vorjahres" passed after 0.001 seconds.
+◇ Test "Vorperiode von Year-to-date mit Stichtag 29.02. eines Schaltjahres fällt im Vorjahr auf den 28.02." started.
+✔ Test "Vorperiode von Year-to-date mit Stichtag 29.02. eines Schaltjahres fällt im Vorjahr auf den 28.02." passed after 0.001 seconds.
+◇ Test "Vorperiode von 'letzte 365 Tage' ist das unmittelbar davorliegende 365-Tage-Fenster" started.
+✔ Test "Vorperiode von 'letzte 365 Tage' ist das unmittelbar davorliegende 365-Tage-Fenster" passed after 0.001 seconds.
+◇ Test "Vorperiode von 'letzte 365 Tage' funktioniert auch über einen Jahreswechsel hinweg" started.
+✔ Test "Vorperiode von 'letzte 365 Tage' funktioniert auch über einen Jahreswechsel hinweg" passed after 0.001 seconds.
+◇ Test "Vorperiode eines benutzerdefinierten Zeitraums ist das unmittelbar davorliegende Fenster gleicher Länge" started.
+✔ Test "Vorperiode eines benutzerdefinierten Zeitraums ist das unmittelbar davorliegende Fenster gleicher Länge" passed after 0.001 seconds.
+✔ Suite "Auswertungszeitraum" passed after 0.001 seconds.
+◇ Suite "EindeutigkeitsValidierung" started.
+◇ Test "Ein vollständiger Bestand ohne doppelte IDs wird akzeptiert" started.
+✔ Test "Ein vollständiger Bestand ohne doppelte IDs wird akzeptiert" passed after 0.001 seconds.
+◇ Test "Eine doppelte Kategorie-ID wird abgelehnt" started.
+✔ Test "Eine doppelte Kategorie-ID wird abgelehnt" passed after 0.001 seconds.
+◇ Test "Eine doppelte Unterkategorie-ID wird abgelehnt" started.
+✔ Test "Eine doppelte Unterkategorie-ID wird abgelehnt" passed after 0.001 seconds.
+◇ Test "Eine doppelte Händler-ID wird abgelehnt" started.
+✔ Test "Eine doppelte Händler-ID wird abgelehnt" passed after 0.001 seconds.
+◇ Test "Eine doppelte Zahlungsquelle-ID wird abgelehnt" started.
+✔ Test "Eine doppelte Zahlungsquelle-ID wird abgelehnt" passed after 0.001 seconds.
+◇ Test "Eine doppelte Ausgabe-ID wird abgelehnt" started.
+✔ Test "Eine doppelte Ausgabe-ID wird abgelehnt" passed after 0.001 seconds.
+◇ Test "Eine Ausgabe und ein Grabstein mit identischer ID werden abgelehnt (gemeinsamer ID-Raum)" started.
+✔ Test "Eine Ausgabe und ein Grabstein mit identischer ID werden abgelehnt (gemeinsamer ID-Raum)" passed after 0.001 seconds.
+◇ Test "ImportOrchestrierung.init lehnt eine Datei mit doppelten IDs ab, statt abzustürzen" started.
+✔ Test "ImportOrchestrierung.init lehnt eine Datei mit doppelten IDs ab, statt abzustürzen" passed after 0.001 seconds.
+✔ Suite "EindeutigkeitsValidierung" passed after 0.001 seconds.
+◇ Suite "EntitaetsMetadaten" started.
+◇ Test "erstelltAm gleich geaendertAm ist gültig" started.
+✔ Test "erstelltAm gleich geaendertAm ist gültig" passed after 0.001 seconds.
+◇ Test "geaendertAm nach erstelltAm ist gültig" started.
+✔ Test "geaendertAm nach erstelltAm ist gültig" passed after 0.001 seconds.
+◇ Test "geaendertAm vor erstelltAm ist ungültig" started.
+✔ Test "geaendertAm vor erstelltAm ist ungültig" passed after 0.001 seconds.
+◇ Test "aktualisiert(...) liefert eine Kopie mit neuem Änderungszeitpunkt und neuer Kennung" started.
+✔ Test "aktualisiert(...) liefert eine Kopie mit neuem Änderungszeitpunkt und neuer Kennung" passed after 0.001 seconds.
+◇ Test "neuAngelegt liefert erstelltAm == geaendertAm == heute mit frischer ID" started.
+✔ Test "neuAngelegt liefert erstelltAm == geaendertAm == heute mit frischer ID" passed after 0.001 seconds.
+◇ Test "Codable-Roundtrip liefert identische Metadaten" started.
+✔ Test "Codable-Roundtrip liefert identische Metadaten" passed after 0.001 seconds.
+◇ Test "Codable lehnt einen manipulierten Datensatz mit geaendertAm vor erstelltAm ab" started.
+✔ Test "Codable lehnt einen manipulierten Datensatz mit geaendertAm vor erstelltAm ab" passed after 0.001 seconds.
+✔ Suite "EntitaetsMetadaten" passed after 0.001 seconds.
+◇ Suite "Geldbetrag" started.
+◇ Test "Der untere Grenzwert 1 Cent ist gültig" started.
+✔ Test "Der untere Grenzwert 1 Cent ist gültig" passed after 0.001 seconds.
+◇ Test "Der obere Grenzwert 9.999.999.999 Cent ist gültig" started.
+✔ Test "Der obere Grenzwert 9.999.999.999 Cent ist gültig" passed after 0.001 seconds.
+◇ Test "0 Cent ist ungültig" started.
+✔ Test "0 Cent ist ungültig" passed after 0.001 seconds.
+◇ Test "Negative Beträge sind ungültig" started.
+◇ Test case passing 1 argument cent → -1 to "Negative Beträge sind ungültig" started.
+◇ Test case passing 1 argument cent → -100 to "Negative Beträge sind ungültig" started.
+◇ Test case passing 1 argument cent → -9223372036854775808 to "Negative Beträge sind ungültig" started.
+✔ Test "Negative Beträge sind ungültig" with 3 test cases passed after 0.001 seconds.
+◇ Test "Ein Cent über der Obergrenze ist ungültig" started.
+✔ Test "Ein Cent über der Obergrenze ist ungültig" passed after 0.001 seconds.
+◇ Test "Int64.max ist ungültig (weit außerhalb des fachlichen Bereichs)" started.
+✔ Test "Int64.max ist ungültig (weit außerhalb des fachlichen Bereichs)" passed after 0.001 seconds.
+◇ Test "Addition zweier gültiger Beträge ergibt die Summe in Cent" started.
+✔ Test "Addition zweier gültiger Beträge ergibt die Summe in Cent" passed after 0.001 seconds.
+◇ Test "Addition, die die fachliche Obergrenze überschreitet, wirft einen Fehler" started.
+✔ Test "Addition, die die fachliche Obergrenze überschreitet, wirft einen Fehler" passed after 0.001 seconds.
+◇ Test "Addition nahe Int64.max meldet Überlauf statt stillem Umbruch" started.
+✔ Test "Addition nahe Int64.max meldet Überlauf statt stillem Umbruch" passed after 0.001 seconds.
+◇ Test "Subtraktion, deren Ergebnis 0 oder kleiner wäre, wirft einen Fehler" started.
+✔ Test "Subtraktion, deren Ergebnis 0 oder kleiner wäre, wirft einen Fehler" passed after 0.001 seconds.
+◇ Test "Subtraktion mit positivem Ergebnis liefert die korrekte Differenz" started.
+✔ Test "Subtraktion mit positivem Ergebnis liefert die korrekte Differenz" passed after 0.001 seconds.
+◇ Test "Formatierung folgt dem deutschen Euroformat" started.
+◇ Test case passing 2 arguments cent → 123456, erwartet → "1.234,56 €" to "Formatierung folgt dem deutschen Euroformat" started.
+◇ Test case passing 2 arguments cent → 1, erwartet → "0,01 €" to "Formatierung folgt dem deutschen Euroformat" started.
+◇ Test case passing 2 arguments cent → 9999999999, erwartet → "99.999.999,99 €" to "Formatierung folgt dem deutschen Euroformat" started.
+◇ Test case passing 2 arguments cent → 100, erwartet → "1,00 €" to "Formatierung folgt dem deutschen Euroformat" started.
+◇ Test case passing 2 arguments cent → 150, erwartet → "1,50 €" to "Formatierung folgt dem deutschen Euroformat" started.
+✔ Test "Formatierung folgt dem deutschen Euroformat" with 5 test cases passed after 0.001 seconds.
+◇ Test "Gültige deutsche Eingaben werden korrekt in Cent umgerechnet" started.
+◇ Test case passing 2 arguments eingabe → "1.234,56", erwarteteCent → 123456 to "Gültige deutsche Eingaben werden korrekt in Cent umgerechnet" started.
+◇ Test case passing 2 arguments eingabe → "1.234,56 €", erwarteteCent → 123456 to "Gültige deutsche Eingaben werden korrekt in Cent umgerechnet" started.
+◇ Test case passing 2 arguments eingabe → " 12,50 € ", erwarteteCent → 1250 to "Gültige deutsche Eingaben werden korrekt in Cent umgerechnet" started.
+◇ Test case passing 2 arguments eingabe → "12,5", erwarteteCent → 1250 to "Gültige deutsche Eingaben werden korrekt in Cent umgerechnet" started.
+◇ Test case passing 2 arguments eingabe → "0,01", erwarteteCent → 1 to "Gültige deutsche Eingaben werden korrekt in Cent umgerechnet" started.
+◇ Test case passing 2 arguments eingabe → "1000", erwarteteCent → 100000 to "Gültige deutsche Eingaben werden korrekt in Cent umgerechnet" started.
+◇ Test case passing 2 arguments eingabe → "1.000,00", erwarteteCent → 100000 to "Gültige deutsche Eingaben werden korrekt in Cent umgerechnet" started.
+◇ Test case passing 2 arguments eingabe → "1.234", erwarteteCent → 123400 to "Gültige deutsche Eingaben werden korrekt in Cent umgerechnet" started.
+◇ Test case passing 2 arguments eingabe → "12", erwarteteCent → 1200 to "Gültige deutsche Eingaben werden korrekt in Cent umgerechnet" started.
+◇ Test case passing 2 arguments eingabe → "12,50€", erwarteteCent → 1250 to "Gültige deutsche Eingaben werden korrekt in Cent umgerechnet" started.
+◇ Test case passing 2 arguments eingabe → "1", erwarteteCent → 100 to "Gültige deutsche Eingaben werden korrekt in Cent umgerechnet" started.
+✔ Test "Gültige deutsche Eingaben werden korrekt in Cent umgerechnet" with 11 test cases passed after 0.002 seconds.
+◇ Test "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → "" to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → "   " to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → "abc" to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → "-12,50" to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → "-12,50 €" to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → "0" to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → "0,00" to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → "1,239" to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → "1,2345" to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → "12.50" to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → "1.2.34,50" to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → "1," to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → ",50" to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → "$12,50" to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → "12,50 $" to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → "12,50USD" to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → "1_000,00" to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → "1.23,45" to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → "€12,50" to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → "12,50 €extra" to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+◇ Test case passing 1 argument eingabe → "12,50 €€" to "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" started.
+✔ Test "Ungültige Eingaben werfen einen Fehler statt einen Ersatzwert zu liefern" with 21 test cases passed after 0.004 seconds.
+◇ Test "Eine Eingabe, die den fachlichen Wertebereich überschreitet, wird trotz gültigen Formats abgelehnt" started.
+✔ Test "Eine Eingabe, die den fachlichen Wertebereich überschreitet, wird trotz gültigen Formats abgelehnt" passed after 0.001 seconds.
+◇ Test "auswerten(formatiert(x)) liefert wieder x – auch ohne dass die Person das Feld anfasst" started.
+◇ Test case passing 1 argument cent → 1 to "auswerten(formatiert(x)) liefert wieder x – auch ohne dass die Person das Feld anfasst" started.
+◇ Test case passing 1 argument cent → 100 to "auswerten(formatiert(x)) liefert wieder x – auch ohne dass die Person das Feld anfasst" started.
+◇ Test case passing 1 argument cent → 150 to "auswerten(formatiert(x)) liefert wieder x – auch ohne dass die Person das Feld anfasst" started.
+◇ Test case passing 1 argument cent → 123456 to "auswerten(formatiert(x)) liefert wieder x – auch ohne dass die Person das Feld anfasst" started.
+◇ Test case passing 1 argument cent → 9999999999 to "auswerten(formatiert(x)) liefert wieder x – auch ohne dass die Person das Feld anfasst" started.
+✔ Test "auswerten(formatiert(x)) liefert wieder x – auch ohne dass die Person das Feld anfasst" with 5 test cases passed after 0.001 seconds.
+✔ Suite "Geldbetrag" passed after 0.011 seconds.
+◇ Suite "HaendlerRepository – Vertrag" started.
+◇ Test "vorschlaege findet Händler unabhängig von Groß-/Kleinschreibung und Diakritika" started.
+✔ Test "vorschlaege findet Händler unabhängig von Groß-/Kleinschreibung und Diakritika" passed after 0.001 seconds.
+◇ Test "vorschlaege blendet archivierte Händler aus" started.
+✔ Test "vorschlaege blendet archivierte Händler aus" passed after 0.001 seconds.
+◇ Test "vorschlaege liefert keinen Treffer für einen nicht enthaltenen Text" started.
+✔ Test "vorschlaege liefert keinen Treffer für einen nicht enthaltenen Text" passed after 0.001 seconds.
+◇ Test "loeschen einer referenzierten Händler wirft nochReferenziert" started.
+✔ Test "loeschen einer referenzierten Händler wirft nochReferenziert" passed after 0.001 seconds.
+◇ Test "loeschen entfernt einen unreferenzierten Händler" started.
+✔ Test "loeschen entfernt einen unreferenzierten Händler" passed after 0.001 seconds.
+◇ Test "speichern lehnt eine unbekannte Standardkategorie ab" started.
+✔ Test "speichern lehnt eine unbekannte Standardkategorie ab" passed after 0.001 seconds.
+◇ Test "speichern nimmt eine vorhandene Standardkategorie an" started.
+✔ Test "speichern nimmt eine vorhandene Standardkategorie an" passed after 0.001 seconds.
+◇ Test "speichern nimmt einen Händler ganz ohne Standardkategorie an" started.
+✔ Test "speichern nimmt einen Händler ganz ohne Standardkategorie an" passed after 0.001 seconds.
+◇ Test "Eine abgelehnte Standardkategorie berührt den Installationszustand nicht" started.
+✔ Test "Eine abgelehnte Standardkategorie berührt den Installationszustand nicht" passed after 0.001 seconds.
+✔ Suite "HaendlerRepository – Vertrag" passed after 0.001 seconds.
+◇ Suite "Haendler" started.
+◇ Test "Ein Händler mit gültigem Anzeigenamen wird erzeugt" started.
+✔ Test "Ein Händler mit gültigem Anzeigenamen wird erzeugt" passed after 0.001 seconds.
+◇ Test "Ein leerer Anzeigename ist ungültig" started.
+◇ Test case passing 1 argument name → "" to "Ein leerer Anzeigename ist ungültig" started.
+◇ Test case passing 1 argument name → "  " to "Ein leerer Anzeigename ist ungültig" started.
+✔ Test "Ein leerer Anzeigename ist ungültig" with 2 test cases passed after 0.001 seconds.
+◇ Test "archivieren() und entarchivieren() setzen den Archivierungsstatus" started.
+✔ Test "archivieren() und entarchivieren() setzen den Archivierungsstatus" passed after 0.001 seconds.
+◇ Test "Groß-/Kleinschreibung liefert denselben normalisierten Suchwert" started.
+◇ Test case passing 2 arguments eingabe → "EDEKA", erwartet → "edeka" to "Groß-/Kleinschreibung liefert denselben normalisierten Suchwert" started.
+◇ Test case passing 2 arguments eingabe → "Edeka", erwartet → "edeka" to "Groß-/Kleinschreibung liefert denselben normalisierten Suchwert" started.
+◇ Test case passing 2 arguments eingabe → "edeka", erwartet → "edeka" to "Groß-/Kleinschreibung liefert denselben normalisierten Suchwert" started.
+✔ Test "Groß-/Kleinschreibung liefert denselben normalisierten Suchwert" with 3 test cases passed after 0.001 seconds.
+◇ Test "Diakritika werden für den Suchwert entfernt" started.
+✔ Test "Diakritika werden für den Suchwert entfernt" passed after 0.001 seconds.
+◇ Test "Mehrfacher und führender/folgender Leerraum wird normalisiert" started.
+✔ Test "Mehrfacher und führender/folgender Leerraum wird normalisiert" passed after 0.001 seconds.
+◇ Test "Der Suchwert dient nur der Vorschlagssuche und ändert den Anzeigenamen nicht" started.
+✔ Test "Der Suchwert dient nur der Vorschlagssuche und ändert den Anzeigenamen nicht" passed after 0.001 seconds.
+◇ Test "mitMetadaten ersetzt ausschließlich die Metadaten" started.
+✔ Test "mitMetadaten ersetzt ausschließlich die Metadaten" passed after 0.001 seconds.
+◇ Test "Codable-Roundtrip liefert einen identischen Händler" started.
+✔ Test "Codable-Roundtrip liefert einen identischen Händler" passed after 0.001 seconds.
+◇ Test "T-11: Ein Händler mit Symbol UND Logo wird abgelehnt" started.
+✔ Test "T-11: Ein Händler mit Symbol UND Logo wird abgelehnt" passed after 0.001 seconds.
+◇ Test "T-11: Symbol allein und Logo allein sind jeweils gültig" started.
+✔ Test "T-11: Symbol allein und Logo allein sind jeweils gültig" passed after 0.001 seconds.
+◇ Test "T-11: Ein Händler ganz ohne Symbol und Logo bleibt gültig" started.
+✔ Test "T-11: Ein Händler ganz ohne Symbol und Logo bleibt gültig" passed after 0.001 seconds.
+◇ Test "archivieren()/entarchivieren() lassen Standardkategorie, Symbol und Logo unverändert" started.
+✔ Test "archivieren()/entarchivieren() lassen Standardkategorie, Symbol und Logo unverändert" passed after 0.001 seconds.
+◇ Test "mitMetadaten behält Standardkategorie, Symbol und Logo" started.
+✔ Test "mitMetadaten behält Standardkategorie, Symbol und Logo" passed after 0.001 seconds.
+◇ Test "Codable-Roundtrip erhält Standardkategorie und Logo-Deskriptor" started.
+✔ Test "Codable-Roundtrip erhält Standardkategorie und Logo-Deskriptor" passed after 0.001 seconds.
+◇ Test "Ein Händler-JSON ohne die neuen Felder bleibt lesbar (Formatversion 1)" started.
+✔ Test "Ein Händler-JSON ohne die neuen Felder bleibt lesbar (Formatversion 1)" passed after 0.001 seconds.
+◇ Test "Ein aktiver Händler mit gültiger, nicht archivierter Standardkategorie ist Kandidat" started.
+✔ Test "Ein aktiver Händler mit gültiger, nicht archivierter Standardkategorie ist Kandidat" passed after 0.001 seconds.
+◇ Test "Ein Händler ohne Standardkategorie ist kein Kandidat" started.
+✔ Test "Ein Händler ohne Standardkategorie ist kein Kandidat" passed after 0.001 seconds.
+◇ Test "Ein Händler mit einer nicht mehr auflösbaren Standardkategorie ist kein Kandidat" started.
+✔ Test "Ein Händler mit einer nicht mehr auflösbaren Standardkategorie ist kein Kandidat" passed after 0.001 seconds.
+◇ Test "Ein Händler mit archivierter Standardkategorie ist kein Kandidat" started.
+✔ Test "Ein Händler mit archivierter Standardkategorie ist kein Kandidat" passed after 0.001 seconds.
+◇ Test "Ein archivierter Händler ist kein Kandidat, auch mit gültiger Standardkategorie" started.
+✔ Test "Ein archivierter Händler ist kein Kandidat, auch mit gültiger Standardkategorie" passed after 0.001 seconds.
+✔ Suite "Haendler" passed after 0.001 seconds.
+◇ Suite "ImportKonfliktAnwendung – beideBehalten je Typ" started.
+◇ Test "Kategorie: neue UUID, Namenssuffix, Systemkategorie-Flag wird nie übernommen" started.
+✔ Test "Kategorie: neue UUID, Namenssuffix, Systemkategorie-Flag wird nie übernommen" passed after 0.001 seconds.
+◇ Test "Unterkategorie: neue UUID, Namenssuffix, elternKategorieID bleibt erhalten" started.
+✔ Test "Unterkategorie: neue UUID, Namenssuffix, elternKategorieID bleibt erhalten" passed after 0.001 seconds.
+◇ Test "Haendler: neue UUID, Namenssuffix am Anzeigenamen" started.
+✔ Test "Haendler: neue UUID, Namenssuffix am Anzeigenamen" passed after 0.001 seconds.
+◇ Test "Zahlungsquelle: neue UUID, Namenssuffix" started.
+✔ Test "Zahlungsquelle: neue UUID, Namenssuffix" passed after 0.001 seconds.
+◇ Test "Ausgabe mit gesetzter Notiz: Markierung wird angehängt, übrige Felder bleiben erhalten" started.
+✔ Test "Ausgabe mit gesetzter Notiz: Markierung wird angehängt, übrige Felder bleiben erhalten" passed after 0.001 seconds.
+◇ Test "Ausgabe ohne Notiz (nil): Die Markierung selbst wird zur Notiz" started.
+✔ Test "Ausgabe ohne Notiz (nil): Die Markierung selbst wird zur Notiz" passed after 0.001 seconds.
+◇ Test "Ausgabe mit nur aus Leerraum bestehender Notiz: Die Markierung selbst wird zur Notiz" started.
+✔ Test "Ausgabe mit nur aus Leerraum bestehender Notiz: Die Markierung selbst wird zur Notiz" passed after 0.001 seconds.
+◇ Test "Ausgabe im Papierkorb: geloeschtAm bleibt im Duplikat erhalten" started.
+✔ Test "Ausgabe im Papierkorb: geloeschtAm bleibt im Duplikat erhalten" passed after 0.001 seconds.
+◇ Test "Haendler-Duplikat: neue ID, Standardkategorie bleibt erhalten" started.
+✔ Test "Haendler-Duplikat: neue ID, Standardkategorie bleibt erhalten" passed after 0.001 seconds.
+◇ Test "Haendler-Duplikat: eine Symbol-Fassung bleibt eine Symbol-Fassung" started.
+✔ Test "Haendler-Duplikat: eine Symbol-Fassung bleibt eine Symbol-Fassung" passed after 0.001 seconds.
+◇ Test "Haendler-Duplikat: der vollständige Logo-Deskriptor reist unverändert mit" started.
+✔ Test "Haendler-Duplikat: der vollständige Logo-Deskriptor reist unverändert mit" passed after 0.001 seconds.
+◇ Test "Haendler-Duplikat: Standardkategorie, Logo und Archivierungsstatus gemeinsam" started.
+✔ Test "Haendler-Duplikat: Standardkategorie, Logo und Archivierungsstatus gemeinsam" passed after 0.001 seconds.
+◇ Test "Zahlungsquellen-Duplikat: nicht Standard, übrige Felder bleiben erhalten" started.
+✔ Test "Zahlungsquellen-Duplikat: nicht Standard, übrige Felder bleiben erhalten" passed after 0.001 seconds.
+◇ Test "Zahlungsquellen-Duplikat einer unmarkierten Quelle bleibt ebenfalls unmarkiert" started.
+✔ Test "Zahlungsquellen-Duplikat einer unmarkierten Quelle bleibt ebenfalls unmarkiert" passed after 0.001 seconds.
+✔ Suite "ImportKonfliktAnwendung – beideBehalten je Typ" passed after 0.001 seconds.
+◇ Suite "ImportOrchestrierung" started.
+◇ Test "Eine unbekannte formatVersion wird vor jeder anderen Verarbeitung abgelehnt" started.
+✔ Test "Eine unbekannte formatVersion wird vor jeder anderen Verarbeitung abgelehnt" passed after 0.001 seconds.
+◇ Test "vollstaendigWiederherstellen-Wirkungsübersicht zählt korrekt je Typ und enthält keine Konfliktangabe" started.
+✔ Test "vollstaendigWiederherstellen-Wirkungsübersicht zählt korrekt je Typ und enthält keine Konfliktangabe" passed after 0.001 seconds.
+◇ Test "zusammenfuehren-Wirkungsübersicht zählt neu/aktualisiert/unveraendert/Konflikte je Typ korrekt" started.
+✔ Test "zusammenfuehren-Wirkungsübersicht zählt neu/aktualisiert/unveraendert/Konflikte je Typ korrekt" passed after 0.001 seconds.
+◇ Test "Ein Schreibplan ist erst nach vollständigen Konfliktentscheidungen erreichbar" started.
+✔ Test "Ein Schreibplan ist erst nach vollständigen Konfliktentscheidungen erreichbar" passed after 0.001 seconds.
+◇ Test "beideBehalten erzeugt eine neue Kategorie-UUID mit Namenssuffix, lokale Fassung bleibt unverändert" started.
+✔ Test "beideBehalten erzeugt eine neue Kategorie-UUID mit Namenssuffix, lokale Fassung bleibt unverändert" passed after 0.001 seconds.
+◇ Test "eingehendeUebernehmen übernimmt die Fassung mit unveränderter Änderungskennung" started.
+✔ Test "eingehendeUebernehmen übernimmt die Fassung mit unveränderter Änderungskennung" passed after 0.001 seconds.
+◇ Test "lokaleBehalten erzeugt keinen Schreibvorgang für diese Kategorie" started.
+✔ Test "lokaleBehalten erzeugt keinen Schreibvorgang für diese Kategorie" passed after 0.001 seconds.
+◇ Test "Ein konfliktbedingt unzulässiger Schreibplan (fehlende Referenz erst nach beideBehalten) wird abgelehnt, vor jeder Sicherung" started.
+✔ Test "Ein konfliktbedingt unzulässiger Schreibplan (fehlende Referenz erst nach beideBehalten) wird abgelehnt, vor jeder Sicherung" passed after 0.001 seconds.
+◇ Test "Ein eingehender, gewinnender Grabstein erzeugt einen Eintrag in ausgabenLoeschen" started.
+✔ Test "Ein eingehender, gewinnender Grabstein erzeugt einen Eintrag in ausgabenLoeschen" passed after 0.001 seconds.
+◇ Test "Eine eingehende, gewinnende Wiederherstellung erzeugt einen Eintrag in grabsteineLoeschen" started.
+✔ Test "Eine eingehende, gewinnende Wiederherstellung erzeugt einen Eintrag in grabsteineLoeschen" passed after 0.001 seconds.
+◇ Test "Eine konfliktbedingt gewinnende Ausgabe, deren Unterkategorie im finalen Bestand zu einer anderen Kategorie gehört, wird abgelehnt" started.
+✔ Test "Eine konfliktbedingt gewinnende Ausgabe, deren Unterkategorie im finalen Bestand zu einer anderen Kategorie gehört, wird abgelehnt" passed after 0.001 seconds.
+◇ Test "hoechsteGesehenRevision ist das Maximum über alle eingehenden Revisionen, auch verlierende" started.
+✔ Test "hoechsteGesehenRevision ist das Maximum über alle eingehenden Revisionen, auch verlierende" passed after 0.001 seconds.
+◇ Test "pruefeDateiReferenziell lehnt einen Händler mit fehlender Standardkategorie ab" started.
+✔ Test "pruefeDateiReferenziell lehnt einen Händler mit fehlender Standardkategorie ab" passed after 0.001 seconds.
+◇ Test "pruefeDateiReferenziell akzeptiert einen Händler, dessen Standardkategorie in der Datei liegt" started.
+✔ Test "pruefeDateiReferenziell akzeptiert einen Händler, dessen Standardkategorie in der Datei liegt" passed after 0.001 seconds.
+◇ Test "schreibplanFuerZusammenfuehren lehnt eine fehlende Standardkategorie im Endbestand ab" started.
+✔ Test "schreibplanFuerZusammenfuehren lehnt eine fehlende Standardkategorie im Endbestand ab" passed after 0.001 seconds.
+◇ Test "schreibplanFuerZusammenfuehren akzeptiert eine lokal vorhandene Standardkategorie" started.
+✔ Test "schreibplanFuerZusammenfuehren akzeptiert eine lokal vorhandene Standardkategorie" passed after 0.001 seconds.
+◇ Test "schreibplanFuerZusammenfuehren prüft auch das beide-behalten-Duplikat" started.
+✔ Test "schreibplanFuerZusammenfuehren prüft auch das beide-behalten-Duplikat" passed after 0.001 seconds.
+✔ Suite "ImportOrchestrierung" passed after 0.002 seconds.
+◇ Suite "Kalendertag – Monats- und Jahresanker" started.
+◇ Test "Monatsanker 29 über 24 Folgemonate ab Januar 2024" started.
+✔ Test "Monatsanker 29 über 24 Folgemonate ab Januar 2024" passed after 0.001 seconds.
+◇ Test "Monatsanker 30 über 24 Folgemonate ab Januar 2024" started.
+✔ Test "Monatsanker 30 über 24 Folgemonate ab Januar 2024" passed after 0.001 seconds.
+◇ Test "Monatsanker 31 über 24 Folgemonate ab Januar 2024" started.
+✔ Test "Monatsanker 31 über 24 Folgemonate ab Januar 2024" passed after 0.001 seconds.
+◇ Test "Anker 31 greift nach einem kurzen Monat wieder: 31.01. → 28.02. → 31.03." started.
+✔ Test "Anker 31 greift nach einem kurzen Monat wieder: 31.01. → 28.02. → 31.03." passed after 0.001 seconds.
+◇ Test "Jahresanker 29.02. bleibt über mehrere Jahre erhalten und greift im nächsten Schaltjahr wieder" started.
+✔ Test "Jahresanker 29.02. bleibt über mehrere Jahre erhalten und greift im nächsten Schaltjahr wieder" passed after 0.001 seconds.
+◇ Test "Februar in Schaltjahr und Nichtschaltjahr: tageImMonat und letzterTagDesMonats stimmen überein" started.
+✔ Test "Februar in Schaltjahr und Nichtschaltjahr: tageImMonat und letzterTagDesMonats stimmen überein" passed after 0.001 seconds.
+✔ Suite "Kalendertag – Monats- und Jahresanker" passed after 0.001 seconds.
+◇ Suite "Kalendertag" started.
+◇ Test "Ein gültiges Datum wird erzeugt" started.
+✔ Test "Ein gültiges Datum wird erzeugt" passed after 0.001 seconds.
+◇ Test "Monat 13 ist ungültig" started.
+✔ Test "Monat 13 ist ungültig" passed after 0.001 seconds.
+◇ Test "Monat 0 ist ungültig" started.
+✔ Test "Monat 0 ist ungültig" passed after 0.001 seconds.
+◇ Test "Der 31. Februar ist ungültig" started.
+✔ Test "Der 31. Februar ist ungültig" passed after 0.001 seconds.
+◇ Test "Der 29. Februar ist im Nichtschaltjahr 2026 ungültig" started.
+✔ Test "Der 29. Februar ist im Nichtschaltjahr 2026 ungültig" passed after 0.001 seconds.
+◇ Test "Der 29. Februar ist im Schaltjahr 2024 gültig" started.
+✔ Test "Der 29. Februar ist im Schaltjahr 2024 gültig" passed after 0.001 seconds.
+◇ Test "Der Tag 0 ist ungültig" started.
+✔ Test "Der Tag 0 ist ungültig" passed after 0.001 seconds.
+◇ Test "Schaltjahresregel: durch 4, nicht durch 100, außer durch 400" started.
+◇ Test case passing 2 arguments jahr → 2024, erwartet → true to "Schaltjahresregel: durch 4, nicht durch 100, außer durch 400" started.
+◇ Test case passing 2 arguments jahr → 2025, erwartet → false to "Schaltjahresregel: durch 4, nicht durch 100, außer durch 400" started.
+◇ Test case passing 2 arguments jahr → 2000, erwartet → true to "Schaltjahresregel: durch 4, nicht durch 100, außer durch 400" started.
+◇ Test case passing 2 arguments jahr → 1900, erwartet → false to "Schaltjahresregel: durch 4, nicht durch 100, außer durch 400" started.
+◇ Test case passing 2 arguments jahr → 2100, erwartet → false to "Schaltjahresregel: durch 4, nicht durch 100, außer durch 400" started.
+◇ Test case passing 2 arguments jahr → 2028, erwartet → true to "Schaltjahresregel: durch 4, nicht durch 100, außer durch 400" started.
+✔ Test "Schaltjahresregel: durch 4, nicht durch 100, außer durch 400" with 6 test cases passed after 0.001 seconds.
+◇ Test "Februar hat 29 Tage im Schaltjahr und 28 Tage im Nichtschaltjahr" started.
+✔ Test "Februar hat 29 Tage im Schaltjahr und 28 Tage im Nichtschaltjahr" passed after 0.001 seconds.
+◇ Test "Kalendertage werden nach Jahr, dann Monat, dann Tag verglichen" started.
+✔ Test "Kalendertage werden nach Jahr, dann Monat, dann Tag verglichen" passed after 0.001 seconds.
+◇ Test "Gleiche Kalendertage sind gleich und nicht kleiner als sich selbst" started.
+✔ Test "Gleiche Kalendertage sind gleich und nicht kleiner als sich selbst" passed after 0.001 seconds.
+◇ Test "letzterTagDesMonats liefert den korrekten letzten Tag" started.
+◇ Test case passing 3 arguments jahr → 2026, monat → 1, erwarteterTag → 31 to "letzterTagDesMonats liefert den korrekten letzten Tag" started.
+◇ Test case passing 3 arguments jahr → 2026, monat → 2, erwarteterTag → 28 to "letzterTagDesMonats liefert den korrekten letzten Tag" started.
+◇ Test case passing 3 arguments jahr → 2024, monat → 2, erwarteterTag → 29 to "letzterTagDesMonats liefert den korrekten letzten Tag" started.
+◇ Test case passing 3 arguments jahr → 2026, monat → 4, erwarteterTag → 30 to "letzterTagDesMonats liefert den korrekten letzten Tag" started.
+◇ Test case passing 3 arguments jahr → 2026, monat → 12, erwarteterTag → 31 to "letzterTagDesMonats liefert den korrekten letzten Tag" started.
+✔ Test "letzterTagDesMonats liefert den korrekten letzten Tag" with 5 test cases passed after 0.001 seconds.
+◇ Test "Ein Tag wird über eine Monatsgrenze hinweg korrekt addiert" started.
+✔ Test "Ein Tag wird über eine Monatsgrenze hinweg korrekt addiert" passed after 0.001 seconds.
+◇ Test "Ein Tag wird über eine Jahresgrenze hinweg korrekt addiert" started.
+✔ Test "Ein Tag wird über eine Jahresgrenze hinweg korrekt addiert" passed after 0.001 seconds.
+◇ Test "Ein Tag wird über den Schalttag 29. Februar hinweg korrekt addiert" started.
+✔ Test "Ein Tag wird über den Schalttag 29. Februar hinweg korrekt addiert" passed after 0.001 seconds.
+◇ Test "Negative Tagesaddition subtrahiert korrekt über eine Monatsgrenze hinweg" started.
+✔ Test "Negative Tagesaddition subtrahiert korrekt über eine Monatsgrenze hinweg" passed after 0.001 seconds.
+◇ Test "Wochenaddition entspricht 7 Tagen pro Woche" started.
+✔ Test "Wochenaddition entspricht 7 Tagen pro Woche" passed after 0.001 seconds.
+◇ Test "wochentag() liefert den unabhängig verifizierten ISO-8601-Wochentag" started.
+◇ Test case passing 4 arguments jahr → 1970, monat → 1, tag → 1, erwarteterWochentag → 4 to "wochentag() liefert den unabhängig verifizierten ISO-8601-Wochentag" started.
+◇ Test case passing 4 arguments jahr → 2000, monat → 1, tag → 1, erwarteterWochentag → 6 to "wochentag() liefert den unabhängig verifizierten ISO-8601-Wochentag" started.
+◇ Test case passing 4 arguments jahr → 2024, monat → 2, tag → 29, erwarteterWochentag → 4 to "wochentag() liefert den unabhängig verifizierten ISO-8601-Wochentag" started.
+◇ Test case passing 4 arguments jahr → 2026, monat → 1, tag → 1, erwarteterWochentag → 4 to "wochentag() liefert den unabhängig verifizierten ISO-8601-Wochentag" started.
+◇ Test case passing 4 arguments jahr → 2026, monat → 8, tag → 10, erwarteterWochentag → 1 to "wochentag() liefert den unabhängig verifizierten ISO-8601-Wochentag" started.
+◇ Test case passing 4 arguments jahr → 2026, monat → 8, tag → 13, erwarteterWochentag → 4 to "wochentag() liefert den unabhängig verifizierten ISO-8601-Wochentag" started.
+✔ Test "wochentag() liefert den unabhängig verifizierten ISO-8601-Wochentag" with 6 test cases passed after 0.001 seconds.
+◇ Test "wochentag() durchläuft über sieben aufeinanderfolgende Tage zyklisch genau 1 bis 7" started.
+✔ Test "wochentag() durchläuft über sieben aufeinanderfolgende Tage zyklisch genau 1 bis 7" passed after 0.001 seconds.
+◇ Test "differenzInTagen liefert die korrekte, vorzeichenbehaftete Tagesdifferenz" started.
+◇ Test case passing 7 arguments jahr1 → 2026, monat1 → 1, tag1 → 1, jahr2 → 2026, monat2 → 1, tag2 → 2, erwartet → 1 to "differenzInTagen liefert die korrekte, vorzeichenbehaftete Tagesdifferenz" started.
+◇ Test case passing 7 arguments jahr1 → 2026, monat1 → 1, tag1 → 2, jahr2 → 2026, monat2 → 1, tag2 → 1, erwartet → -1 to "differenzInTagen liefert die korrekte, vorzeichenbehaftete Tagesdifferenz" started.
+◇ Test case passing 7 arguments jahr1 → 2026, monat1 → 1, tag1 → 1, jahr2 → 2026, monat2 → 1, tag2 → 1, erwartet → 0 to "differenzInTagen liefert die korrekte, vorzeichenbehaftete Tagesdifferenz" started.
+◇ Test case passing 7 arguments jahr1 → 2024, monat1 → 2, tag1 → 28, jahr2 → 2024, monat2 → 3, tag2 → 1, erwartet → 2 to "differenzInTagen liefert die korrekte, vorzeichenbehaftete Tagesdifferenz" started.
+◇ Test case passing 7 arguments jahr1 → 2026, monat1 → 2, tag1 → 28, jahr2 → 2026, monat2 → 3, tag2 → 1, erwartet → 1 to "differenzInTagen liefert die korrekte, vorzeichenbehaftete Tagesdifferenz" started.
+◇ Test case passing 7 arguments jahr1 → 2026, monat1 → 1, tag1 → 1, jahr2 → 2027, monat2 → 1, tag2 → 1, erwartet → 365 to "differenzInTagen liefert die korrekte, vorzeichenbehaftete Tagesdifferenz" started.
+◇ Test case passing 7 arguments jahr1 → 2024, monat1 → 1, tag1 → 1, jahr2 → 2025, monat2 → 1, tag2 → 1, erwartet → 366 to "differenzInTagen liefert die korrekte, vorzeichenbehaftete Tagesdifferenz" started.
+✔ Test "differenzInTagen liefert die korrekte, vorzeichenbehaftete Tagesdifferenz" with 7 test cases passed after 0.001 seconds.
+◇ Test "Der Rundlauf Kalendertag -> Date -> Kalendertag liefert denselben Tag" started.
+✔ Test "Der Rundlauf Kalendertag -> Date -> Kalendertag liefert denselben Tag" passed after 0.001 seconds.
+◇ Test "alsUTCDatum liegt exakt auf UTC-Mitternacht (0 Sekunden seit Tagesbeginn UTC)" started.
+✔ Test "alsUTCDatum liegt exakt auf UTC-Mitternacht (0 Sekunden seit Tagesbeginn UTC)" passed after 0.001 seconds.
+◇ Test "Ein Tag Differenz zwischen zwei alsUTCDatum-Werten entspricht genau 86.400 Sekunden" started.
+✔ Test "Ein Tag Differenz zwischen zwei alsUTCDatum-Werten entspricht genau 86.400 Sekunden" passed after 0.001 seconds.
+◇ Suite "Zeitzonenunabhängigkeit" started.
+◇ Test "Der Rundlauf über Date verschiebt den Kalendertag unter keiner der drei Zeitzonen" started.
+◇ Test case passing 1 argument zeitzonenKennung → "Europe/Berlin" to "Der Rundlauf über Date verschiebt den Kalendertag unter keiner der drei Zeitzonen" started.
+◇ Test case passing 1 argument zeitzonenKennung → "Pacific/Kiritimati" to "Der Rundlauf über Date verschiebt den Kalendertag unter keiner der drei Zeitzonen" started.
+◇ Test case passing 1 argument zeitzonenKennung → "Pacific/Midway" to "Der Rundlauf über Date verschiebt den Kalendertag unter keiner der drei Zeitzonen" started.
+✔ Test "Der Rundlauf über Date verschiebt den Kalendertag unter keiner der drei Zeitzonen" with 3 test cases passed after 0.001 seconds.
+✔ Suite "Zeitzonenunabhängigkeit" passed after 0.001 seconds.
+◇ Test "Eine Tagesaddition über die Sommerzeitgrenzen in Europe/Berlin 2026 überspringt oder verdoppelt keinen Tag" started.
+◇ Test case passing 6 arguments vonJahr → 2026, vonMonat → 3, vonTag → 28, erwarteterJahr → 2026, erwarteterMonat → 3, erwarteterTag → 29 to "Eine Tagesaddition über die Sommerzeitgrenzen in Europe/Berlin 2026 überspringt oder verdoppelt keinen Tag" started.
+◇ Test case passing 6 arguments vonJahr → 2026, vonMonat → 3, vonTag → 29, erwarteterJahr → 2026, erwarteterMonat → 3, erwarteterTag → 30 to "Eine Tagesaddition über die Sommerzeitgrenzen in Europe/Berlin 2026 überspringt oder verdoppelt keinen Tag" started.
+◇ Test case passing 6 arguments vonJahr → 2026, vonMonat → 10, vonTag → 24, erwarteterJahr → 2026, erwarteterMonat → 10, erwarteterTag → 25 to "Eine Tagesaddition über die Sommerzeitgrenzen in Europe/Berlin 2026 überspringt oder verdoppelt keinen Tag" started.
+◇ Test case passing 6 arguments vonJahr → 2026, vonMonat → 10, vonTag → 25, erwarteterJahr → 2026, erwarteterMonat → 10, erwarteterTag → 26 to "Eine Tagesaddition über die Sommerzeitgrenzen in Europe/Berlin 2026 überspringt oder verdoppelt keinen Tag" started.
+✔ Test "Eine Tagesaddition über die Sommerzeitgrenzen in Europe/Berlin 2026 überspringt oder verdoppelt keinen Tag" with 4 test cases passed after 0.001 seconds.
+✔ Suite "Kalendertag" passed after 0.004 seconds.
+◇ Suite "Kalenderzeitraum" started.
+◇ Test "Ein Zeitraum mit Ende vor Start ist ungültig" started.
+✔ Test "Ein Zeitraum mit Ende vor Start ist ungültig" passed after 0.001 seconds.
+◇ Test "Ein Zeitraum mit identischem Start und Ende ist gültig und hat Länge 1" started.
+✔ Test "Ein Zeitraum mit identischem Start und Ende ist gültig und hat Länge 1" passed after 0.001 seconds.
+◇ Test "tageAnzahl zählt beide Grenzen mit" started.
+✔ Test "tageAnzahl zählt beide Grenzen mit" passed after 0.001 seconds.
+◇ Test "enthaelt liefert korrekt true innerhalb und false außerhalb des Zeitraums" started.
+✔ Test "enthaelt liefert korrekt true innerhalb und false außerhalb des Zeitraums" passed after 0.001 seconds.
+✔ Suite "Kalenderzeitraum" passed after 0.001 seconds.
+◇ Suite "KategorieRepository – Vertrag" started.
+◇ Test "finden liefert nil für eine unbekannte ID" started.
+✔ Test "finden liefert nil für eine unbekannte ID" passed after 0.001 seconds.
+◇ Test "Neu angelegte Kategorie erhält Revision 1 und erstelltAm = heute" started.
+✔ Test "Neu angelegte Kategorie erhält Revision 1 und erstelltAm = heute" passed after 0.001 seconds.
+◇ Test "Erneutes Speichern erhöht die Revision und erhält erstelltAm" started.
+✔ Test "Erneutes Speichern erhöht die Revision und erhält erstelltAm" passed after 0.001 seconds.
+◇ Test "alle(einschliesslichArchivierter: false) blendet archivierte Kategorien aus" started.
+✔ Test "alle(einschliesslichArchivierter: false) blendet archivierte Kategorien aus" passed after 0.001 seconds.
+◇ Test "loeschen entfernt eine unreferenzierte Kategorie" started.
+✔ Test "loeschen entfernt eine unreferenzierte Kategorie" passed after 0.001 seconds.
+◇ Test "loeschen einer referenzierten Kategorie wirft nochReferenziert" started.
+✔ Test "loeschen einer referenzierten Kategorie wirft nochReferenziert" passed after 0.001 seconds.
+◇ Test "loeschen einer durch eine Unterkategorie referenzierten Kategorie wirft nochReferenziert" started.
+✔ Test "loeschen einer durch eine Unterkategorie referenzierten Kategorie wirft nochReferenziert" passed after 0.001 seconds.
+◇ Test "loeschen einer als Händler-Standardkategorie referenzierten Kategorie wirft nochReferenziert" started.
+✔ Test "loeschen einer als Händler-Standardkategorie referenzierten Kategorie wirft nochReferenziert" passed after 0.001 seconds.
+✔ Suite "KategorieRepository – Vertrag" passed after 0.001 seconds.
+◇ Suite "Kategorie" started.
+◇ Test "Eine Kategorie mit gültigem Namen wird erzeugt" started.
+✔ Test "Eine Kategorie mit gültigem Namen wird erzeugt" passed after 0.001 seconds.
+◇ Test "Ein leerer Name ist ungültig" started.
+◇ Test case passing 1 argument name → "" to "Ein leerer Name ist ungültig" started.
+◇ Test case passing 1 argument name → "   " to "Ein leerer Name ist ungültig" started.
+◇ Test case passing 1 argument name → "
+" to "Ein leerer Name ist ungültig" started.
+✔ Test "Ein leerer Name ist ungültig" with 3 test cases passed after 0.001 seconds.
+◇ Test "Eine bereits archivierte Systemkategorie ist bei der Erzeugung ungültig" started.
+✔ Test "Eine bereits archivierte Systemkategorie ist bei der Erzeugung ungültig" passed after 0.001 seconds.
+◇ Test "archivieren() schlägt für die Systemkategorie fehl" started.
+✔ Test "archivieren() schlägt für die Systemkategorie fehl" passed after 0.001 seconds.
+◇ Test "archivieren() setzt archiviert bei einer normalen Kategorie" started.
+✔ Test "archivieren() setzt archiviert bei einer normalen Kategorie" passed after 0.001 seconds.
+◇ Test "entarchivieren() hebt die Archivierung wieder auf" started.
+✔ Test "entarchivieren() hebt die Archivierung wieder auf" passed after 0.001 seconds.
+◇ Test "Die Systemkategorie kann umbenannt werden" started.
+✔ Test "Die Systemkategorie kann umbenannt werden" passed after 0.001 seconds.
+◇ Test "istAngeheftet ist standardmäßig false" started.
+✔ Test "istAngeheftet ist standardmäßig false" passed after 0.001 seconds.
+◇ Test "angeheftet() und geloest() setzen istAngeheftet, auch für die Systemkategorie" started.
+✔ Test "angeheftet() und geloest() setzen istAngeheftet, auch für die Systemkategorie" passed after 0.001 seconds.
+◇ Test "Codable-Roundtrip liefert eine identische Kategorie" started.
+✔ Test "Codable-Roundtrip liefert eine identische Kategorie" passed after 0.001 seconds.
+◇ Test "Codable liest einen Datensatz ohne istAngeheftet-Feld als nicht angeheftet" started.
+✔ Test "Codable liest einen Datensatz ohne istAngeheftet-Feld als nicht angeheftet" passed after 0.001 seconds.
+◇ Test "mitMetadaten ersetzt ausschließlich die Metadaten" started.
+✔ Test "mitMetadaten ersetzt ausschließlich die Metadaten" passed after 0.001 seconds.
+◇ Test "Codable lehnt eine archivierte Systemkategorie aus einem manipulierten Datensatz ab" started.
+✔ Test "Codable lehnt eine archivierte Systemkategorie aus einem manipulierten Datensatz ab" passed after 0.001 seconds.
+✔ Suite "Kategorie" passed after 0.002 seconds.
+◇ Suite "AusgabenDomain - Modulinfrastruktur" started.
+◇ Test "AusgabenDomainInfo ist über die öffentliche Schnittstelle importierbar" started.
+✔ Test "AusgabenDomainInfo ist über die öffentliche Schnittstelle importierbar" passed after 0.001 seconds.
+✔ Suite "AusgabenDomain - Modulinfrastruktur" passed after 0.001 seconds.
+◇ Suite "PapierkorbBereinigung – 30-Tage-Bereinigung (F-10, K5)" started.
+◇ Test "Genau 30 Tage im Papierkorb ist fällig (Grenzfall)" started.
+✔ Test "Genau 30 Tage im Papierkorb ist fällig (Grenzfall)" passed after 0.001 seconds.
+◇ Test "29 Tage im Papierkorb ist noch nicht fällig" started.
+✔ Test "29 Tage im Papierkorb ist noch nicht fällig" passed after 0.001 seconds.
+◇ Test "Mehrere fällige Einträge werden alle bereinigt, nicht fällige bleiben unberührt" started.
+✔ Test "Mehrere fällige Einträge werden alle bereinigt, nicht fällige bleiben unberührt" passed after 0.001 seconds.
+◇ Test "Kein fälliger Eintrag -> keine Wirkung" started.
+✔ Test "Kein fälliger Eintrag -> keine Wirkung" passed after 0.001 seconds.
+◇ Test "Idempotent über zwei aufeinanderfolgende Läufe: der zweite Lauf findet nichts mehr" started.
+✔ Test "Idempotent über zwei aufeinanderfolgende Läufe: der zweite Lauf findet nichts mehr" passed after 0.001 seconds.
+◇ Test "Ein fehlschlagender Einzeltreffer blockiert nicht die Bereinigung der übrigen fälligen Einträge" started.
+✔ Test "Ein fehlschlagender Einzeltreffer blockiert nicht die Bereinigung der übrigen fälligen Einträge" passed after 0.001 seconds.
+✔ Suite "PapierkorbBereinigung – 30-Tage-Bereinigung (F-10, K5)" passed after 0.001 seconds.
+◇ Suite "ReferentielleValidierung (Invariante 11)" started.
+◇ Test "Ein vollständiger, referentiell korrekter Bestand wird akzeptiert" started.
+✔ Test "Ein vollständiger, referentiell korrekter Bestand wird akzeptiert" passed after 0.001 seconds.
+◇ Test "Eine fehlende kategorieID wirft haengendeReferenzen mit korrekten IDs" started.
+✔ Test "Eine fehlende kategorieID wirft haengendeReferenzen mit korrekten IDs" passed after 0.001 seconds.
+◇ Test "Eine fehlende unterkategorieID wirft haengendeReferenzen" started.
+✔ Test "Eine fehlende unterkategorieID wirft haengendeReferenzen" passed after 0.001 seconds.
+◇ Test "Eine fehlende haendlerID wirft haengendeReferenzen" started.
+✔ Test "Eine fehlende haendlerID wirft haengendeReferenzen" passed after 0.001 seconds.
+◇ Test "Eine fehlende zahlungsquelleID wirft haengendeReferenzen" started.
+✔ Test "Eine fehlende zahlungsquelleID wirft haengendeReferenzen" passed after 0.001 seconds.
+◇ Test "Mehrere gleichzeitige Hänger werden vollständig aufgelistet, nicht nur der erste" started.
+✔ Test "Mehrere gleichzeitige Hänger werden vollständig aufgelistet, nicht nur der erste" passed after 0.001 seconds.
+◇ Test "Eine Unterkategorie mit abweichender Elternkategorie wirft unterkategorieGehoertNichtZurKategorie" started.
+✔ Test "Eine Unterkategorie mit abweichender Elternkategorie wirft unterkategorieGehoertNichtZurKategorie" passed after 0.001 seconds.
+◇ Test "Eine korrekt zugeordnete Unterkategorie wird nicht fälschlich abgelehnt" started.
+✔ Test "Eine korrekt zugeordnete Unterkategorie wird nicht fälschlich abgelehnt" passed after 0.001 seconds.
+◇ Test "Eine Unterkategorie ohne referenzierende Ausgabe, aber ohne vorhandene Elternkategorie, wirft unterkategorieOhneKategorie" started.
+✔ Test "Eine Unterkategorie ohne referenzierende Ausgabe, aber ohne vorhandene Elternkategorie, wirft unterkategorieOhneKategorie" passed after 0.001 seconds.
+◇ Test "Eine von keiner Ausgabe referenzierte, aber korrekt zugeordnete Unterkategorie wird nicht fälschlich abgelehnt" started.
+✔ Test "Eine von keiner Ausgabe referenzierte, aber korrekt zugeordnete Unterkategorie wird nicht fälschlich abgelehnt" passed after 0.001 seconds.
+◇ Test "Ein Händler ohne Standardkategorie ist gültig" started.
+✔ Test "Ein Händler ohne Standardkategorie ist gültig" passed after 0.001 seconds.
+◇ Test "Ein Händler mit vorhandener Standardkategorie ist gültig" started.
+✔ Test "Ein Händler mit vorhandener Standardkategorie ist gültig" passed after 0.001 seconds.
+◇ Test "Eine fehlende Standardkategorie wird abgelehnt und benennt Händler und fehlende ID" started.
+✔ Test "Eine fehlende Standardkategorie wird abgelehnt und benennt Händler und fehlende ID" passed after 0.001 seconds.
+◇ Test "Mehrere Händler mit fehlender Standardkategorie werden vollständig aufgelistet" started.
+✔ Test "Mehrere Händler mit fehlender Standardkategorie werden vollständig aufgelistet" passed after 0.001 seconds.
+◇ Test "Die deutsche Fehlermeldung benennt die betroffenen Händler namentlich" started.
+✔ Test "Die deutsche Fehlermeldung benennt die betroffenen Händler namentlich" passed after 0.001 seconds.
+◇ Test "Eine archivierte Standardkategorie ist ein gültiges Ziel" started.
+✔ Test "Eine archivierte Standardkategorie ist ein gültiges Ziel" passed after 0.001 seconds.
+✔ Suite "ReferentielleValidierung (Invariante 11)" passed after 0.001 seconds.
+◇ Suite "ReferenzbestandGenerator" started.
+◇ Test "Erzeugt exakt die spezifizierte Anzahl Kategorien, Händler und Ausgaben" started.
+✔ Test "Erzeugt exakt die spezifizierte Anzahl Kategorien, Händler und Ausgaben" passed after 0.149 seconds.
+◇ Test "Alle Ausgaben liegen innerhalb des 5-Jahres-Fensters und nie in der Zukunft" started.
+✔ Test "Alle Ausgaben liegen innerhalb des 5-Jahres-Fensters und nie in der Zukunft" passed after 0.184 seconds.
+◇ Test "Jede Unterkategorie-Referenz einer Ausgabe gehört zur referenzierten Hauptkategorie" started.
+✔ Test "Jede Unterkategorie-Referenz einer Ausgabe gehört zur referenzierten Hauptkategorie" passed after 0.156 seconds.
+◇ Test "Zwei Aufrufe mit demselben Seed liefern ein identisches Ergebnis" started.
+✔ Test "Zwei Aufrufe mit demselben Seed liefern ein identisches Ergebnis" passed after 0.382 seconds.
+◇ Test "Zwei unterschiedliche Seeds liefern unterschiedliche IDs" started.
+✔ Test "Zwei unterschiedliche Seeds liefern unterschiedliche IDs" passed after 0.306 seconds.
+✔ Suite "ReferenzbestandGenerator" passed after 1.179 seconds.
+◇ Suite "Schnellkategorien" started.
+◇ Test "Angeheftete Kategorien stehen vor allen übrigen, unabhängig von der Nutzungshäufigkeit" started.
+✔ Test "Angeheftete Kategorien stehen vor allen übrigen, unabhängig von der Nutzungshäufigkeit" passed after 0.001 seconds.
+◇ Test "Übrige Kategorien sortieren absteigend nach Nutzungshäufigkeit" started.
+✔ Test "Übrige Kategorien sortieren absteigend nach Nutzungshäufigkeit" passed after 0.001 seconds.
+◇ Test "Nicht in der Zählung enthaltene Kategorien gelten als null genutzt" started.
+✔ Test "Nicht in der Zählung enthaltene Kategorien gelten als null genutzt" passed after 0.001 seconds.
+◇ Test "Bei Gleichstand in der Nutzung entscheidet aufsteigend die Sortierung" started.
+✔ Test "Bei Gleichstand in der Nutzung entscheidet aufsteigend die Sortierung" passed after 0.001 seconds.
+◇ Test "Bei Gleichstand in Nutzung und Sortierung entscheidet aufsteigend die ID" started.
+✔ Test "Bei Gleichstand in Nutzung und Sortierung entscheidet aufsteigend die ID" passed after 0.001 seconds.
+◇ Test "Angeheftete Kategorien sortieren untereinander nach Sortierung, nicht nach Nutzung" started.
+✔ Test "Angeheftete Kategorien sortieren untereinander nach Sortierung, nicht nach Nutzung" passed after 0.001 seconds.
+◇ Test "Archivierte Kategorien werden nie vorgeschlagen, auch nicht angeheftet oder häufig genutzt" started.
+✔ Test "Archivierte Kategorien werden nie vorgeschlagen, auch nicht angeheftet oder häufig genutzt" passed after 0.001 seconds.
+◇ Test "maxAnzahl begrenzt die Gesamtanzahl, angeheftete Kategorien haben dabei weiter Vorrang" started.
+✔ Test "maxAnzahl begrenzt die Gesamtanzahl, angeheftete Kategorien haben dabei weiter Vorrang" passed after 0.001 seconds.
+◇ Test "maxAnzahl 0 oder negativ liefert eine leere Auswahl" started.
+✔ Test "maxAnzahl 0 oder negativ liefert eine leere Auswahl" passed after 0.001 seconds.
+◇ Test "Eine leere Kategorienliste liefert eine leere Auswahl" started.
+✔ Test "Eine leere Kategorienliste liefert eine leere Auswahl" passed after 0.001 seconds.
+◇ Test "Die Vorgabe standardMaxAnzahl begrenzt auf acht Einträge (F-04: sechs bis acht Aktionen)" started.
+✔ Test "Die Vorgabe standardMaxAnzahl begrenzt auf acht Einträge (F-04: sechs bis acht Aktionen)" passed after 0.001 seconds.
+✔ Suite "Schnellkategorien" passed after 0.001 seconds.
+◇ Suite "SicherungsDatei – Codable, Formatversion" started.
+◇ Test "Codable-Roundtrip über alle sechs Listen liefert eine identische Datei" started.
+✔ Test "Codable-Roundtrip über alle sechs Listen liefert eine identische Datei" passed after 0.001 seconds.
+◇ Test "Eine unbekannte (neuere) Formatversion wird beim Decodieren abgelehnt" started.
+✔ Test "Eine unbekannte (neuere) Formatversion wird beim Decodieren abgelehnt" passed after 0.001 seconds.
+◇ Test "Die aktuelle Formatversion wird akzeptiert" started.
+✔ Test "Die aktuelle Formatversion wird akzeptiert" passed after 0.001 seconds.
+◇ Test "hoechsteRevision liefert 0 für eine leere Datei und das Maximum über alle sechs Listen sonst" started.
+✔ Test "hoechsteRevision liefert 0 für eine leere Datei und das Maximum über alle sechs Listen sonst" passed after 0.001 seconds.
+✔ Suite "SicherungsDatei – Codable, Formatversion" passed after 0.001 seconds.
+◇ Suite "DateibasierteSicherungsVerwaltung – Aufbewahrungsregel (Invariante 12)" started.
+◇ Test "Ein Stand mit grund .vorImport wird automatisch angeheftet" started.
+✔ Test "Ein Stand mit grund .vorImport wird automatisch angeheftet" passed after 0.003 seconds.
+◇ Test "Ein manueller Stand ist standardmäßig nicht angeheftet" started.
+✔ Test "Ein manueller Stand ist standardmäßig nicht angeheftet" passed after 0.001 seconds.
+◇ Test "Anheften und Lösen ändern den Status; ein unbekanntes id wirft nichtGefunden" started.
+✔ Test "Anheften und Lösen ändern den Status; ein unbekanntes id wirft nichtGefunden" passed after 0.001 seconds.
+◇ Test "daten(fuer:) liefert den ursprünglich geschriebenen Inhalt zurück" started.
+✔ Test "daten(fuer:) liefert den ursprünglich geschriebenen Inhalt zurück" passed after 0.001 seconds.
+◇ Test "11. Stand verdrängt den ältesten nicht-angehefteten Stand" started.
+✔ Test "11. Stand verdrängt den ältesten nicht-angehefteten Stand" passed after 0.008 seconds.
+◇ Test "Eine angeheftete Sicherung übersteht die 10-Stände-Grenze" started.
+✔ Test "Eine angeheftete Sicherung übersteht die 10-Stände-Grenze" passed after 0.009 seconds.
+◇ Test "Ein nicht angehefteter Stand älter als 30 Tage wird bereinigt, 30 Tage exakt (Grenzfall) wird nicht bereinigt" started.
+✔ Test "Ein nicht angehefteter Stand älter als 30 Tage wird bereinigt, 30 Tage exakt (Grenzfall) wird nicht bereinigt" passed after 0.001 seconds.
+◇ Test "Ein nicht angehefteter Stand älter als 30 Tage wird tatsächlich bereinigt (Opus-Review-Befund B-6)" started.
+✔ Test "Ein nicht angehefteter Stand älter als 30 Tage wird tatsächlich bereinigt (Opus-Review-Befund B-6)" passed after 0.001 seconds.
+◇ Test "Eine angeheftete Sicherung übersteht die 30-Tage-Grenze" started.
+✔ Test "Eine angeheftete Sicherung übersteht die 30-Tage-Grenze" passed after 0.001 seconds.
+◇ Test "Stabile Reihenfolge bei Gleichstand-Tag über sequenz" started.
+✔ Test "Stabile Reihenfolge bei Gleichstand-Tag über sequenz" passed after 0.001 seconds.
+◇ Test "loeschen entfernt einen Stand endgültig, ein unbekanntes id wirft nichtGefunden" started.
+✔ Test "loeschen entfernt einen Stand endgültig, ein unbekanntes id wirft nichtGefunden" passed after 0.001 seconds.
+✔ Suite "DateibasierteSicherungsVerwaltung – Aufbewahrungsregel (Invariante 12)" passed after 0.033 seconds.
+◇ Suite "StammdatenEinrichtung" started.
+◇ Test "Legt bei leerem Bestand genau die neun Standardkategorien in Reihenfolge an" started.
+✔ Test "Legt bei leerem Bestand genau die neun Standardkategorien in Reihenfolge an" passed after 0.001 seconds.
+◇ Test "Legt zusätzlich die übergebenen Zahlungsquellen ohne Duplikate an" started.
+✔ Test "Legt zusätzlich die übergebenen Zahlungsquellen ohne Duplikate an" passed after 0.001 seconds.
+◇ Test "Sonstiges ist als einzige Kategorie eine Systemkategorie und nicht archivierbar" started.
+✔ Test "Sonstiges ist als einzige Kategorie eine Systemkategorie und nicht archivierbar" passed after 0.001 seconds.
+◇ Test "Ist idempotent: wiederholter Aufruf erzeugt keine Duplikate" started.
+✔ Test "Ist idempotent: wiederholter Aufruf erzeugt keine Duplikate" passed after 0.001 seconds.
+◇ Test "Reicht istStandard nur für Eingaben weiter, die es ausdrücklich anfordern (P9.1 Schritt 5)" started.
+✔ Test "Reicht istStandard nur für Eingaben weiter, die es ausdrücklich anfordern (P9.1 Schritt 5)" passed after 0.001 seconds.
+◇ Test "Ist bei bereits vorhandenem, abweichendem Bestand ein No-op" started.
+✔ Test "Ist bei bereits vorhandenem, abweichendem Bestand ein No-op" passed after 0.001 seconds.
+✔ Suite "StammdatenEinrichtung" passed after 0.001 seconds.
+◇ Suite "StandardZahlungsquelle – Ermittlung und Normalisierung" started.
+◇ Test "Genau eine aktive markierte Quelle ist die wirksame Standardquelle" started.
+✔ Test "Genau eine aktive markierte Quelle ist die wirksame Standardquelle" passed after 0.001 seconds.
+◇ Test "Ohne Markierung ist eine einzige aktive Quelle die wirksame Standardquelle" started.
+✔ Test "Ohne Markierung ist eine einzige aktive Quelle die wirksame Standardquelle" passed after 0.001 seconds.
+◇ Test "Ohne aktive Quelle gibt es keine wirksame Standardquelle" started.
+✔ Test "Ohne aktive Quelle gibt es keine wirksame Standardquelle" passed after 0.001 seconds.
+◇ Test "Mehrere aktive Quellen ohne Markierung ergeben keine wirksame Standardquelle" started.
+✔ Test "Mehrere aktive Quellen ohne Markierung ergeben keine wirksame Standardquelle" passed after 0.001 seconds.
+◇ Test "Mehrere markierte aktive Quellen: kleinste sortierung gewinnt, unabhängig von der Reihenfolge" started.
+✔ Test "Mehrere markierte aktive Quellen: kleinste sortierung gewinnt, unabhängig von der Reihenfolge" passed after 0.001 seconds.
+◇ Test "Gleichstand in sortierung wird über die UUID deterministisch aufgelöst" started.
+✔ Test "Gleichstand in sortierung wird über die UUID deterministisch aufgelöst" passed after 0.001 seconds.
+◇ Test "Eine markierte, aber archivierte Quelle ist nie die wirksame Standardquelle (I-6)" started.
+✔ Test "Eine markierte, aber archivierte Quelle ist nie die wirksame Standardquelle (I-6)" passed after 0.001 seconds.
+◇ Test "Mehrere Markierungen werden auf genau eine reduziert" started.
+✔ Test "Mehrere Markierungen werden auf genau eine reduziert" passed after 0.001 seconds.
+◇ Test "Die Markierung einer archivierten Quelle wird gelöscht" started.
+✔ Test "Die Markierung einer archivierten Quelle wird gelöscht" passed after 0.001 seconds.
+◇ Test "Trägt nur eine archivierte Quelle die Markierung, bleibt danach keine übrig" started.
+✔ Test "Trägt nur eine archivierte Quelle die Markierung, bleibt danach keine übrig" passed after 0.001 seconds.
+◇ Test "Ohne jede Markierung verändert die Normalisierung nichts – sie vergibt nie eine neue" started.
+✔ Test "Ohne jede Markierung verändert die Normalisierung nichts – sie vergibt nie eine neue" passed after 0.001 seconds.
+◇ Test "Eine einzelne gültige Markierung bleibt unangetastet" started.
+✔ Test "Eine einzelne gültige Markierung bleibt unangetastet" passed after 0.001 seconds.
+◇ Test "Ermittlung liefert vor und nach der Normalisierung dasselbe Ergebnis" started.
+✔ Test "Ermittlung liefert vor und nach der Normalisierung dasselbe Ergebnis" passed after 0.001 seconds.
+✔ Suite "StandardZahlungsquelle – Ermittlung und Normalisierung" passed after 0.001 seconds.
+◇ Suite "Terminanker – Ableitung aus einem Datum" started.
+◇ Test "Kein Anker für .tage" started.
+✔ Test "Kein Anker für .tage" passed after 0.001 seconds.
+◇ Test "Wochentag-Anker für .wochen" started.
+✔ Test "Wochentag-Anker für .wochen" passed after 0.001 seconds.
+◇ Test "Tag-im-Monat-Anker für .monate" started.
+✔ Test "Tag-im-Monat-Anker für .monate" passed after 0.001 seconds.
+◇ Test "Monat-und-Tag-Anker für .jahre" started.
+✔ Test "Monat-und-Tag-Anker für .jahre" passed after 0.001 seconds.
+✔ Suite "Terminanker – Ableitung aus einem Datum" passed after 0.001 seconds.
+◇ Suite "Uhr und KalenderProvider" started.
+◇ Test "TestUhr liefert immer exakt das eingestellte, feste Datum" started.
+✔ Test "TestUhr liefert immer exakt das eingestellte, feste Datum" passed after 0.001 seconds.
+◇ Test "SystemKalenderProvider verwendet die injizierte Zeitzone, nicht Calendar.current" started.
+✔ Test "SystemKalenderProvider verwendet die injizierte Zeitzone, nicht Calendar.current" passed after 0.001 seconds.
+◇ Test "SystemUhr liefert ein plausibles, durch den injizierten KalenderProvider bestimmtes Datum" started.
+✔ Test "SystemUhr liefert ein plausibles, durch den injizierten KalenderProvider bestimmtes Datum" passed after 0.001 seconds.
+◇ Test "SystemUhr mit unterschiedlichen Zeitzonen kann an Tagesgrenzen unterschiedliche Kalendertage liefern" started.
+✔ Test "SystemUhr mit unterschiedlichen Zeitzonen kann an Tagesgrenzen unterschiedliche Kalendertage liefern" passed after 0.001 seconds.
+✔ Suite "Uhr und KalenderProvider" passed after 0.001 seconds.
+◇ Suite "UnterkategorieRepository – Vertrag" started.
+◇ Test "fuerKategorie liefert nur Unterkategorien der gegebenen Elternkategorie" started.
+✔ Test "fuerKategorie liefert nur Unterkategorien der gegebenen Elternkategorie" passed after 0.001 seconds.
+◇ Test "Speichern mit doppeltem Namen innerhalb derselben Elternkategorie wirft nameBereitsVergeben" started.
+✔ Test "Speichern mit doppeltem Namen innerhalb derselben Elternkategorie wirft nameBereitsVergeben" passed after 0.001 seconds.
+◇ Test "Gleicher Name unter verschiedenen Elternkategorien ist erlaubt" started.
+✔ Test "Gleicher Name unter verschiedenen Elternkategorien ist erlaubt" passed after 0.001 seconds.
+◇ Test "Erneutes Speichern derselben Unterkategorie unter demselben Namen löst keinen Fehler aus" started.
+✔ Test "Erneutes Speichern derselben Unterkategorie unter demselben Namen löst keinen Fehler aus" passed after 0.001 seconds.
+◇ Test "loeschen einer referenzierten Unterkategorie wirft nochReferenziert" started.
+✔ Test "loeschen einer referenzierten Unterkategorie wirft nochReferenziert" passed after 0.001 seconds.
+◇ Test "loeschen entfernt eine unreferenzierte Unterkategorie" started.
+✔ Test "loeschen entfernt eine unreferenzierte Unterkategorie" passed after 0.001 seconds.
+✔ Suite "UnterkategorieRepository – Vertrag" passed after 0.001 seconds.
+◇ Suite "Unterkategorie" started.
+◇ Test "Eine Unterkategorie mit gültigem Namen wird erzeugt" started.
+✔ Test "Eine Unterkategorie mit gültigem Namen wird erzeugt" passed after 0.001 seconds.
+◇ Test "Ein leerer Name ist ungültig" started.
+◇ Test case passing 1 argument name → "" to "Ein leerer Name ist ungültig" started.
+◇ Test case passing 1 argument name → "   " to "Ein leerer Name ist ungültig" started.
+✔ Test "Ein leerer Name ist ungültig" with 2 test cases passed after 0.001 seconds.
+◇ Test "archivieren() und entarchivieren() setzen den Archivierungsstatus" started.
+✔ Test "archivieren() und entarchivieren() setzen den Archivierungsstatus" passed after 0.001 seconds.
+◇ Test "mitMetadaten ersetzt ausschließlich die Metadaten" started.
+✔ Test "mitMetadaten ersetzt ausschließlich die Metadaten" passed after 0.001 seconds.
+◇ Test "Codable-Roundtrip liefert eine identische Unterkategorie" started.
+✔ Test "Codable-Roundtrip liefert eine identische Unterkategorie" passed after 0.001 seconds.
+✔ Suite "Unterkategorie" passed after 0.001 seconds.
+◇ Suite "WiederholungsAusnahmeBearbeitung" started.
+◇ Test "Markiert das Vorkommnis korrekt und aktualisiert die verknüpfte Ausgabe" started.
+✔ Test "Markiert das Vorkommnis korrekt und aktualisiert die verknüpfte Ausgabe" passed after 0.001 seconds.
+◇ Test "Eine inkonsistente Ausgabe-/Vorkommnis-Zuordnung wird abgelehnt" started.
+✔ Test "Eine inkonsistente Ausgabe-/Vorkommnis-Zuordnung wird abgelehnt" passed after 0.001 seconds.
+◇ Test "Eine unbekannte vorkommnisID wird abgelehnt" started.
+✔ Test "Eine unbekannte vorkommnisID wird abgelehnt" passed after 0.001 seconds.
+✔ Suite "WiederholungsAusnahmeBearbeitung" passed after 0.001 seconds.
+◇ Suite "WiederholungsErzeugung" started.
+◇ Test "Ein Lauf erzeugt für mehrere fällige Serien alle fehlenden Termine; unbeteiligte Serien tragen nichts bei" started.
+✔ Test "Ein Lauf erzeugt für mehrere fällige Serien alle fehlenden Termine; unbeteiligte Serien tragen nichts bei" passed after 0.001 seconds.
+◇ Test "Ein doppelter/überlappender Lauf erzeugt keine weiteren Datensätze" started.
+✔ Test "Ein doppelter/überlappender Lauf erzeugt keine weiteren Datensätze" passed after 0.001 seconds.
+◇ Test "Nacherzeugung nach vorheriger Ablehnung: .nurAbHeute erzeugt nie die zuvor abgelehnten Termine" started.
+✔ Test "Nacherzeugung nach vorheriger Ablehnung: .nurAbHeute erzeugt nie die zuvor abgelehnten Termine" passed after 0.001 seconds.
+◇ Test "Eine bearbeitete Einzelausnahme gefolgt von einer Regeländerung zum selben Stichtag bleiben getrennt" started.
+✔ Test "Eine bearbeitete Einzelausnahme gefolgt von einer Regeländerung zum selben Stichtag bleiben getrennt" passed after 0.001 seconds.
+✔ Suite "WiederholungsErzeugung" passed after 0.001 seconds.
+◇ Suite "WiederholungsErzeugungsLauf – Laufsperre (Entscheidung 8, Invariante 15)" started.
+◇ Test "Zwei mit async let gleichzeitig ausgelöste Aufrufe – der zweite eintreffend während der künstlichen Verzögerung des ersten – teilen sich dieselbe, tatsächlich nur einmal ausgeführte Task" started.
+✔ Test "Zwei mit async let gleichzeitig ausgelöste Aufrufe – der zweite eintreffend während der künstlichen Verzögerung des ersten – teilen sich dieselbe, tatsächlich nur einmal ausgeführte Task" passed after 0.160 seconds.
+◇ Test "Ein dritter, erst nach vollständigem Abschluss ausgelöster Aufruf startet eine neue, eigenständige Ausführung" started.
+✔ Test "Ein dritter, erst nach vollständigem Abschluss ausgelöster Aufruf startet eine neue, eigenständige Ausführung" passed after 0.058 seconds.
+◇ Test "Ein Fehlschlag der geteilten Task erreicht alle wartenden Aufrufer; danach startet ein neuer, unabhängiger Lauf" started.
+✔ Test "Ein Fehlschlag der geteilten Task erreicht alle wartenden Aufrufer; danach startet ein neuer, unabhängiger Lauf" passed after 0.205 seconds.
+◇ Test "Ein Aufrufer mit einem späteren heute, der während eines laufenden Laufs eintrifft, erhält zuverlässig einen Nachlauf bis zu seinem eigenen Datum, statt sich nur an das ältere Ergebnis anzuhängen (gezielte Nachbesserung zu Opus-Review-Befund B-4)" started.
+✔ Test "Ein Aufrufer mit einem späteren heute, der während eines laufenden Laufs eintrifft, erhält zuverlässig einen Nachlauf bis zu seinem eigenen Datum, statt sich nur an das ältere Ergebnis anzuhängen (gezielte Nachbesserung zu Opus-Review-Befund B-4)" passed after 0.001 seconds.
+◇ Test "Gleichzeitige Aufrufer mit demselben oder älterem heute teilen weiterhin dieselbe laufende Task" started.
+✔ Test "Gleichzeitige Aufrufer mit demselben oder älterem heute teilen weiterhin dieselbe laufende Task" passed after 0.111 seconds.
+◇ Test "Ein Aufrufer, der eine höhere Generation anfordert als das aktuell laufende Segment trägt, erzwingt einen Nachlauf auch bei identischem heute – Voraussetzung dafür, dass WiederholungsRegelverwaltung ihren eigenen Schreibvorgang garantiert sieht, selbst wenn ein Lauf mit demselben heute bereits läuft (P8-Akzeptanzmatrix Abschnitt 3.4 Punkt 1)" started.
+✔ Test "Ein Aufrufer, der eine höhere Generation anfordert als das aktuell laufende Segment trägt, erzwingt einen Nachlauf auch bei identischem heute – Voraussetzung dafür, dass WiederholungsRegelverwaltung ihren eigenen Schreibvorgang garantiert sieht, selbst wenn ein Lauf mit demselben heute bereits läuft (P8-Akzeptanzmatrix Abschnitt 3.4 Punkt 1)" passed after 0.001 seconds.
+◇ Test "Trifft während eines laufenden Segments 1 zunächst ein Aufrufer mit Generation 2 (verkettet Segment 2, noch nicht gestartet) und danach – bevor Segment 2 startet – ein weiterer Aufrufer mit Generation 3 ein, verkettet Letzterer ein eigenes Segment 3 an Segment 2, statt an Segment 2 anzuhängen: beide Aufrufer kehren erst zurück, sobald ein Segment mit mindestens ihrer eigenen Generation abgeschlossen ist (Nachbesserung: die vorherige Fassung mit geteiltem `ausstehendesHeute` ließ den dritten Aufrufer an Segment 2 anhängen, das nur Kennung 2 trug) – vollständig deterministisch über den `testHakenNachRegistrierung`, kein Task.yield()/Timing" started.
+✔ Test "Trifft während eines laufenden Segments 1 zunächst ein Aufrufer mit Generation 2 (verkettet Segment 2, noch nicht gestartet) und danach – bevor Segment 2 startet – ein weiterer Aufrufer mit Generation 3 ein, verkettet Letzterer ein eigenes Segment 3 an Segment 2, statt an Segment 2 anzuhängen: beide Aufrufer kehren erst zurück, sobald ein Segment mit mindestens ihrer eigenen Generation abgeschlossen ist (Nachbesserung: die vorherige Fassung mit geteiltem `ausstehendesHeute` ließ den dritten Aufrufer an Segment 2 anhängen, das nur Kennung 2 trug) – vollständig deterministisch über den `testHakenNachRegistrierung`, kein Task.yield()/Timing" passed after 0.001 seconds.
+◇ Test "Ein Abbruch des wartenden Aufrufers unterbricht weder den Laufkörper noch räumt er die Sperre vorzeitig – ein danach eintreffender dritter Aufrufer hängt sich weiterhin am selben, noch laufenden Segment an, statt ein zweites zu starten (P8-Akzeptanzmatrix Abschnitt 3.4 Punkt 4)" started.
+✔ Test "Ein Abbruch des wartenden Aufrufers unterbricht weder den Laufkörper noch räumt er die Sperre vorzeitig – ein danach eintreffender dritter Aufrufer hängt sich weiterhin am selben, noch laufenden Segment an, statt ein zweites zu starten (P8-Akzeptanzmatrix Abschnitt 3.4 Punkt 4)" passed after 0.001 seconds.
+✔ Suite "WiederholungsErzeugungsLauf – Laufsperre (Entscheidung 8, Invariante 15)" passed after 0.539 seconds.
+◇ Suite "WiederholungsFaelligkeitsberechnung" started.
+◇ Test "Monatsanker 31 über 24 Folgemonate liefert die Monatsende-Regel korrekt, auch im Schaltjahr" started.
+✔ Test "Monatsanker 31 über 24 Folgemonate liefert die Monatsende-Regel korrekt, auch im Schaltjahr" passed after 0.001 seconds.
+◇ Test "Eine reine Inhaltsänderung verändert kein einziges Fälligkeitsdatum (Regressionstest gegen K3)" started.
+✔ Test "Eine reine Inhaltsänderung verändert kein einziges Fälligkeitsdatum (Regressionstest gegen K3)" passed after 0.001 seconds.
+◇ Test "Intervallwechsel monatlich -> vierteljährlich ab Stichtag mit Anker aus Stichtag" started.
+✔ Test "Intervallwechsel monatlich -> vierteljährlich ab Stichtag mit Anker aus Stichtag" passed after 0.001 seconds.
+◇ Test "Ankerwechsel vom 1. auf den 15. mit Stichtag 20. März -> erste neue Fälligkeit 15. April" started.
+✔ Test "Ankerwechsel vom 1. auf den 15. mit Stichtag 20. März -> erste neue Fälligkeit 15. April" passed after 0.001 seconds.
+◇ Test "Stichtag fällt auf ein bereits materialisiertes Vorkommnis -> keine zweite Anlage" started.
+✔ Test "Stichtag fällt auf ein bereits materialisiertes Vorkommnis -> keine zweite Anlage" passed after 0.001 seconds.
+◇ Test "erzeugungAb bleibt Untergrenze, auch bei einem rückwirkenden Stichtag davor" started.
+✔ Test "erzeugungAb bleibt Untergrenze, auch bei einem rückwirkenden Stichtag davor" passed after 0.001 seconds.
+◇ Test "Ein Termin innerhalb einer offenen Pause wird nie geliefert, auch nicht nach Fortsetzen auf ein späteres Datum" started.
+✔ Test "Ein Termin innerhalb einer offenen Pause wird nie geliefert, auch nicht nach Fortsetzen auf ein späteres Datum" passed after 0.001 seconds.
+◇ Test "Termin exakt auf beendetAm ausgeschlossen, Vortag eingeschlossen" started.
+✔ Test "Termin exakt auf beendetAm ausgeschlossen, Vortag eingeschlossen" passed after 0.001 seconds.
+◇ Test "Zwei aufeinanderfolgende Zeitplanwechsel überlappen sich nie und lassen keine Lücke" started.
+✔ Test "Zwei aufeinanderfolgende Zeitplanwechsel überlappen sich nie und lassen keine Lücke" passed after 0.001 seconds.
+◇ Test "Leere Versionenliste liefert kein Ergebnis" started.
+✔ Test "Leere Versionenliste liefert kein Ergebnis" passed after 0.001 seconds.
+✔ Suite "WiederholungsFaelligkeitsberechnung" passed after 0.003 seconds.
+◇ Suite "WiederholungsNichtNacherzeugt" started.
+◇ Test "Monatliche Regel mit .nurAbHeute: liefert exakt die zwischen Startdatum und erzeugungAb fälligen Termine" started.
+✔ Test "Monatliche Regel mit .nurAbHeute: liefert exakt die zwischen Startdatum und erzeugungAb fälligen Termine" passed after 0.001 seconds.
+◇ Test "startdatum >= erzeugungAb (kein F-16-Rückstand) liefert eine leere Liste" started.
+✔ Test "startdatum >= erzeugungAb (kein F-16-Rückstand) liefert eine leere Liste" passed after 0.001 seconds.
+◇ Test "„vergangene Termine nacherzeugen“ (erzeugungAb == startdatum) liefert eine leere Liste" started.
+✔ Test "„vergangene Termine nacherzeugen“ (erzeugungAb == startdatum) liefert eine leere Liste" passed after 0.001 seconds.
+◇ Test "Ein Zeitplanwechsel vor erzeugungAb wird korrekt über beide Epochen berücksichtigt" started.
+✔ Test "Ein Zeitplanwechsel vor erzeugungAb wird korrekt über beide Epochen berücksichtigt" passed after 0.001 seconds.
+◇ Test "Eine Pause vor erzeugungAb unterdrückt die entsprechenden Termine auch hier" started.
+✔ Test "Eine Pause vor erzeugungAb unterdrückt die entsprechenden Termine auch hier" passed after 0.001 seconds.
+◇ Test "Leere Versionenliste liefert eine leere Liste" started.
+✔ Test "Leere Versionenliste liefert eine leere Liste" passed after 0.001 seconds.
+✔ Suite "WiederholungsNichtNacherzeugt" passed after 0.001 seconds.
+◇ Suite "WiederholungsRegelAenderung" started.
+◇ Test "Inhaltsänderung übernimmt intervall/anker exakt von der Vorgängerversion" started.
+✔ Test "Inhaltsänderung übernimmt intervall/anker exakt von der Vorgängerversion" passed after 0.001 seconds.
+◇ Test "Zeitplanänderung ignoriert die Vorgänger-Kadenz vollständig, auch bei nil-Anker" started.
+✔ Test "Zeitplanänderung ignoriert die Vorgänger-Kadenz vollständig, auch bei nil-Anker" passed after 0.001 seconds.
+◇ Test "stichtag <= aktuelle wirksamAb wird abgelehnt" started.
+✔ Test "stichtag <= aktuelle wirksamAb wird abgelehnt" passed after 0.001 seconds.
+◇ Test "Vorgängerversion erhält exakt stichtag.plus(tage: -1) als wirksamBis" started.
+✔ Test "Vorgängerversion erhält exakt stichtag.plus(tage: -1) als wirksamBis" passed after 0.001 seconds.
+◇ Test "Gegen den Fake: erfolgreiche Änderung schließt die alte und legt eine neue offene Version an" started.
+✔ Test "Gegen den Fake: erfolgreiche Änderung schließt die alte und legt eine neue offene Version an" passed after 0.001 seconds.
+◇ Test "Gegen den Fake: Änderung an einer unbekannten Serie wird abgelehnt" started.
+✔ Test "Gegen den Fake: Änderung an einer unbekannten Serie wird abgelehnt" passed after 0.001 seconds.
+✔ Suite "WiederholungsRegelAenderung" passed after 0.001 seconds.
+◇ Suite "WiederholungsRegelAnlage" started.
+◇ Test "startdatum == heute benötigt keine Wahl" started.
+✔ Test "startdatum == heute benötigt keine Wahl" passed after 0.001 seconds.
+◇ Test "startdatum < heute ohne Wahl wirft nacherzeugungswahlErforderlich, kein Schreibvorgang" started.
+✔ Test "startdatum < heute ohne Wahl wirft nacherzeugungswahlErforderlich, kein Schreibvorgang" passed after 0.001 seconds.
+◇ Test ".nurAbHeute setzt erzeugungAb = heute" started.
+✔ Test ".nurAbHeute setzt erzeugungAb = heute" passed after 0.001 seconds.
+◇ Test ".vergangeneTermineNacherzeugen setzt erzeugungAb = startdatum" started.
+✔ Test ".vergangeneTermineNacherzeugen setzt erzeugungAb = startdatum" passed after 0.001 seconds.
+◇ Test "startdatum > heute benötigt keine Wahl und erzeugungAb = startdatum" started.
+✔ Test "startdatum > heute benötigt keine Wahl und erzeugungAb = startdatum" passed after 0.001 seconds.
+◇ Test "Anker wird korrekt aus startdatum abgeleitet für jede der vier Einheiten" started.
+✔ Test "Anker wird korrekt aus startdatum abgeleitet für jede der vier Einheiten" passed after 0.001 seconds.
+◇ Test "Ein explizit übergebener Anker wird nicht überschrieben" started.
+✔ Test "Ein explizit übergebener Anker wird nicht überschrieben" passed after 0.001 seconds.
+◇ Test "Gegen den Fake: erfolgreiche Anlage legt Serie und erste Version gemeinsam an" started.
+✔ Test "Gegen den Fake: erfolgreiche Anlage legt Serie und erste Version gemeinsam an" passed after 0.001 seconds.
+◇ Test "Gegen den Fake: fehlende Wahl bei vergangenem Startdatum hinterlässt keinen Schreibvorgang" started.
+✔ Test "Gegen den Fake: fehlende Wahl bei vergangenem Startdatum hinterlässt keinen Schreibvorgang" passed after 0.001 seconds.
+✔ Suite "WiederholungsRegelAnlage" passed after 0.001 seconds.
+◇ Suite "WiederholungsRegelVersion" started.
+◇ Test "wirksamBis vor wirksamAb wird abgelehnt" started.
+✔ Test "wirksamBis vor wirksamAb wird abgelehnt" passed after 0.001 seconds.
+◇ Test "Ein Anker bei .tage wird abgelehnt" started.
+✔ Test "Ein Anker bei .tage wird abgelehnt" passed after 0.001 seconds.
+◇ Test "Ein fehlender Anker bei .monate wird abgelehnt" started.
+✔ Test "Ein fehlender Anker bei .monate wird abgelehnt" passed after 0.001 seconds.
+◇ Test "Ein Wochentag-Anker bei .jahre wird abgelehnt" started.
+✔ Test "Ein Wochentag-Anker bei .jahre wird abgelehnt" passed after 0.001 seconds.
+◇ Test "mitMetadaten tauscht ausschließlich die Metadaten aus" started.
+✔ Test "mitMetadaten tauscht ausschließlich die Metadaten aus" passed after 0.001 seconds.
+◇ Test "Codable-Roundtrip, auch mit gesetztem wirksamBis und Anker" started.
+✔ Test "Codable-Roundtrip, auch mit gesetztem wirksamBis und Anker" passed after 0.001 seconds.
+◇ Test "Codable lehnt einen manipulierten Datensatz mit wirksamBis vor wirksamAb ab" started.
+✔ Test "Codable lehnt einen manipulierten Datensatz mit wirksamBis vor wirksamAb ab" passed after 0.001 seconds.
+✔ Suite "WiederholungsRegelVersion" passed after 0.002 seconds.
+◇ Suite "WiederholungsRegelverwaltung" started.
+◇ Test "serieAnlegen legt Serie+Version an und liefert exakt die neu erzeugten Ausgaben dieser Serie" started.
+✔ Test "serieAnlegen legt Serie+Version an und liefert exakt die neu erzeugten Ausgaben dieser Serie" passed after 0.001 seconds.
+◇ Test "regelAendern liefert exakt die neu erzeugten Ausgaben der geänderten Serie" started.
+✔ Test "regelAendern liefert exakt die neu erzeugten Ausgaben der geänderten Serie" passed after 0.001 seconds.
+✔ Suite "WiederholungsRegelverwaltung" passed after 0.001 seconds.
+◇ Suite "WiederholungsSerieStatus" started.
+◇ Test "Aktiv ohne jede Pause/Kündigung" started.
+✔ Test "Aktiv ohne jede Pause/Kündigung" passed after 0.001 seconds.
+◇ Test "Pausiert bei offener Pause (bis == nil), deren von <= heute" started.
+✔ Test "Pausiert bei offener Pause (bis == nil), deren von <= heute" passed after 0.001 seconds.
+◇ Test "Pausiert, wenn heute exakt auf der von-Grenze der Pause liegt" started.
+✔ Test "Pausiert, wenn heute exakt auf der von-Grenze der Pause liegt" passed after 0.001 seconds.
+◇ Test "Pausiert, wenn heute exakt auf der bis-Grenze der Pause liegt" started.
+✔ Test "Pausiert, wenn heute exakt auf der bis-Grenze der Pause liegt" passed after 0.001 seconds.
+◇ Test "Nicht mehr pausiert am Tag nach dem bis-Datum" started.
+✔ Test "Nicht mehr pausiert am Tag nach dem bis-Datum" passed after 0.001 seconds.
+◇ Test "Gekündigt hat Vorrang vor einer gleichzeitig aktiven Pause" started.
+✔ Test "Gekündigt hat Vorrang vor einer gleichzeitig aktiven Pause" passed after 0.001 seconds.
+◇ Test "Gekündigt auch ohne jede Pause" started.
+✔ Test "Gekündigt auch ohne jede Pause" passed after 0.001 seconds.
+◇ Test "Mehrere historische, nicht mehr greifende Pausen ergeben aktiv" started.
+✔ Test "Mehrere historische, nicht mehr greifende Pausen ergeben aktiv" passed after 0.001 seconds.
+✔ Suite "WiederholungsSerieStatus" passed after 0.001 seconds.
+◇ Suite "WiederholungsSerie" started.
+◇ Test "Name ist optional, beendetAm ist standardmäßig nil" started.
+✔ Test "Name ist optional, beendetAm ist standardmäßig nil" passed after 0.001 seconds.
+◇ Test "mitMetadaten tauscht ausschließlich die Metadaten aus" started.
+✔ Test "mitMetadaten tauscht ausschließlich die Metadaten aus" passed after 0.001 seconds.
+◇ Test "Codable-Roundtrip, auch mit gesetztem beendetAm" started.
+✔ Test "Codable-Roundtrip, auch mit gesetztem beendetAm" passed after 0.001 seconds.
+✔ Suite "WiederholungsSerie" passed after 0.001 seconds.
+◇ Suite "WiederholungsVorkommnis" started.
+◇ Test "status .erzeugt ohne ausgabeID wird abgelehnt" started.
+✔ Test "status .erzeugt ohne ausgabeID wird abgelehnt" passed after 0.001 seconds.
+◇ Test "status .uebersprungen mit ausgabeID wird abgelehnt" started.
+✔ Test "status .uebersprungen mit ausgabeID wird abgelehnt" passed after 0.001 seconds.
+◇ Test "istAusnahme ist standardmäßig false" started.
+✔ Test "istAusnahme ist standardmäßig false" passed after 0.001 seconds.
+◇ Test "alsAusnahmeMarkiert setzt ausschließlich istAusnahme" started.
+✔ Test "alsAusnahmeMarkiert setzt ausschließlich istAusnahme" passed after 0.001 seconds.
+◇ Test "Codable-Roundtrip" started.
+✔ Test "Codable-Roundtrip" passed after 0.001 seconds.
+◇ Test "Ein Datensatz ohne istAusnahme-Feld (Bestandsdaten) wird als false gelesen statt abgelehnt" started.
+✔ Test "Ein Datensatz ohne istAusnahme-Feld (Bestandsdaten) wird als false gelesen statt abgelehnt" passed after 0.001 seconds.
+✔ Suite "WiederholungsVorkommnis" passed after 0.001 seconds.
+◇ Suite "WiederholungsVorschau" started.
+◇ Test "Liefert ausschließlich Termine nach heute" started.
+✔ Test "Liefert ausschließlich Termine nach heute" passed after 0.001 seconds.
+◇ Test "Ein bereits explizit übersprungener künftiger Termin erscheint nicht in der Vorschau" started.
+✔ Test "Ein bereits explizit übersprungener künftiger Termin erscheint nicht in der Vorschau" passed after 0.001 seconds.
+◇ Test "Vorschau einer gekündigten Serie liefert eine entsprechend verkürzte Liste" started.
+✔ Test "Vorschau einer gekündigten Serie liefert eine entsprechend verkürzte Liste" passed after 0.001 seconds.
+◇ Test "Vorschau einer pausierten Serie liefert eine leere Liste" started.
+✔ Test "Vorschau einer pausierten Serie liefert eine leere Liste" passed after 0.001 seconds.
+✔ Suite "WiederholungsVorschau" passed after 0.001 seconds.
+◇ Suite "Wiederholungsintervall" started.
+◇ Test "Ein Vielfaches von 0 oder negativ ist ungültig" started.
+◇ Test case passing 1 argument vielfaches → 0 to "Ein Vielfaches von 0 oder negativ ist ungültig" started.
+◇ Test case passing 1 argument vielfaches → -1 to "Ein Vielfaches von 0 oder negativ ist ungültig" started.
+◇ Test case passing 1 argument vielfaches → -5 to "Ein Vielfaches von 0 oder negativ ist ungültig" started.
+✔ Test "Ein Vielfaches von 0 oder negativ ist ungültig" with 3 test cases passed after 0.001 seconds.
+◇ Test "Ein Wochentag-Anker außerhalb von 1...7 ist ungültig" started.
+◇ Test case passing 1 argument wochentag → 0 to "Ein Wochentag-Anker außerhalb von 1...7 ist ungültig" started.
+◇ Test case passing 1 argument wochentag → 8 to "Ein Wochentag-Anker außerhalb von 1...7 ist ungültig" started.
+◇ Test case passing 1 argument wochentag → -1 to "Ein Wochentag-Anker außerhalb von 1...7 ist ungültig" started.
+✔ Test "Ein Wochentag-Anker außerhalb von 1...7 ist ungültig" with 3 test cases passed after 0.001 seconds.
+◇ Test "Ein Tag-im-Monat-Anker außerhalb von 1...31 ist ungültig" started.
+◇ Test case passing 1 argument tag → 0 to "Ein Tag-im-Monat-Anker außerhalb von 1...31 ist ungültig" started.
+◇ Test case passing 1 argument tag → 32 to "Ein Tag-im-Monat-Anker außerhalb von 1...31 ist ungültig" started.
+◇ Test case passing 1 argument tag → -1 to "Ein Tag-im-Monat-Anker außerhalb von 1...31 ist ungültig" started.
+✔ Test "Ein Tag-im-Monat-Anker außerhalb von 1...31 ist ungültig" with 3 test cases passed after 0.001 seconds.
+◇ Test "Ein Monat-und-Tag-Anker mit ungültigem Monat außerhalb von 1...12 ist ungültig" started.
+◇ Test case passing 1 argument monat → 0 to "Ein Monat-und-Tag-Anker mit ungültigem Monat außerhalb von 1...12 ist ungültig" started.
+◇ Test case passing 1 argument monat → 13 to "Ein Monat-und-Tag-Anker mit ungültigem Monat außerhalb von 1...12 ist ungültig" started.
+◇ Test case passing 1 argument monat → -1 to "Ein Monat-und-Tag-Anker mit ungültigem Monat außerhalb von 1...12 ist ungültig" started.
+✔ Test "Ein Monat-und-Tag-Anker mit ungültigem Monat außerhalb von 1...12 ist ungültig" with 3 test cases passed after 0.001 seconds.
+◇ Test "Ein Monat-und-Tag-Anker mit ungültigem Tag außerhalb von 1...31 ist ungültig" started.
+◇ Test case passing 1 argument tag → 0 to "Ein Monat-und-Tag-Anker mit ungültigem Tag außerhalb von 1...31 ist ungültig" started.
+◇ Test case passing 1 argument tag → 32 to "Ein Monat-und-Tag-Anker mit ungültigem Tag außerhalb von 1...31 ist ungültig" started.
+◇ Test case passing 1 argument tag → -1 to "Ein Monat-und-Tag-Anker mit ungültigem Tag außerhalb von 1...31 ist ungültig" started.
+✔ Test "Ein Monat-und-Tag-Anker mit ungültigem Tag außerhalb von 1...31 ist ungültig" with 3 test cases passed after 0.001 seconds.
+◇ Test "naechsterTermin für Tage mit den Vielfachen 1, 2, 3, 12" started.
+◇ Test case passing 2 arguments vielfaches → 1, erwartet → (2026, 1, 16) to "naechsterTermin für Tage mit den Vielfachen 1, 2, 3, 12" started.
+◇ Test case passing 2 arguments vielfaches → 2, erwartet → (2026, 1, 17) to "naechsterTermin für Tage mit den Vielfachen 1, 2, 3, 12" started.
+◇ Test case passing 2 arguments vielfaches → 3, erwartet → (2026, 1, 18) to "naechsterTermin für Tage mit den Vielfachen 1, 2, 3, 12" started.
+◇ Test case passing 2 arguments vielfaches → 12, erwartet → (2026, 1, 27) to "naechsterTermin für Tage mit den Vielfachen 1, 2, 3, 12" started.
+✔ Test "naechsterTermin für Tage mit den Vielfachen 1, 2, 3, 12" with 4 test cases passed after 0.001 seconds.
+◇ Test "naechsterTermin für Wochen mit den Vielfachen 1, 2, 3, 12" started.
+◇ Test case passing 2 arguments vielfaches → 1, erwartet → (2026, 1, 22) to "naechsterTermin für Wochen mit den Vielfachen 1, 2, 3, 12" started.
+◇ Test case passing 2 arguments vielfaches → 2, erwartet → (2026, 1, 29) to "naechsterTermin für Wochen mit den Vielfachen 1, 2, 3, 12" started.
+◇ Test case passing 2 arguments vielfaches → 3, erwartet → (2026, 2, 5) to "naechsterTermin für Wochen mit den Vielfachen 1, 2, 3, 12" started.
+◇ Test case passing 2 arguments vielfaches → 12, erwartet → (2026, 4, 9) to "naechsterTermin für Wochen mit den Vielfachen 1, 2, 3, 12" started.
+✔ Test "naechsterTermin für Wochen mit den Vielfachen 1, 2, 3, 12" with 4 test cases passed after 0.001 seconds.
+◇ Test "naechsterTermin für Monate mit den Vielfachen 1, 2, 3, 12" started.
+◇ Test case passing 2 arguments vielfaches → 1, erwartet → (2026, 2, 15) to "naechsterTermin für Monate mit den Vielfachen 1, 2, 3, 12" started.
+◇ Test case passing 2 arguments vielfaches → 2, erwartet → (2026, 3, 15) to "naechsterTermin für Monate mit den Vielfachen 1, 2, 3, 12" started.
+◇ Test case passing 2 arguments vielfaches → 3, erwartet → (2026, 4, 15) to "naechsterTermin für Monate mit den Vielfachen 1, 2, 3, 12" started.
+◇ Test case passing 2 arguments vielfaches → 12, erwartet → (2027, 1, 15) to "naechsterTermin für Monate mit den Vielfachen 1, 2, 3, 12" started.
+✔ Test "naechsterTermin für Monate mit den Vielfachen 1, 2, 3, 12" with 4 test cases passed after 0.001 seconds.
+◇ Test "naechsterTermin für Jahre mit den Vielfachen 1, 2, 3, 12" started.
+◇ Test case passing 2 arguments vielfaches → 1, erwartet → (2027, 1, 15) to "naechsterTermin für Jahre mit den Vielfachen 1, 2, 3, 12" started.
+◇ Test case passing 2 arguments vielfaches → 2, erwartet → (2028, 1, 15) to "naechsterTermin für Jahre mit den Vielfachen 1, 2, 3, 12" started.
+◇ Test case passing 2 arguments vielfaches → 3, erwartet → (2029, 1, 15) to "naechsterTermin für Jahre mit den Vielfachen 1, 2, 3, 12" started.
+◇ Test case passing 2 arguments vielfaches → 12, erwartet → (2038, 1, 15) to "naechsterTermin für Jahre mit den Vielfachen 1, 2, 3, 12" started.
+✔ Test "naechsterTermin für Jahre mit den Vielfachen 1, 2, 3, 12" with 4 test cases passed after 0.001 seconds.
+◇ Test "naechsterTermin für Jahre mit explizitem Monat-und-Tag-Anker bleibt beim Ankermonat" started.
+✔ Test "naechsterTermin für Jahre mit explizitem Monat-und-Tag-Anker bleibt beim Ankermonat" passed after 0.001 seconds.
+◇ Test "„Vierteljährlich“ ist alle drei Monate, keine eigene Einheit" started.
+✔ Test "„Vierteljährlich“ ist alle drei Monate, keine eigene Einheit" passed after 0.001 seconds.
+◇ Test "Fällt der Anker mit dem Stichtag zusammen, ist der Stichtag selbst die erste Fälligkeit" started.
+✔ Test "Fällt der Anker mit dem Stichtag zusammen, ist der Stichtag selbst die erste Fälligkeit" passed after 0.001 seconds.
+◇ Test "Intervallwechsel auf vierteljährlich ab 15. März mit Anker aus dem Stichtag: erste Fälligkeit 15. März, danach 15. Juni" started.
+✔ Test "Intervallwechsel auf vierteljährlich ab 15. März mit Anker aus dem Stichtag: erste Fälligkeit 15. März, danach 15. Juni" passed after 0.001 seconds.
+◇ Test "Ankerwechsel vom 1. auf den 15. mit Stichtag 20. März: erste Fälligkeit 15. April" started.
+✔ Test "Ankerwechsel vom 1. auf den 15. mit Stichtag 20. März: erste Fälligkeit 15. April" passed after 0.001 seconds.
+◇ Test "Ankerwechsel auf 31 mit Stichtag im Februar: Monatsende-Regel greift unverändert" started.
+✔ Test "Ankerwechsel auf 31 mit Stichtag im Februar: Monatsende-Regel greift unverändert" passed after 0.001 seconds.
+◇ Test "Erster Termin für Jahre: liegt der Ankertag im Ankermonat bereits in der Vergangenheit, springt das Ergebnis ins nächste Jahr" started.
+✔ Test "Erster Termin für Jahre: liegt der Ankertag im Ankermonat bereits in der Vergangenheit, springt das Ergebnis ins nächste Jahr" passed after 0.001 seconds.
+◇ Test "Erster Termin für Jahre: Der Ankermonat kommt jetzt aus dem Anker selbst, nicht mehr aus dem Monat des Stichtags – „jedes Jahr am 15. Januar“ bleibt unabhängig vom Aufrufmonat stabil" started.
+✔ Test "Erster Termin für Jahre: Der Ankermonat kommt jetzt aus dem Anker selbst, nicht mehr aus dem Monat des Stichtags – „jedes Jahr am 15. Januar“ bleibt unabhängig vom Aufrufmonat stabil" passed after 0.001 seconds.
+◇ Test "Erster Termin für Jahre: Liegt der Ankermonat noch vor dem Stichtag im selben Jahr, aber der Ankertag in diesem Monat noch in der Zukunft, ist der Ankertermin desselben Jahres das Ergebnis" started.
+✔ Test "Erster Termin für Jahre: Liegt der Ankermonat noch vor dem Stichtag im selben Jahr, aber der Ankertag in diesem Monat noch in der Zukunft, ist der Ankertermin desselben Jahres das Ergebnis" passed after 0.001 seconds.
+◇ Test "Ohne Terminanker wird für Tage/Wochen der Stichtag selbst zur ersten Fälligkeit" started.
+✔ Test "Ohne Terminanker wird für Tage/Wochen der Stichtag selbst zur ersten Fälligkeit" passed after 0.001 seconds.
+◇ Test "Stimmt der Wochentag-Anker bereits mit dem Stichtag überein, ist der Stichtag die erste Fälligkeit" started.
+✔ Test "Stimmt der Wochentag-Anker bereits mit dem Stichtag überein, ist der Stichtag die erste Fälligkeit" passed after 0.001 seconds.
+◇ Test "Ein vom Stichtag abweichender Wochentag-Anker springt auf den nächsten passenden Wochentag" started.
+✔ Test "Ein vom Stichtag abweichender Wochentag-Anker springt auf den nächsten passenden Wochentag" passed after 0.001 seconds.
+◇ Test "Ohne Wochentag-Anker wird der Wochentag des Stichtags selbst verwendet" started.
+✔ Test "Ohne Wochentag-Anker wird der Wochentag des Stichtags selbst verwendet" passed after 0.001 seconds.
+✔ Suite "Wiederholungsintervall" passed after 0.005 seconds.
+◇ Suite "Wiederholungspause" started.
+◇ Test "bis vor von wird abgelehnt" started.
+✔ Test "bis vor von wird abgelehnt" passed after 0.001 seconds.
+◇ Test "fortgesetzt(ab:) setzt bis auf den Vortag des Fortsetzungsdatums" started.
+✔ Test "fortgesetzt(ab:) setzt bis auf den Vortag des Fortsetzungsdatums" passed after 0.001 seconds.
+◇ Test "Mehrere Pausen im Zeitverlauf derselben Serie sind unabhängig darstellbar" started.
+✔ Test "Mehrere Pausen im Zeitverlauf derselben Serie sind unabhängig darstellbar" passed after 0.001 seconds.
+◇ Test "Codable-Roundtrip, auch mit offenem bis" started.
+✔ Test "Codable-Roundtrip, auch mit offenem bis" passed after 0.001 seconds.
+✔ Suite "Wiederholungspause" passed after 0.001 seconds.
+◇ Suite "ZahlungsquelleRepository – Vertrag" started.
+◇ Test "alle(einschliesslichArchivierter: false) blendet archivierte Zahlungsquellen aus" started.
+✔ Test "alle(einschliesslichArchivierter: false) blendet archivierte Zahlungsquellen aus" passed after 0.001 seconds.
+◇ Test "loeschen einer referenzierten Zahlungsquelle wirft nochReferenziert" started.
+✔ Test "loeschen einer referenzierten Zahlungsquelle wirft nochReferenziert" passed after 0.001 seconds.
+◇ Test "standardZahlungsquelleSetzen lehnt eine unbekannte Ziel-ID ab" started.
+✔ Test "standardZahlungsquelleSetzen lehnt eine unbekannte Ziel-ID ab" passed after 0.001 seconds.
+◇ Test "standardZahlungsquelleSetzen lehnt eine archivierte Ziel-ID ab" started.
+✔ Test "standardZahlungsquelleSetzen lehnt eine archivierte Ziel-ID ab" passed after 0.001 seconds.
+◇ Test "standardZahlungsquelleSetzen markiert genau eine Quelle und ersetzt die vorherige" started.
+✔ Test "standardZahlungsquelleSetzen markiert genau eine Quelle und ersetzt die vorherige" passed after 0.001 seconds.
+◇ Test "standardZahlungsquelleSetzen(id: nil) entfernt jede Markierung, die Ableitungsregel bleibt" started.
+✔ Test "standardZahlungsquelleSetzen(id: nil) entfernt jede Markierung, die Ableitungsregel bleibt" passed after 0.001 seconds.
+◇ Test "speichern kann die Markierung weder setzen noch löschen" started.
+✔ Test "speichern kann die Markierung weder setzen noch löschen" passed after 0.001 seconds.
+◇ Test "Entarchivieren erzeugt keine zweite Markierung" started.
+✔ Test "Entarchivieren erzeugt keine zweite Markierung" passed after 0.001 seconds.
+◇ Test "archivierenMitStandardwechsel archiviert und setzt die Nachfolge gemeinsam" started.
+✔ Test "archivierenMitStandardwechsel archiviert und setzt die Nachfolge gemeinsam" passed after 0.001 seconds.
+◇ Test "archivierenMitStandardwechsel ohne Nachfolge lässt keine Markierung zurück" started.
+✔ Test "archivierenMitStandardwechsel ohne Nachfolge lässt keine Markierung zurück" passed after 0.001 seconds.
+◇ Test "archivierenMitStandardwechsel lehnt sich selbst, Unbekanntes und Archiviertes als Nachfolge ab" started.
+✔ Test "archivierenMitStandardwechsel lehnt sich selbst, Unbekanntes und Archiviertes als Nachfolge ab" passed after 0.001 seconds.
+◇ Test "Ein Standardwechsel verändert keine bestehende Ausgabe (I-1a)" started.
+✔ Test "Ein Standardwechsel verändert keine bestehende Ausgabe (I-1a)" passed after 0.001 seconds.
+◇ Test "loeschen entfernt eine unreferenzierte Zahlungsquelle" started.
+✔ Test "loeschen entfernt eine unreferenzierte Zahlungsquelle" passed after 0.001 seconds.
+✔ Suite "ZahlungsquelleRepository – Vertrag" passed after 0.002 seconds.
+◇ Suite "Zahlungsquelle" started.
+◇ Test "Eine Zahlungsquelle mit gültigem Namen wird erzeugt" started.
+✔ Test "Eine Zahlungsquelle mit gültigem Namen wird erzeugt" passed after 0.001 seconds.
+◇ Test "Ein leerer Name ist ungültig" started.
+◇ Test case passing 1 argument name → "" to "Ein leerer Name ist ungültig" started.
+◇ Test case passing 1 argument name → "   " to "Ein leerer Name ist ungültig" started.
+✔ Test "Ein leerer Name ist ungültig" with 2 test cases passed after 0.001 seconds.
+◇ Test "archivieren() und entarchivieren() setzen den Archivierungsstatus" started.
+✔ Test "archivieren() und entarchivieren() setzen den Archivierungsstatus" passed after 0.001 seconds.
+◇ Test "mitMetadaten ersetzt ausschließlich die Metadaten" started.
+✔ Test "mitMetadaten ersetzt ausschließlich die Metadaten" passed after 0.001 seconds.
+◇ Test "Codable-Roundtrip liefert eine identische Zahlungsquelle" started.
+✔ Test "Codable-Roundtrip liefert eine identische Zahlungsquelle" passed after 0.001 seconds.
+◇ Test "istStandard ist ohne Angabe false" started.
+✔ Test "istStandard ist ohne Angabe false" passed after 0.001 seconds.
+◇ Test "archivieren() lässt die Standardmarkierung unverändert" started.
+✔ Test "archivieren() lässt die Standardmarkierung unverändert" passed after 0.001 seconds.
+◇ Test "mitMetadaten behält die Standardmarkierung" started.
+✔ Test "mitMetadaten behält die Standardmarkierung" passed after 0.001 seconds.
+◇ Test "Codable-Roundtrip erhält die Standardmarkierung" started.
+✔ Test "Codable-Roundtrip erhält die Standardmarkierung" passed after 0.001 seconds.
+◇ Test "Ein Zahlungsquellen-JSON ohne istStandard bleibt lesbar (Formatversion 1)" started.
+✔ Test "Ein Zahlungsquellen-JSON ohne istStandard bleibt lesbar (Formatversion 1)" passed after 0.001 seconds.
+✔ Suite "Zahlungsquelle" passed after 0.001 seconds.
+◇ Suite "Zusammenfuehrung – ADR-009 §4.5-Tabelle" started.
+◇ Test "Höhere Revision gewinnt, unabhängig von geraeteID" started.
+✔ Test "Höhere Revision gewinnt, unabhängig von geraeteID" passed after 0.001 seconds.
+◇ Test "Gleiche Revision, gleiche geraeteID -> gleich" started.
+✔ Test "Gleiche Revision, gleiche geraeteID -> gleich" passed after 0.001 seconds.
+◇ Test "Gleiche Revision, unterschiedliche geraeteID -> Konflikt, in beiden Richtungen identisch" started.
+✔ Test "Gleiche Revision, unterschiedliche geraeteID -> Konflikt, in beiden Richtungen identisch" passed after 0.001 seconds.
+◇ Test "Nur in eingehend vorhanden -> neu" started.
+✔ Test "Nur in eingehend vorhanden -> neu" passed after 0.001 seconds.
+◇ Test "Eingehend gewinnt -> aktualisiert, mit unveränderter Änderungskennung" started.
+✔ Test "Eingehend gewinnt -> aktualisiert, mit unveränderter Änderungskennung" passed after 0.001 seconds.
+◇ Test "Lokal gewinnt -> unveraendert" started.
+✔ Test "Lokal gewinnt -> unveraendert" passed after 0.001 seconds.
+◇ Test "Gleiche Revision und geraeteID, identischer Inhalt -> unveraendert, kein Konflikt" started.
+✔ Test "Gleiche Revision und geraeteID, identischer Inhalt -> unveraendert, kein Konflikt" passed after 0.001 seconds.
+◇ Test "Gleiche Revision und geraeteID, aber abweichender Inhalt -> Datenfehler, als Konflikt behandelt" started.
+✔ Test "Gleiche Revision und geraeteID, aber abweichender Inhalt -> Datenfehler, als Konflikt behandelt" passed after 0.001 seconds.
+◇ Test "Gleiche Revision, unterschiedliche geraeteID -> echter Konflikt, in beiden Richtungen identisch" started.
+✔ Test "Gleiche Revision, unterschiedliche geraeteID -> echter Konflikt, in beiden Richtungen identisch" passed after 0.001 seconds.
+◇ Test "Lokale, vom Import unberührte Datensätze tauchen im Ergebnis nicht auf" started.
+✔ Test "Lokale, vom Import unberührte Datensätze tauchen im Ergebnis nicht auf" passed after 0.001 seconds.
+◇ Test "Wechselseitiger Import konvergiert: ein zweiter Durchlauf ändert nichts mehr" started.
+✔ Test "Wechselseitiger Import konvergiert: ein zweiter Durchlauf ändert nichts mehr" passed after 0.001 seconds.
+✔ Suite "Zusammenfuehrung – ADR-009 §4.5-Tabelle" passed after 0.001 seconds.
+◇ Suite "Atomarität von Entität und Installationszustand" started.
+◇ Test "Ein abgelehnter doppelter Unterkategorie-Name lässt den Installationszustand unverändert" started.
+✔ Test "Ein abgelehnter doppelter Unterkategorie-Name lässt den Installationszustand unverändert" passed after 0.024 seconds.
+◇ Test "Eine abgelehnte Löschung wegen bestehender Referenz ändert weder Zähler noch Bestand" started.
+✔ Test "Eine abgelehnte Löschung wegen bestehender Referenz ändert weder Zähler noch Bestand" passed after 0.006 seconds.
+◇ Test "Jeder erfolgreiche Schreibvorgang hebt den Zähler auf mindestens die vergebene Revision an" started.
+✔ Test "Jeder erfolgreiche Schreibvorgang hebt den Zähler auf mindestens die vergebene Revision an" passed after 0.005 seconds.
+✔ Suite "Atomarität von Entität und Installationszustand" passed after 0.037 seconds.
+◇ Suite "AusgabeErfassung – Persistenz" started.
+◇ Test "Ein erfolgreicher Ablauf persistiert die Händler-ID und alle Ausgabendetails korrekt" started.
+✔ Test "Ein erfolgreicher Ablauf persistiert die Händler-ID und alle Ausgabendetails korrekt" passed after 0.006 seconds.
+◇ Test "Beide Entitäten entstehen in genau einem save() – nicht in zwei getrennten" started.
+✔ Test "Beide Entitäten entstehen in genau einem save() – nicht in zwei getrennten" passed after 0.004 seconds.
+◇ Test "Ein injizierter Speicherfehler hinterlässt weder Händler noch Ausgabe noch einen fortgeschriebenen Zähler" started.
+✔ Test "Ein injizierter Speicherfehler hinterlässt weder Händler noch Ausgabe noch einen fortgeschriebenen Zähler" passed after 0.004 seconds.
+◇ Test "Wiederholung nach einem Fehler erzeugt keinen doppelten Händler" started.
+✔ Test "Wiederholung nach einem Fehler erzeugt keinen doppelten Händler" passed after 0.005 seconds.
+◇ Test "speichern ohne neuen Händler aktualisiert nur die Ausgabe (Bearbeiten eines bestehenden Händlerbezugs)" started.
+✔ Test "speichern ohne neuen Händler aktualisiert nur die Ausgabe (Bearbeiten eines bestehenden Händlerbezugs)" passed after 0.004 seconds.
+◇ Test "Eine Ausgabe, deren haendlerID nicht auf den übergebenen neuen Händler zeigt, wird abgelehnt" started.
+✔ Test "Eine Ausgabe, deren haendlerID nicht auf den übergebenen neuen Händler zeigt, wird abgelehnt" passed after 0.003 seconds.
+◇ Test "Ein neuerHaendler mit bereits vergebener ID wird abgelehnt, statt einen doppelten Datensatz anzulegen" started.
+✔ Test "Ein neuerHaendler mit bereits vergebener ID wird abgelehnt, statt einen doppelten Datensatz anzulegen" passed after 0.004 seconds.
+◇ Test "Eine bestehende Ausgabe kann beim Aktualisieren gleichzeitig mit einem neuen Händler verknüpft werden" started.
+✔ Test "Eine bestehende Ausgabe kann beim Aktualisieren gleichzeitig mit einem neuen Händler verknüpft werden" passed after 0.006 seconds.
+✔ Suite "AusgabeErfassung – Persistenz" passed after 0.042 seconds.
+◇ Suite "AusgabeMapping – Fehlerpfade bei beschädigten Zeilen" started.
+◇ Test "Eine unbekannte herkunft-Zeichenkette wird als Mapping-Fehler erkannt, nicht stillschweigend übernommen" started.
+✔ Test "Eine unbekannte herkunft-Zeichenkette wird als Mapping-Fehler erkannt, nicht stillschweigend übernommen" passed after 0.003 seconds.
+◇ Test "Ein unbekannter waehrungscode wird als Mapping-Fehler erkannt, nicht stillschweigend übernommen" started.
+✔ Test "Ein unbekannter waehrungscode wird als Mapping-Fehler erkannt, nicht stillschweigend übernommen" passed after 0.003 seconds.
+✔ Suite "AusgabeMapping – Fehlerpfade bei beschädigten Zeilen" passed after 0.006 seconds.
+◇ Suite "AusgabeRepository – Persistenz" started.
+◇ Test "speichern vergibt bei Neuanlage Revision 1, bei Aktualisierung eine höhere Revision" started.
+✔ Test "speichern vergibt bei Neuanlage Revision 1, bei Aktualisierung eine höhere Revision" passed after 0.004 seconds.
+◇ Test "suchen filtert nach Zeitraum, Kategorie, Unterkategorie, Händler, Zahlungsquelle und Herkunft" started.
+✔ Test "suchen filtert nach Zeitraum, Kategorie, Unterkategorie, Händler, Zahlungsquelle und Herkunft" passed after 0.005 seconds.
+◇ Test "Volltextsuche findet Treffer sowohl in der Notiz als auch im referenzierten Händlernamen" started.
+✔ Test "Volltextsuche findet Treffer sowohl in der Notiz als auch im referenzierten Händlernamen" passed after 0.006 seconds.
+◇ Test "Der Papierkorb ist standardmäßig ausgeblendet; nurPapierkorb liefert ausschließlich gelöschte" started.
+✔ Test "Der Papierkorb ist standardmäßig ausgeblendet; nurPapierkorb liefert ausschließlich gelöschte" passed after 0.004 seconds.
+◇ Test "Sortierung nach Datum sortiert korrekt und bricht Gleichstand stabil über die ID" started.
+✔ Test "Sortierung nach Datum sortiert korrekt und bricht Gleichstand stabil über die ID" passed after 0.005 seconds.
+◇ Test "Sortierung nach Betrag sortiert korrekt und bricht Gleichstand stabil über die ID" started.
+✔ Test "Sortierung nach Betrag sortiert korrekt und bricht Gleichstand stabil über die ID" passed after 0.005 seconds.
+◇ Test "Zeitraum-SQL-Prädikat liefert dieselbe Reihenfolge wie eine unabhängig in Swift gefilterte/sortierte Referenzmenge" started.
+✔ Test "Zeitraum-SQL-Prädikat liefert dieselbe Reihenfolge wie eine unabhängig in Swift gefilterte/sortierte Referenzmenge" passed after 0.011 seconds.
+◇ Test "P9/Entscheidung 16: datumAbsteigend – Tie-Break exakt gegen vorausberechnete Reihenfolge" started.
+✔ Test "P9/Entscheidung 16: datumAbsteigend – Tie-Break exakt gegen vorausberechnete Reihenfolge" passed after 0.005 seconds.
+◇ Test "P9/Entscheidung 16: datumAufsteigend – Tie-Break exakt gegen vorausberechnete Reihenfolge" started.
+✔ Test "P9/Entscheidung 16: datumAufsteigend – Tie-Break exakt gegen vorausberechnete Reihenfolge" passed after 0.005 seconds.
+◇ Test "P9/Entscheidung 16: betragAbsteigend – Tie-Break exakt gegen vorausberechnete Reihenfolge" started.
+✔ Test "P9/Entscheidung 16: betragAbsteigend – Tie-Break exakt gegen vorausberechnete Reihenfolge" passed after 0.005 seconds.
+◇ Test "P9/Entscheidung 16: betragAufsteigend – Tie-Break exakt gegen vorausberechnete Reihenfolge" started.
+✔ Test "P9/Entscheidung 16: betragAufsteigend – Tie-Break exakt gegen vorausberechnete Reihenfolge" passed after 0.005 seconds.
+◇ Test "P9/Entscheidung 16: limit schneidet exakt gleich mitten durch eine Tie-Gruppe" started.
+✔ Test "P9/Entscheidung 16: limit schneidet exakt gleich mitten durch eine Tie-Gruppe" passed after 0.005 seconds.
+◇ Test "Ein negatives limit wirft AusgabenSuchfehler.ungueltigesLimit" started.
+✔ Test "Ein negatives limit wirft AusgabenSuchfehler.ungueltigesLimit" passed after 0.002 seconds.
+◇ Test "limit == 0 liefert ein leeres Ergebnis statt eines Fehlers" started.
+✔ Test "limit == 0 liefert ein leeres Ergebnis statt eines Fehlers" passed after 0.003 seconds.
+◇ Test "limit begrenzt die Ergebnismenge stabil über wiederholte Aufrufe bei Gleichständen" started.
+✔ Test "limit begrenzt die Ergebnismenge stabil über wiederholte Aufrufe bei Gleichständen" passed after 0.006 seconds.
+◇ Test "finden liefert nil für unbekannte ID" started.
+✔ Test "finden liefert nil für unbekannte ID" passed after 0.002 seconds.
+◇ Test "suchen liefert ein leeres Ergebnis für einen völlig leeren Bestand" started.
+✔ Test "suchen liefert ein leeres Ergebnis für einen völlig leeren Bestand" passed after 0.002 seconds.
+◇ Test "Ein leerer Volltext-String wirkt wie kein Textfilter" started.
+✔ Test "Ein leerer Volltext-String wirkt wie kein Textfilter" passed after 0.003 seconds.
+◇ Test "Ein Volltext aus ausschließlich Leerzeichen wirkt wie kein Textfilter" started.
+✔ Test "Ein Volltext aus ausschließlich Leerzeichen wirkt wie kein Textfilter" passed after 0.004 seconds.
+◇ Test "speichern lehnt einen dangling Fremdschlüssel nicht ab – Referenzprüfung ist Aufgabe von loeschen" started.
+✔ Test "speichern lehnt einen dangling Fremdschlüssel nicht ab – Referenzprüfung ist Aufgabe von loeschen" passed after 0.003 seconds.
+◇ Test "gibtEsAktiveAusgabe liefert false für einen völlig leeren Bestand" started.
+✔ Test "gibtEsAktiveAusgabe liefert false für einen völlig leeren Bestand" passed after 0.002 seconds.
+◇ Test "gibtEsAktiveAusgabe liefert true, sobald mindestens eine aktive Ausgabe existiert" started.
+✔ Test "gibtEsAktiveAusgabe liefert true, sobald mindestens eine aktive Ausgabe existiert" passed after 0.003 seconds.
+◇ Test "gibtEsAktiveAusgabe ignoriert Papierkorb-Einträge – ein Bestand ausschließlich im Papierkorb liefert false" started.
+✔ Test "gibtEsAktiveAusgabe ignoriert Papierkorb-Einträge – ein Bestand ausschließlich im Papierkorb liefert false" passed after 0.003 seconds.
+◇ Test "gibtEsAktiveAusgabe liefert true, wenn neben Papierkorb-Einträgen auch eine aktive Ausgabe existiert" started.
+✔ Test "gibtEsAktiveAusgabe liefert true, wenn neben Papierkorb-Einträgen auch eine aktive Ausgabe existiert" passed after 0.004 seconds.
+✔ Suite "AusgabeRepository – Persistenz" passed after 0.116 seconds.
+◇ Suite "N-1 – Existenzprüfung gegen den 25.000-Ausgaben-Referenzbestand" started.
+◇ Test "gibtEsAktiveAusgabe() liegt im Median unter 100 ms – auch auf dem vollen 25.000er-Bestand" started.
+Leistungsmessung „gibtEsAktiveAusgabe()“: Median 0.000115125 seconds, Minimum 0.000110334 seconds, Maximum 0.00012075 seconds
+✔ Test "gibtEsAktiveAusgabe() liegt im Median unter 100 ms – auch auf dem vollen 25.000er-Bestand" passed after 0.288 seconds.
+✔ Suite "N-1 – Existenzprüfung gegen den 25.000-Ausgaben-Referenzbestand" passed after 0.289 seconds.
+◇ Suite "AusgabenModelContainer – Migrationssicherung" started.
+◇ Test "Der allererste Start ohne vorhandene Store-Datei erzeugt keine Kopie und keinen Fehler" started.
+✔ Test "Der allererste Start ohne vorhandene Store-Datei erzeugt keine Kopie und keinen Fehler" passed after 0.005 seconds.
+◇ Test "Ein zweiter Start mit vorhandener Store-Datei erzeugt vor dem Öffnen eine Kopie" started.
+✔ Test "Ein zweiter Start mit vorhandener Store-Datei erzeugt vor dem Öffnen eine Kopie" passed after 0.006 seconds.
+◇ Test "Wiederholte Starts überschreiben dieselbe Zieldatei, statt zu akkumulieren" started.
+✔ Test "Wiederholte Starts überschreiben dieselbe Zieldatei, statt zu akkumulieren" passed after 0.009 seconds.
+◇ Test "Die Kopie enthält den Stand unmittelbar vor dem letzten Öffnen" started.
+✔ Test "Die Kopie enthält den Stand unmittelbar vor dem letzten Öffnen" passed after 0.006 seconds.
+◇ Test "Ein Kopierfehler blockiert nicht das Öffnen des produktiven Containers" started.
+✔ Test "Ein Kopierfehler blockiert nicht das Öffnen des produktiven Containers" passed after 0.007 seconds.
+✔ Suite "AusgabenModelContainer – Migrationssicherung" passed after 0.035 seconds.
+◇ Suite "K14 – Ende-zu-Ende-Performance gegen den 25.000-Ausgaben-Referenzbestand" started.
+◇ Test "Gefilterte Listenabfrage (ein Monat + eine Kategorie) liegt im Median unter 100 ms" started.
+Leistungsmessung „Gefilterte Listenabfrage“: Median 0.012953542 seconds, Minimum 0.012763916 seconds, Maximum 0.014293583 seconds
+✔ Test "Gefilterte Listenabfrage (ein Monat + eine Kategorie) liegt im Median unter 100 ms" passed after 0.281 seconds.
+◇ Test "Limit-begrenzte Abfrage (jüngste 20 Ausgaben desselben Monats) liegt im Median unter 100 ms" started.
+Leistungsmessung „Limit-begrenzte Abfrage“: Median 0.014762792 seconds, Minimum 0.014666208 seconds, Maximum 0.015187917 seconds
+✔ Test "Limit-begrenzte Abfrage (jüngste 20 Ausgaben desselben Monats) liegt im Median unter 100 ms" passed after 0.292 seconds.
+◇ Test "Volles Auswertungsaggregat eines Kalenderjahres liegt im Median unter 250 ms" started.
+Leistungsmessung „Auswertungsaggregat (Kalenderjahr)“: Median 0.234779166 seconds, Minimum 0.230383 seconds, Maximum 0.2387825 seconds
+✔ Test "Volles Auswertungsaggregat eines Kalenderjahres liegt im Median unter 250 ms" passed after 1.801 seconds.
+✔ Suite "K14 – Ende-zu-Ende-Performance gegen den 25.000-Ausgaben-Referenzbestand" passed after 2.375 seconds.
+◇ Suite "Haltbarkeit und Nebenläufigkeit" started.
+◇ Test "Entitäten und Installationszustand überstehen das Schließen und erneute Öffnen des Stores" started.
+✔ Test "Entitäten und Installationszustand überstehen das Schließen und erneute Öffnen des Stores" passed after 0.011 seconds.
+◇ Test "N gleichzeitige Schreibvorgänge auf denselben Speicher vergeben N verschiedene, lückenlose Revisionen" started.
+✔ Test "N gleichzeitige Schreibvorgänge auf denselben Speicher vergeben N verschiedene, lückenlose Revisionen" passed after 0.019 seconds.
+✔ Suite "Haltbarkeit und Nebenläufigkeit" passed after 0.030 seconds.
+◇ Suite "ErsteinrichtungAbschluss – Persistenz" started.
+◇ Test "Ein erfolgreicher Abschluss legt exakt die neun Standardkategorien und die gewählten Zahlungsquellen ohne Duplikate an" started.
+✔ Test "Ein erfolgreicher Abschluss legt exakt die neun Standardkategorien und die gewählten Zahlungsquellen ohne Duplikate an" passed after 0.007 seconds.
+◇ Test "Zwei zeitgleiche Abschlussversuche legen die Standardkategorien nur einmal an (kein TOCTOU)" started.
+✔ Test "Zwei zeitgleiche Abschlussversuche legen die Standardkategorien nur einmal an (kein TOCTOU)" passed after 0.006 seconds.
+◇ Test "Ein injizierter Speicherfehler hinterlässt weder einen Kategorien- noch einen Zahlungsquellen-Teilbestand" started.
+✔ Test "Ein injizierter Speicherfehler hinterlässt weder einen Kategorien- noch einen Zahlungsquellen-Teilbestand" passed after 0.004 seconds.
+◇ Test "Ein Neustart nach dem fehlgeschlagenen Abschluss lässt den Kategorienbestand leer und die Einrichtung erneut zulässig" started.
+✔ Test "Ein Neustart nach dem fehlgeschlagenen Abschluss lässt den Kategorienbestand leer und die Einrichtung erneut zulässig" passed after 0.013 seconds.
+◇ Test "Ein erfolgreicher Abschluss mit markierter „Bar“-Eingabe schreibt Standardkategorien und Standardmarkierung atomar mit genau einem Speichervorgang (P9.1 Schritt 5)" started.
+✔ Test "Ein erfolgreicher Abschluss mit markierter „Bar“-Eingabe schreibt Standardkategorien und Standardmarkierung atomar mit genau einem Speichervorgang (P9.1 Schritt 5)" passed after 0.006 seconds.
+◇ Test "Ein injizierter Speicherfehler bei markierter „Bar“-Eingabe hinterlässt keinen Teilbestand; die Wiederholung erzeugt genau eine markierte „Bar“-Quelle (P9.1 Schritt 5)" started.
+✔ Test "Ein injizierter Speicherfehler bei markierter „Bar“-Eingabe hinterlässt keinen Teilbestand; die Wiederholung erzeugt genau eine markierte „Bar“-Quelle (P9.1 Schritt 5)" passed after 0.006 seconds.
+◇ Test "Bei vorhandenem Kategorienbestand bleibt der Abschluss mit markierter „Bar“-Eingabe ein No-op und lässt eine bereits markierte Quelle unverändert (P9.1 Schritt 5, I-11)" started.
+✔ Test "Bei vorhandenem Kategorienbestand bleibt der Abschluss mit markierter „Bar“-Eingabe ein No-op und lässt eine bereits markierte Quelle unverändert (P9.1 Schritt 5, I-11)" passed after 0.005 seconds.
+◇ Test "T-25: Eine Bestandsinstallation bleibt über einen echten Neustart (neuer SwiftDataSpeicher an derselben Store-Datei) unverändert – kein „Bar“, keine Duplizierung" started.
+✔ Test "T-25: Eine Bestandsinstallation bleibt über einen echten Neustart (neuer SwiftDataSpeicher an derselben Store-Datei) unverändert – kein „Bar“, keine Duplizierung" passed after 0.012 seconds.
+◇ Test "Wiederholung nach einem Fehler legt bei erneutem Versuch den vollständigen Bestand ohne Duplikate an" started.
+✔ Test "Wiederholung nach einem Fehler legt bei erneutem Versuch den vollständigen Bestand ohne Duplikate an" passed after 0.007 seconds.
+✔ Suite "ErsteinrichtungAbschluss – Persistenz" passed after 0.069 seconds.
+◇ Suite "GrabsteinRepository – Persistenz" started.
+◇ Test "endgueltigLoeschen legt einen Grabstein an, löscht die Ausgabe-Zeile, hebt den Zähler an – in genem Speichervorgang" started.
+✔ Test "endgueltigLoeschen legt einen Grabstein an, löscht die Ausgabe-Zeile, hebt den Zähler an – in genem Speichervorgang" passed after 0.006 seconds.
+◇ Test "endgueltigLoeschen wirft nichtImPapierkorb für eine aktive Ausgabe" started.
+✔ Test "endgueltigLoeschen wirft nichtImPapierkorb für eine aktive Ausgabe" passed after 0.004 seconds.
+◇ Test "endgueltigLoeschen wirft nichtGefunden für eine unbekannte ID" started.
+✔ Test "endgueltigLoeschen wirft nichtGefunden für eine unbekannte ID" passed after 0.003 seconds.
+◇ Test "Ein injizierter Speicherfehler bei endgueltigLoeschen lässt weder Ausgabe noch Grabstein noch Zähler verändert" started.
+✔ Test "Ein injizierter Speicherfehler bei endgueltigLoeschen lässt weder Ausgabe noch Grabstein noch Zähler verändert" passed after 0.005 seconds.
+✔ Suite "GrabsteinRepository – Persistenz" passed after 0.020 seconds.
+◇ Suite "HaendlerRepository – Persistenz" started.
+◇ Test "vorschlaege findet unabhängig von Groß-/Kleinschreibung und Diakritika" started.
+✔ Test "vorschlaege findet unabhängig von Groß-/Kleinschreibung und Diakritika" passed after 0.003 seconds.
+◇ Test "vorschlaege blendet archivierte Händler aus" started.
+✔ Test "vorschlaege blendet archivierte Händler aus" passed after 0.004 seconds.
+◇ Test "vorschlaege liefert eine leere Liste bei fehlendem Treffer" started.
+✔ Test "vorschlaege liefert eine leere Liste bei fehlendem Treffer" passed after 0.004 seconds.
+◇ Test "alle(einschliesslichArchivierter:) sortiert nach Anzeigename und blendet archivierte aus" started.
+✔ Test "alle(einschliesslichArchivierter:) sortiert nach Anzeigename und blendet archivierte aus" passed after 0.005 seconds.
+◇ Test "loeschen lehnt einen durch eine Ausgabe referenzierten Händler ab" started.
+✔ Test "loeschen lehnt einen durch eine Ausgabe referenzierten Händler ab" passed after 0.004 seconds.
+◇ Test "T-15: speichern lehnt eine unbekannte Standardkategorie gegen echte Persistenz ab" started.
+✔ Test "T-15: speichern lehnt eine unbekannte Standardkategorie gegen echte Persistenz ab" passed after 0.002 seconds.
+◇ Test "T-16: Der Kandidatenfilter berücksichtigt archivierte Kategorie und archivierten Händler" started.
+✔ Test "T-16: Der Kandidatenfilter berücksichtigt archivierte Kategorie und archivierten Händler" passed after 0.007 seconds.
+✔ Suite "HaendlerRepository – Persistenz" passed after 0.033 seconds.
+◇ Suite "Händler – Standardkategorie und Logo-Deskriptor" started.
+◇ Test "T-12: Ein vollständiger Logo-Deskriptor überlebt Schreiben und Lesen unverändert" started.
+✔ Test "T-12: Ein vollständiger Logo-Deskriptor überlebt Schreiben und Lesen unverändert" passed after 0.003 seconds.
+◇ Test "T-12: Ein Händler mit Symbol statt Logo liefert beim Lesen kein Logo" started.
+✔ Test "T-12: Ein Händler mit Symbol statt Logo liefert beim Lesen kein Logo" passed after 0.003 seconds.
+◇ Test "T-12: Das Entfernen des Logos löscht alle vier Deskriptorfelder" started.
+✔ Test "T-12: Das Entfernen des Logos löscht alle vier Deskriptorfelder" passed after 0.004 seconds.
+◇ Test "T-13: Jede partielle Logo-Feldkombination wird als Lesefehler gemeldet, nicht still verworfen" started.
+◇ Test case passing 1 argument felder → (Optional("jpeg"), nil, nil, nil) to "T-13: Jede partielle Logo-Feldkombination wird als Lesefehler gemeldet, nicht still verworfen" started.
+◇ Test case passing 1 argument felder → (nil, Optional(512), nil, nil) to "T-13: Jede partielle Logo-Feldkombination wird als Lesefehler gemeldet, nicht still verworfen" started.
+◇ Test case passing 1 argument felder → (nil, nil, Optional(42137), nil) to "T-13: Jede partielle Logo-Feldkombination wird als Lesefehler gemeldet, nicht still verworfen" started.
+◇ Test case passing 1 argument felder → (nil, nil, nil, Optional("a1b2c3d4")) to "T-13: Jede partielle Logo-Feldkombination wird als Lesefehler gemeldet, nicht still verworfen" started.
+◇ Test case passing 1 argument felder → (Optional("jpeg"), Optional(512), Optional(42137), nil) to "T-13: Jede partielle Logo-Feldkombination wird als Lesefehler gemeldet, nicht still verworfen" started.
+◇ Test case passing 1 argument felder → (Optional("jpeg"), Optional(512), nil, Optional("a1b2c3d4")) to "T-13: Jede partielle Logo-Feldkombination wird als Lesefehler gemeldet, nicht still verworfen" started.
+◇ Test case passing 1 argument felder → (Optional("jpeg"), nil, Optional(42137), Optional("a1b2c3d4")) to "T-13: Jede partielle Logo-Feldkombination wird als Lesefehler gemeldet, nicht still verworfen" started.
+◇ Test case passing 1 argument felder → (nil, Optional(512), Optional(42137), Optional("a1b2c3d4")) to "T-13: Jede partielle Logo-Feldkombination wird als Lesefehler gemeldet, nicht still verworfen" started.
+✔ Test "T-13: Jede partielle Logo-Feldkombination wird als Lesefehler gemeldet, nicht still verworfen" with 8 test cases passed after 0.026 seconds.
+◇ Test "T-13: Alle vier Felder nil bedeutet schlicht: kein Logo" started.
+✔ Test "T-13: Alle vier Felder nil bedeutet schlicht: kein Logo" passed after 0.003 seconds.
+◇ Test "T-14: Das Ändern der Händler-Standardkategorie lässt jede bestehende Ausgabe unverändert" started.
+✔ Test "T-14: Das Ändern der Händler-Standardkategorie lässt jede bestehende Ausgabe unverändert" passed after 0.008 seconds.
+◇ Test "T-15: speichern lehnt eine unbekannte Standardkategorie ab" started.
+✔ Test "T-15: speichern lehnt eine unbekannte Standardkategorie ab" passed after 0.003 seconds.
+◇ Test "T-15: Eine abgelehnte Standardkategorie berührt den Installationszustand nicht" started.
+✔ Test "T-15: Eine abgelehnte Standardkategorie berührt den Installationszustand nicht" passed after 0.003 seconds.
+◇ Test "T-15: Eine vorhandene Standardkategorie wird angenommen – auch eine archivierte" started.
+✔ Test "T-15: Eine vorhandene Standardkategorie wird angenommen – auch eine archivierte" passed after 0.005 seconds.
+◇ Test "Eine als Standardkategorie referenzierte Kategorie lässt sich nicht löschen" started.
+✔ Test "Eine als Standardkategorie referenzierte Kategorie lässt sich nicht löschen" passed after 0.006 seconds.
+◇ Test "B-7: Eine Zeile mit Symbol UND vollständigem Logo-Deskriptor wird als Lesefehler gemeldet" started.
+✔ Test "B-7: Eine Zeile mit Symbol UND vollständigem Logo-Deskriptor wird als Lesefehler gemeldet" passed after 0.003 seconds.
+◇ Test "B-6: Erfassung mit unbekannter Standardkategorie hinterlässt weder Ausgabe noch Händler" started.
+✔ Test "B-6: Erfassung mit unbekannter Standardkategorie hinterlässt weder Ausgabe noch Händler" passed after 0.004 seconds.
+◇ Test "B-6: Erfassung mit vorhandener Standardkategorie speichert Händler und Ausgabe gemeinsam" started.
+✔ Test "B-6: Erfassung mit vorhandener Standardkategorie speichert Händler und Ausgabe gemeinsam" passed after 0.004 seconds.
+◇ Test "B-6: Erfassung ohne Standardkategorie bleibt unverändert möglich" started.
+✔ Test "B-6: Erfassung ohne Standardkategorie bleibt unverändert möglich" passed after 0.004 seconds.
+✔ Suite "Händler – Standardkategorie und Logo-Deskriptor" passed after 0.085 seconds.
+◇ Suite "ImportSchreiber – Persistenz" started.
+◇ Test "vollstaendigWiederherstellen: Roundtrip aller sechs Typen, geraeteID unverändert, lokalerZaehler korrekt angehoben" started.
+✔ Test "vollstaendigWiederherstellen: Roundtrip aller sechs Typen, geraeteID unverändert, lokalerZaehler korrekt angehoben" passed after 0.006 seconds.
+◇ Test "vollstaendigWiederherstellen ersetzt einen vorhandenen Bestand vollständig, inklusive Papierkorb und Grabsteinen" started.
+✔ Test "vollstaendigWiederherstellen ersetzt einen vorhandenen Bestand vollständig, inklusive Papierkorb und Grabsteinen" passed after 0.007 seconds.
+◇ Test "Ein injizierter Speicherfehler bei vollstaendigWiederherstellen ändert weder Entitäten noch den Zähler" started.
+✔ Test "Ein injizierter Speicherfehler bei vollstaendigWiederherstellen ändert weder Entitäten noch den Zähler" passed after 0.005 seconds.
+◇ Test "zusammenfuehrenSchreiben wendet Upserts, Löschungen und Grabstein-Upserts korrekt an" started.
+✔ Test "zusammenfuehrenSchreiben wendet Upserts, Löschungen und Grabstein-Upserts korrekt an" passed after 0.006 seconds.
+◇ Test "zusammenfuehrenSchreiben wendet grabsteineLoeschen an, wenn eine Wiederherstellung einen lokalen Grabstein ersetzt" started.
+✔ Test "zusammenfuehrenSchreiben wendet grabsteineLoeschen an, wenn eine Wiederherstellung einen lokalen Grabstein ersetzt" passed after 0.006 seconds.
+◇ Test "zusammenfuehrenSchreiben hebt lokalerZaehler auf hoechsteGesehenRevision an, auch über verlierende Revisionen hinweg" started.
+✔ Test "zusammenfuehrenSchreiben hebt lokalerZaehler auf hoechsteGesehenRevision an, auch über verlierende Revisionen hinweg" passed after 0.003 seconds.
+◇ Test "Ein injizierter Speicherfehler bei zusammenfuehrenSchreiben hinterlässt keinen Teilzustand" started.
+✔ Test "Ein injizierter Speicherfehler bei zusammenfuehrenSchreiben hinterlässt keinen Teilzustand" passed after 0.003 seconds.
+◇ Test "Ein Duplikat aus kategorienDuplikate erhält beim Schreiben eine echte, lokal vergebene Änderungskennung, nicht die Platzhalter-Kennung von ImportKonfliktAnwendung" started.
+✔ Test "Ein Duplikat aus kategorienDuplikate erhält beim Schreiben eine echte, lokal vergebene Änderungskennung, nicht die Platzhalter-Kennung von ImportKonfliktAnwendung" passed after 0.004 seconds.
+◇ Test "Ein zweiter Import derselben Datei ergibt für alle Datensätze unveraendert, keine Duplikate, lokalerZaehler unverändert" started.
+✔ Test "Ein zweiter Import derselben Datei ergibt für alle Datensätze unveraendert, keine Duplikate, lokalerZaehler unverändert" passed after 0.007 seconds.
+◇ Test "Ein von ImportOrchestrierung referentiell abgelehnter Schreibplan löst keinen Schreibvorgang aus" started.
+✔ Test "Ein von ImportOrchestrierung referentiell abgelehnter Schreibplan löst keinen Schreibvorgang aus" passed after 0.002 seconds.
+✔ Suite "ImportSchreiber – Persistenz" passed after 0.054 seconds.
+◇ Suite "InstallationszustandSpeicher – Persistenz" started.
+◇ Test "Die allererste Ausführung erzeugt eine neue geraeteID und einen Zähler von 0" started.
+✔ Test "Die allererste Ausführung erzeugt eine neue geraeteID und einen Zähler von 0" passed after 0.003 seconds.
+◇ Test "schreiben persistiert den Installationszustand vollständig" started.
+✔ Test "schreiben persistiert den Installationszustand vollständig" passed after 0.003 seconds.
+◇ Test "Zwei aufeinanderfolgende lokale Änderungen erhöhen den Zähler monoton" started.
+✔ Test "Zwei aufeinanderfolgende lokale Änderungen erhöhen den Zähler monoton" passed after 0.004 seconds.
+✔ Suite "InstallationszustandSpeicher – Persistenz" passed after 0.010 seconds.
+◇ Suite "KategorieRepository – Persistenz" started.
+◇ Test "speichern vergibt bei Neuanlage Revision 1, bei Aktualisierung eine höhere Revision" started.
+✔ Test "speichern vergibt bei Neuanlage Revision 1, bei Aktualisierung eine höhere Revision" passed after 0.004 seconds.
+◇ Test "istAngeheftet == true übersteht einen SwiftData-Rundlauf über speichern/finden/alle" started.
+✔ Test "istAngeheftet == true übersteht einen SwiftData-Rundlauf über speichern/finden/alle" passed after 0.004 seconds.
+◇ Test "finden liefert nil für unbekannte ID" started.
+✔ Test "finden liefert nil für unbekannte ID" passed after 0.002 seconds.
+◇ Test "alle(einschliesslichArchivierter:) blendet archivierte Kategorien standardmäßig aus" started.
+✔ Test "alle(einschliesslichArchivierter:) blendet archivierte Kategorien standardmäßig aus" passed after 0.004 seconds.
+◇ Test "loeschen entfernt eine unreferenzierte Kategorie endgültig" started.
+✔ Test "loeschen entfernt eine unreferenzierte Kategorie endgültig" passed after 0.004 seconds.
+◇ Test "loeschen lehnt eine durch eine Ausgabe referenzierte Kategorie ab" started.
+✔ Test "loeschen lehnt eine durch eine Ausgabe referenzierte Kategorie ab" passed after 0.004 seconds.
+◇ Test "loeschen lehnt eine durch eine Unterkategorie referenzierte Kategorie ab" started.
+✔ Test "loeschen lehnt eine durch eine Unterkategorie referenzierte Kategorie ab" passed after 0.004 seconds.
+✔ Suite "KategorieRepository – Persistenz" passed after 0.030 seconds.
+◇ Suite "Migration SchemaV1 -> SchemaV6" started.
+◇ Test "Installationszustand bleibt über die Migration hinweg unverändert erhalten" started.
+CoreData: warning: Migration was completed by another client
+CoreData: warning: Migration was completed by another client
+CoreData: warning: Migration was completed by another client
+✔ Test "Installationszustand bleibt über die Migration hinweg unverändert erhalten" passed after 0.060 seconds.
+◇ Test "Kategorien, Unterkategorie, Händler und Zahlungsquelle behalten ihre Werte" started.
+CoreData: warning: Migration was completed by another client
+CoreData: warning: Migration was completed by another client
+CoreData: warning: Migration was completed by another client
+✔ Test "Kategorien, Unterkategorie, Händler und Zahlungsquelle behalten ihre Werte" passed after 0.058 seconds.
+◇ Test "Die .custom-Migrationsstufe normalisiert eine nur aus Leerraum bestehende Notiz auf nil" started.
+CoreData: warning: Migration was completed by another client
+CoreData: warning: Migration was completed by another client
+CoreData: warning: Migration was completed by another client
+✔ Test "Die .custom-Migrationsstufe normalisiert eine nur aus Leerraum bestehende Notiz auf nil" passed after 0.056 seconds.
+◇ Test "Eine nicht leere Notiz bleibt über die Migration hinweg unverändert" started.
+CoreData: warning: Migration was completed by another client
+CoreData: warning: Migration was completed by another client
+CoreData: warning: Migration was completed by another client
+✔ Test "Eine nicht leere Notiz bleibt über die Migration hinweg unverändert" passed after 0.056 seconds.
+◇ Test "Die Papierkorb-Markierung einer gelöschten Ausgabe bleibt über die Migration erhalten" started.
+CoreData: warning: Migration was completed by another client
+CoreData: warning: Migration was completed by another client
+CoreData: warning: Migration was completed by another client
+✔ Test "Die Papierkorb-Markierung einer gelöschten Ausgabe bleibt über die Migration erhalten" passed after 0.055 seconds.
+◇ Test "Alle drei migrierten Ausgaben sind über die Suche im Papierkorb-Filter korrekt sichtbar" started.
+CoreData: warning: Migration was completed by another client
+CoreData: warning: Migration was completed by another client
+CoreData: warning: Migration was completed by another client
+✔ Test "Alle drei migrierten Ausgaben sind über die Suche im Papierkorb-Filter korrekt sichtbar" passed after 0.056 seconds.
+◇ Test "T-18a: Die neuen SchemaV6-Attribute tragen nach der Migration ihre Vorgabewerte" started.
+CoreData: warning: Migration was completed by another client
+CoreData: warning: Migration was completed by another client
+CoreData: warning: Migration was completed by another client
+✔ Test "T-18a: Die neuen SchemaV6-Attribute tragen nach der Migration ihre Vorgabewerte" passed after 0.057 seconds.
+✔ Suite "Migration SchemaV1 -> SchemaV6" passed after 0.402 seconds.
+◇ Suite "Migration SchemaV2 -> SchemaV6" started.
+◇ Test "Installationszustand bleibt über die Migration hinweg unverändert erhalten" started.
+✔ Test "Installationszustand bleibt über die Migration hinweg unverändert erhalten" passed after 0.025 seconds.
+◇ Test "Kategorien erhalten istAngeheftet == false, übrige Stammdaten behalten ihre Werte" started.
+✔ Test "Kategorien erhalten istAngeheftet == false, übrige Stammdaten behalten ihre Werte" passed after 0.023 seconds.
+◇ Test "Eine reguläre Ausgabe bleibt über die Migration hinweg unverändert" started.
+✔ Test "Eine reguläre Ausgabe bleibt über die Migration hinweg unverändert" passed after 0.024 seconds.
+◇ Test "Eine wiederkehrend erzeugte Ausgabe bleibt über die Migration hinweg unverändert" started.
+✔ Test "Eine wiederkehrend erzeugte Ausgabe bleibt über die Migration hinweg unverändert" passed after 0.022 seconds.
+◇ Test "Die Papierkorb-Markierung einer gelöschten Ausgabe bleibt über die Migration erhalten" started.
+✔ Test "Die Papierkorb-Markierung einer gelöschten Ausgabe bleibt über die Migration erhalten" passed after 0.025 seconds.
+◇ Test "Alle drei migrierten Ausgaben sind über die Suche im Papierkorb-Filter korrekt sichtbar" started.
+✔ Test "Alle drei migrierten Ausgaben sind über die Suche im Papierkorb-Filter korrekt sichtbar" passed after 0.023 seconds.
+◇ Test "T-18a: Die neuen SchemaV6-Attribute tragen nach der Migration ihre Vorgabewerte" started.
+✔ Test "T-18a: Die neuen SchemaV6-Attribute tragen nach der Migration ihre Vorgabewerte" passed after 0.025 seconds.
+✔ Suite "Migration SchemaV2 -> SchemaV6" passed after 0.171 seconds.
+◇ Suite "Migration SchemaV3 -> SchemaV6" started.
+◇ Test "Installationszustand bleibt über die Migration hinweg unverändert erhalten" started.
+✔ Test "Installationszustand bleibt über die Migration hinweg unverändert erhalten" passed after 0.025 seconds.
+◇ Test "Kategorien, Unterkategorie, Händler und Zahlungsquelle behalten ihre Werte" started.
+✔ Test "Kategorien, Unterkategorie, Händler und Zahlungsquelle behalten ihre Werte" passed after 0.025 seconds.
+◇ Test "Ausgaben bleiben über die Migration hinweg unverändert, inklusive Papierkorb-Markierung" started.
+✔ Test "Ausgaben bleiben über die Migration hinweg unverändert, inklusive Papierkorb-Markierung" passed after 0.025 seconds.
+◇ Test "Die neue Grabstein-Tabelle ist nach der Migration leer, aber lesbar" started.
+✔ Test "Die neue Grabstein-Tabelle ist nach der Migration leer, aber lesbar" passed after 0.022 seconds.
+◇ Test "endgueltigLoeschen funktioniert nach der Migration unmittelbar auf dem migrierten Bestand" started.
+✔ Test "endgueltigLoeschen funktioniert nach der Migration unmittelbar auf dem migrierten Bestand" passed after 0.027 seconds.
+◇ Test "T-18a: Die neuen SchemaV6-Attribute tragen nach der Migration ihre Vorgabewerte" started.
+✔ Test "T-18a: Die neuen SchemaV6-Attribute tragen nach der Migration ihre Vorgabewerte" passed after 0.024 seconds.
+✔ Suite "Migration SchemaV3 -> SchemaV6" passed after 0.150 seconds.
+◇ Suite "Migration SchemaV4 -> SchemaV6" started.
+◇ Test "Installationszustand bleibt über die Migration hinweg unverändert erhalten" started.
+✔ Test "Installationszustand bleibt über die Migration hinweg unverändert erhalten" passed after 0.026 seconds.
+◇ Test "Stammdaten und Ausgaben behalten ihre Werte" started.
+✔ Test "Stammdaten und Ausgaben behalten ihre Werte" passed after 0.024 seconds.
+◇ Test "Die vier neuen Wiederholungs-Tabellen sind nach der Migration leer, aber lesbar" started.
+✔ Test "Die vier neuen Wiederholungs-Tabellen sind nach der Migration leer, aber lesbar" passed after 0.024 seconds.
+◇ Test "Ein vollständiger Erzeugungslauf funktioniert unmittelbar nach der Migration" started.
+✔ Test "Ein vollständiger Erzeugungslauf funktioniert unmittelbar nach der Migration" passed after 0.030 seconds.
+◇ Test "T-18a: Die neuen SchemaV6-Attribute tragen nach der Migration ihre Vorgabewerte" started.
+✔ Test "T-18a: Die neuen SchemaV6-Attribute tragen nach der Migration ihre Vorgabewerte" passed after 0.025 seconds.
+✔ Suite "Migration SchemaV4 -> SchemaV6" passed after 0.132 seconds.
+◇ Suite "Migration SchemaV5 -> SchemaV6" started.
+◇ Test "Installationszustand bleibt über die Migration hinweg unverändert erhalten" started.
+✔ Test "Installationszustand bleibt über die Migration hinweg unverändert erhalten" passed after 0.026 seconds.
+◇ Test "Kategorien und Unterkategorie behalten sämtliche Werte" started.
+✔ Test "Kategorien und Unterkategorie behalten sämtliche Werte" passed after 0.026 seconds.
+◇ Test "Händler behalten ihre Werte und erhalten für die neuen Felder nil" started.
+✔ Test "Händler behalten ihre Werte und erhalten für die neuen Felder nil" passed after 0.025 seconds.
+◇ Test "Zahlungsquellen behalten ihre Werte, keine wird zur Standardquelle" started.
+✔ Test "Zahlungsquellen behalten ihre Werte, keine wird zur Standardquelle" passed after 0.025 seconds.
+◇ Test "Ausgaben inklusive Papierkorb behalten sämtliche Werte" started.
+✔ Test "Ausgaben inklusive Papierkorb behalten sämtliche Werte" passed after 0.025 seconds.
+◇ Test "Grabsteine bleiben über die Migration erhalten" started.
+✔ Test "Grabsteine bleiben über die Migration erhalten" passed after 0.024 seconds.
+◇ Test "Serie, Regelversion, Vorkommnisse und Pause behalten sämtliche Werte" started.
+✔ Test "Serie, Regelversion, Vorkommnisse und Pause behalten sämtliche Werte" passed after 0.025 seconds.
+◇ Test "T-18a: Die neuen SchemaV6-Attribute tragen nach der Migration ihre Vorgabewerte" started.
+✔ Test "T-18a: Die neuen SchemaV6-Attribute tragen nach der Migration ihre Vorgabewerte" passed after 0.025 seconds.
+◇ Test "Auf dem migrierten Bestand lässt sich unmittelbar ein Händler mit Standardkategorie speichern" started.
+✔ Test "Auf dem migrierten Bestand lässt sich unmittelbar ein Händler mit Standardkategorie speichern" passed after 0.029 seconds.
+✔ Suite "Migration SchemaV5 -> SchemaV6" passed after 0.234 seconds.
+◇ Suite "T-44 – Update-Simulation SchemaV5 -> SchemaV6" started.
+◇ Test "Nach dem erneuten Öffnen mit SchemaV6 ist der vollständige Bestand unverändert vorhanden" started.
+✔ Test "Nach dem erneuten Öffnen mit SchemaV6 ist der vollständige Bestand unverändert vorhanden" passed after 0.040 seconds.
+◇ Test "Ein zweites Öffnen des bereits migrierten Stores verändert keinen einzigen Wert" started.
+✔ Test "Ein zweites Öffnen des bereits migrierten Stores verändert keinen einzigen Wert" passed after 0.040 seconds.
+✔ Suite "T-44 – Update-Simulation SchemaV5 -> SchemaV6" passed after 0.081 seconds.
+◇ Suite "Standard-Zahlungsquelle – Import und Normalisierung" started.
+◇ Test "Vollständige Wiederherstellung normalisiert mehrere Markierungen der Datei" started.
+✔ Test "Vollständige Wiederherstellung normalisiert mehrere Markierungen der Datei" passed after 0.004 seconds.
+◇ Test "Vollständige Wiederherstellung löscht die Markierung einer archivierten Quelle (I-6)" started.
+✔ Test "Vollständige Wiederherstellung löscht die Markierung einer archivierten Quelle (I-6)" passed after 0.004 seconds.
+◇ Test "Eine Datei mit genau einer gültigen Markierung bleibt unverändert" started.
+✔ Test "Eine Datei mit genau einer gültigen Markierung bleibt unverändert" passed after 0.004 seconds.
+◇ Test "Eine Wiederherstellung über einen bereits markierten Bestand normalisiert nur die neuen Zeilen" started.
+✔ Test "Eine Wiederherstellung über einen bereits markierten Bestand normalisiert nur die neuen Zeilen" passed after 0.006 seconds.
+◇ Test "Merge-Import normalisiert eine zweite Markierung und behält die vorrangige" started.
+✔ Test "Merge-Import normalisiert eine zweite Markierung und behält die vorrangige" passed after 0.005 seconds.
+◇ Test "Gewinnt die eingehende Markierung, verliert die lokale – Vorschau und Ergebnis stimmen überein" started.
+✔ Test "Gewinnt die eingehende Markierung, verliert die lokale – Vorschau und Ergebnis stimmen überein" passed after 0.005 seconds.
+◇ Test "Die entmarkierte Zeile erhält eine neue lokale Änderungskennung statt der fremden" started.
+✔ Test "Die entmarkierte Zeile erhält eine neue lokale Änderungskennung statt der fremden" passed after 0.004 seconds.
+◇ Test "Ein injizierter Fehler rollt Import und Normalisierung gemeinsam zurück" started.
+✔ Test "Ein injizierter Fehler rollt Import und Normalisierung gemeinsam zurück" passed after 0.005 seconds.
+◇ Test "Ein „beide behalten"-Duplikat bleibt unmarkiert, und die verworfene Markierung wird ausgewiesen" started.
+✔ Test "Ein „beide behalten"-Duplikat bleibt unmarkiert, und die verworfene Markierung wird ausgewiesen" passed after 0.005 seconds.
+◇ Test "Ein Duplikat als künftige Standardquelle trägt in der Vorschau eine andere Identität" started.
+✔ Test "Ein Duplikat als künftige Standardquelle trägt in der Vorschau eine andere Identität" passed after 0.005 seconds.
+◇ Test "Ohne vollständige Entscheidungen liefert die Wirkungsvorschau keinen Wert" started.
+✔ Test "Ohne vollständige Entscheidungen liefert die Wirkungsvorschau keinen Wert" passed after 0.004 seconds.
+✔ Suite "Standard-Zahlungsquelle – Import und Normalisierung" passed after 0.056 seconds.
+◇ Suite "Standard-Zahlungsquelle – Persistenz" started.
+◇ Test "Nach jedem Wechsel trägt höchstens eine aktive Zeile die Markierung – auch im frischen Speicher" started.
+✔ Test "Nach jedem Wechsel trägt höchstens eine aktive Zeile die Markierung – auch im frischen Speicher" passed after 0.008 seconds.
+◇ Test "Ein erneutes Festlegen derselben Quelle ist ein No-op ohne neue Änderungskennung" started.
+✔ Test "Ein erneutes Festlegen derselben Quelle ist ein No-op ohne neue Änderungskennung" passed after 0.005 seconds.
+◇ Test "Eine unbekannte oder archivierte Ziel-ID wird abgelehnt, ohne irgendetwas zu verändern" started.
+✔ Test "Eine unbekannte oder archivierte Ziel-ID wird abgelehnt, ohne irgendetwas zu verändern" passed after 0.006 seconds.
+◇ Test "Ein injizierter Speicherfehler beim Standardwechsel hinterlässt keinen Teilzustand" started.
+✔ Test "Ein injizierter Speicherfehler beim Standardwechsel hinterlässt keinen Teilzustand" passed after 0.006 seconds.
+◇ Test "Ein Standardwechsel lässt jede bestehende Ausgabe unverändert" started.
+✔ Test "Ein Standardwechsel lässt jede bestehende Ausgabe unverändert" passed after 0.009 seconds.
+◇ Test "Archivieren der Standardquelle mit Umsetzung läuft in genau einem Schreibvorgang" started.
+✔ Test "Archivieren der Standardquelle mit Umsetzung läuft in genau einem Schreibvorgang" passed after 0.006 seconds.
+◇ Test "Ein injizierter Fehler beim Archivieren rollt Archivierung und Standardwechsel gemeinsam zurück" started.
+✔ Test "Ein injizierter Fehler beim Archivieren rollt Archivierung und Standardwechsel gemeinsam zurück" passed after 0.006 seconds.
+◇ Test "archivierenMitStandardwechsel lehnt ungültige Argumente ab, ohne irgendetwas zu verändern" started.
+✔ Test "archivierenMitStandardwechsel lehnt ungültige Argumente ab, ohne irgendetwas zu verändern" passed after 0.007 seconds.
+◇ Test "Archivieren ohne verbleibende Quelle hinterlässt keine Markierung" started.
+✔ Test "Archivieren ohne verbleibende Quelle hinterlässt keine Markierung" passed after 0.004 seconds.
+◇ Test "speichern ändert die Markierung nie – weder setzend noch löschend" started.
+✔ Test "speichern ändert die Markierung nie – weder setzend noch löschend" passed after 0.006 seconds.
+◇ Test "Archivieren und Entarchivieren über speichern umgehen die Einzigkeit nicht" started.
+✔ Test "Archivieren und Entarchivieren über speichern umgehen die Einzigkeit nicht" passed after 0.007 seconds.
+✔ Suite "Standard-Zahlungsquelle – Persistenz" passed after 0.076 seconds.
+◇ Suite "Transaktionsfehler: Fehlerinjektion und Erstschreibfall" started.
+◇ Test "Ein injizierter Speicherfehler bei einer Neuanlage lässt weder Entität noch Zähler zurück" started.
+✔ Test "Ein injizierter Speicherfehler bei einer Neuanlage lässt weder Entität noch Zähler zurück" passed after 0.003 seconds.
+◇ Test "Ein injizierter Speicherfehler bei einer Aktualisierung lässt die ursprüngliche Fassung und den Zähler unverändert" started.
+✔ Test "Ein injizierter Speicherfehler bei einer Aktualisierung lässt die ursprüngliche Fassung und den Zähler unverändert" passed after 0.004 seconds.
+◇ Test "Ein injizierter Speicherfehler bei loeschen wird nicht nachträglich in einem späteren save() mitgespeichert" started.
+✔ Test "Ein injizierter Speicherfehler bei loeschen wird nicht nachträglich in einem späteren save() mitgespeichert" passed after 0.004 seconds.
+◇ Test "Der allererste Schreibvorgang einer frischen Installation speichert Entität und Installationszustand in genau einem save()" started.
+✔ Test "Der allererste Schreibvorgang einer frischen Installation speichert Entität und Installationszustand in genau einem save()" passed after 0.003 seconds.
+◇ Test "Ein alleinstehendes erstes lesen() löst innerhalb desselben Kontexts genau einen Speichervorgang aus" started.
+✔ Test "Ein alleinstehendes erstes lesen() löst innerhalb desselben Kontexts genau einen Speichervorgang aus" passed after 0.003 seconds.
+◇ Test "Ein alleinstehendes erstes lesen() persistiert die neu erzeugte geraeteID tatsächlich über einen Neustart hinweg" started.
+✔ Test "Ein alleinstehendes erstes lesen() persistiert die neu erzeugte geraeteID tatsächlich über einen Neustart hinweg" passed after 0.011 seconds.
+✔ Suite "Transaktionsfehler: Fehlerinjektion und Erstschreibfall" passed after 0.031 seconds.
+◇ Suite "UnterkategorieRepository – Persistenz" started.
+◇ Test "Doppelter Name innerhalb derselben Elternkategorie wird abgelehnt" started.
+✔ Test "Doppelter Name innerhalb derselben Elternkategorie wird abgelehnt" passed after 0.004 seconds.
+◇ Test "Derselbe Name unter verschiedenen Elternkategorien ist erlaubt" started.
+✔ Test "Derselbe Name unter verschiedenen Elternkategorien ist erlaubt" passed after 0.005 seconds.
+◇ Test "Erneutes Speichern derselben Unterkategorie ist erlaubt (kein Konflikt mit sich selbst)" started.
+✔ Test "Erneutes Speichern derselben Unterkategorie ist erlaubt (kein Konflikt mit sich selbst)" passed after 0.004 seconds.
+◇ Test "fuerKategorie liefert nur eigene Unterkategorien, sortiert und archivierungsgefiltert" started.
+✔ Test "fuerKategorie liefert nur eigene Unterkategorien, sortiert und archivierungsgefiltert" passed after 0.007 seconds.
+◇ Test "loeschen lehnt eine durch eine Ausgabe referenzierte Unterkategorie ab" started.
+✔ Test "loeschen lehnt eine durch eine Ausgabe referenzierte Unterkategorie ab" passed after 0.005 seconds.
+✔ Suite "UnterkategorieRepository – Persistenz" passed after 0.027 seconds.
+◇ Suite "T-45/T-46 – Update-Fähigkeit nach Wegfall der Ersteinrichtung" started.
+◇ Test "T-45: Zweiter Start auf befülltem SchemaV6-Bestand erhält den vollständigen Bestand unverändert" started.
+✔ Test "T-45: Zweiter Start auf befülltem SchemaV6-Bestand erhält den vollständigen Bestand unverändert" passed after 0.021 seconds.
+◇ Test "T-46: Drei aufeinanderfolgende Öffnungszyklen verändern den vollständigen Bestand nicht" started.
+✔ Test "T-46: Drei aufeinanderfolgende Öffnungszyklen verändern den vollständigen Bestand nicht" passed after 0.027 seconds.
+✔ Suite "T-45/T-46 – Update-Fähigkeit nach Wegfall der Ersteinrichtung" passed after 0.048 seconds.
+◇ Suite "Wiederholungs-Repositories – Persistenz" started.
+◇ Test "WiederholungsSerieRepository: Revisionsvergabe bei Neuanlage und Aktualisierung" started.
+✔ Test "WiederholungsSerieRepository: Revisionsvergabe bei Neuanlage und Aktualisierung" passed after 0.004 seconds.
+◇ Test "WiederholungsRegelVersionRepository: versionen(serieID:) liefert aufsteigend nach wirksamAb sortiert" started.
+✔ Test "WiederholungsRegelVersionRepository: versionen(serieID:) liefert aufsteigend nach wirksamAb sortiert" passed after 0.005 seconds.
+◇ Test "WiederholungsVorkommnisRepository: K1-Eindeutigkeit (serieID, faelligkeitsdatum) über echten SwiftData-Rundlauf" started.
+✔ Test "WiederholungsVorkommnisRepository: K1-Eindeutigkeit (serieID, faelligkeitsdatum) über echten SwiftData-Rundlauf" passed after 0.005 seconds.
+◇ Test "WiederholungsVorkommnisRepository: vorkommnis(ausgabeID:) findet das korrekte Vorkommnis über einen echten SwiftData-Rundlauf (P8-Akzeptanzmatrix Entscheidung 3)" started.
+✔ Test "WiederholungsVorkommnisRepository: vorkommnis(ausgabeID:) findet das korrekte Vorkommnis über einen echten SwiftData-Rundlauf (P8-Akzeptanzmatrix Entscheidung 3)" passed after 0.005 seconds.
+◇ Test "Wiederholungspause: Rundtrip inklusive fortgesetzt(ab:)" started.
+✔ Test "Wiederholungspause: Rundtrip inklusive fortgesetzt(ab:)" passed after 0.004 seconds.
+✔ Suite "Wiederholungs-Repositories – Persistenz" passed after 0.025 seconds.
+◇ Suite "WiederholungsAusnahmeBearbeitung – Persistenz" started.
+◇ Test "Ausgabe-Update und Ausnahme-Markierung entstehen in genau einem save()" started.
+✔ Test "Ausgabe-Update und Ausnahme-Markierung entstehen in genau einem save()" passed after 0.006 seconds.
+◇ Test "Ein injizierter Speicherfehler hinterlässt weder eine geänderte Ausgabe noch ein markiertes Vorkommnis" started.
+✔ Test "Ein injizierter Speicherfehler hinterlässt weder eine geänderte Ausgabe noch ein markiertes Vorkommnis" passed after 0.005 seconds.
+◇ Test "Eine inkonsistente Ausgabe-/Vorkommnis-Zuordnung wird abgelehnt, kein Schreibvorgang" started.
+✔ Test "Eine inkonsistente Ausgabe-/Vorkommnis-Zuordnung wird abgelehnt, kein Schreibvorgang" passed after 0.005 seconds.
+✔ Suite "WiederholungsAusnahmeBearbeitung – Persistenz" passed after 0.017 seconds.
+◇ Suite "WiederholungsErzeugung – Persistenz" started.
+◇ Test "Ein Lauf über mehrere gleichzeitig fällige Serien schreibt alle neuen Zeilen in genau einem save()" started.
+✔ Test "Ein Lauf über mehrere gleichzeitig fällige Serien schreibt alle neuen Zeilen in genau einem save()" passed after 0.011 seconds.
+◇ Test "Ein injizierter Speicherfehler mitten in einem Mehr-Serien-Lauf hinterlässt für keine der zwei fälligen Serien einen Teilbestand" started.
+✔ Test "Ein injizierter Speicherfehler mitten in einem Mehr-Serien-Lauf hinterlässt für keine der zwei fälligen Serien einen Teilbestand" passed after 0.010 seconds.
+◇ Test "Absturz-während-Erzeugung mit mehreren fälligen Terminen derselben Serie hinterlässt keinen Teilbestand" started.
+✔ Test "Absturz-während-Erzeugung mit mehreren fälligen Terminen derselben Serie hinterlässt keinen Teilbestand" passed after 0.007 seconds.
+◇ Test "Ein Lauf ohne jede fällige Serie liefert ein leeres Ergebnis, kein Fehler" started.
+✔ Test "Ein Lauf ohne jede fällige Serie liefert ein leeres Ergebnis, kein Fehler" passed after 0.002 seconds.
+✔ Suite "WiederholungsErzeugung – Persistenz" passed after 0.032 seconds.
+◇ Suite "WiederholungsErzeugungsLauf – Persistenz" started.
+◇ Test "Zwei gleichzeitig ausgelöste durchfuehren(heute:)-Aufrufe erzeugen zusammen exakt dieselbe Menge wie ein einzelner" started.
+✔ Test "Zwei gleichzeitig ausgelöste durchfuehren(heute:)-Aufrufe erzeugen zusammen exakt dieselbe Menge wie ein einzelner" passed after 0.006 seconds.
+✔ Suite "WiederholungsErzeugungsLauf – Persistenz" passed after 0.006 seconds.
+◇ Suite "WiederholungsRegelAenderung – Persistenz" started.
+◇ Test "Schließen + Neuanlage schreiben in genau einem save()" started.
+✔ Test "Schließen + Neuanlage schreiben in genau einem save()" passed after 0.005 seconds.
+◇ Test "Ein injizierter Speicherfehler hinterlässt keinen Teilzustand" started.
+✔ Test "Ein injizierter Speicherfehler hinterlässt keinen Teilzustand" passed after 0.004 seconds.
+◇ Test "stichtag <= aktuelle wirksamAb hinterlässt keinen Schreibvorgang" started.
+✔ Test "stichtag <= aktuelle wirksamAb hinterlässt keinen Schreibvorgang" passed after 0.003 seconds.
+✔ Suite "WiederholungsRegelAenderung – Persistenz" passed after 0.013 seconds.
+◇ Suite "WiederholungsRegelAnlage – Persistenz" started.
+◇ Test "Erfolgreiche Anlage schreibt Serie und Version in genau einem save()" started.
+✔ Test "Erfolgreiche Anlage schreibt Serie und Version in genau einem save()" passed after 0.003 seconds.
+◇ Test "Ein injizierter Speicherfehler hinterlässt weder Serie noch Version noch fortgeschriebenen lokalerZaehler" started.
+✔ Test "Ein injizierter Speicherfehler hinterlässt weder Serie noch Version noch fortgeschriebenen lokalerZaehler" passed after 0.003 seconds.
+◇ Test "nacherzeugungswahlErforderlich hinterlässt keinen Schreibvorgang" started.
+✔ Test "nacherzeugungswahlErforderlich hinterlässt keinen Schreibvorgang" passed after 0.002 seconds.
+✔ Suite "WiederholungsRegelAnlage – Persistenz" passed after 0.010 seconds.
+◇ Suite "ZahlungsquelleRepository – Persistenz" started.
+◇ Test "alle(einschliesslichArchivierter:) blendet archivierte Zahlungsquellen standardmäßig aus" started.
+✔ Test "alle(einschliesslichArchivierter:) blendet archivierte Zahlungsquellen standardmäßig aus" passed after 0.005 seconds.
+◇ Test "loeschen entfernt eine unreferenzierte Zahlungsquelle endgültig" started.
+✔ Test "loeschen entfernt eine unreferenzierte Zahlungsquelle endgültig" passed after 0.004 seconds.
+◇ Test "loeschen lehnt eine durch eine Ausgabe referenzierte Zahlungsquelle ab" started.
+✔ Test "loeschen lehnt eine durch eine Ausgabe referenzierte Zahlungsquelle ab" passed after 0.005 seconds.
+✔ Suite "ZahlungsquelleRepository – Persistenz" passed after 0.014 seconds.
+✔ Test run with 675 tests in 87 suites passed after 6.610 seconds.
+[0;32m✓ Tests erfolgreich[0m
+
+Schritt 4: Architekturprüfung...
+[0;32m✓ Architekturprüfung erfolgreich[0m
+
+Schritt 5: Signing-Rückfallschutz...
+[0;32m✓ Signing-Rückfallschutz erfolgreich[0m
+
+Schritt 6: Werkzeugtests (xcstrings_werkzeug)...
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.009s
+
+OK
+Hinweis: Deutscher Quelltext-Schlüssel ohne eigenen Katalogeintrag (Fallback greift): 'Blau'
+OK: 1 Katalogschlüssel geprüft, keine Entwicklungsschlüssel-Fehler.
+
+1 Fehler:
+  - Entwicklungsschlüssel ohne übersetzten deutschen Text: 'ausgabenliste.filter.zeitraum.titel' (state='new')
+
+1 Fehler:
+  - Entwicklungsschlüssel ohne übersetzten deutschen Text: 'ausgabenliste.filter.zeitraum.titel' (state=None)
+Hinweis: Formatzeichenfolge noch nicht als übersetzt markiert: '%lld → %lld'
+OK: 1 Katalogschlüssel geprüft, keine Entwicklungsschlüssel-Fehler.
+OK: 1 Katalogschlüssel geprüft, keine Entwicklungsschlüssel-Fehler.
+
+1 Fehler:
+  - Im Code verwendeter Schlüssel fehlt im Katalog: 'regeln.formular.betrag'
+OK: 1 Katalogschlüssel geprüft, keine Entwicklungsschlüssel-Fehler.
+
+1 Fehler:
+  - Im Code verwendeter Schlüssel fehlt im Katalog: 'auswertungen.chart.summe'
+
+1 Fehler:
+  - Im Code verwendeter Schlüssel fehlt im Katalog: 'regeln.titel'
+OK: 1 Katalogschlüssel geprüft, keine Entwicklungsschlüssel-Fehler.
+FEHLER: sourceLanguage ist nicht 'de' (ist: 'en').
+[0;32m✓ Werkzeugtests erfolgreich[0m
+
+Schritt 7: Lokalisierungsprüfung...
+OK: 301 Katalogschlüssel geprüft, keine Entwicklungsschlüssel-Fehler.
+[0;32m✓ Lokalisierungsprüfung erfolgreich[0m
+
+==========================================
+[0;32mAlle Prüfungen erfolgreich[0m
+==========================================

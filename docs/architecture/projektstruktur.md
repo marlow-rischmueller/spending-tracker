@@ -33,7 +33,8 @@ app_coding_test/
 │   ├── Infrastruktur/AppRepositories.swift  # Environment-Bündel der Stammdaten-Repositories (ab P4)
 │   ├── Navigation/WurzelAnsicht.swift  # TabView über die fünf Bereiche aus F-24
 │   ├── Verwaltung/                 # Stammdatenverwaltung: Kategorien, Unterkategorien,
-│   │                               # Zahlungsquellen, F-06/F-07/F-08 (ab P4)
+│   │                               # Zahlungsquellen, F-06/F-07/F-08 (ab P4); Händler ohne Logo,
+│   │                               # F-05 (ab P9.1 Schritt 6)
 │   ├── Papierkorb/                 # Papierkorb gelöschter Ausgaben, F-10 (ab P6)
 │   ├── Sicherung/                  # Sicherungsstände, JSON-Export/-Import, F-21/F-22 (ab P6)
 │   ├── Uebersicht/, Auswertungen/  # je ein Platzhalter-View

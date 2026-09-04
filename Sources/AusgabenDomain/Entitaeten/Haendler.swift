@@ -99,6 +99,18 @@ public struct Haendler: Equatable, Hashable, Sendable {
         Self.normalisiert(anzeigename)
     }
 
+    /// I-2: Ob dieser Händler ein Schnellzugriffs-Kandidat wäre – reine Regel, keine Oberfläche.
+    /// Nimmt die bereits aufgelöste `Kategorie?` entgegen, statt selbst nachzuschlagen, damit die
+    /// Funktion zustandslos bleibt und der Aufrufer die Auflösung (inkl. „Kategorie existiert nicht
+    /// mehr") einmalig für den gesamten Bestand erledigt statt je Händler erneut. Ein Kandidat ist
+    /// nur, wer selbst nicht archiviert ist **und** eine gesetzte, noch vorhandene, nicht
+    /// archivierte Standardkategorie hat (P9.1 Schritt 9 verwendet dies für die eigentliche
+    /// Schnellzugriffsoberfläche; Schritt 6 liefert ausschließlich die Regel).
+    public func istSchnellzugriffsKandidat(standardKategorie: Kategorie?) -> Bool {
+        guard !archiviert, standardKategorieID != nil, let standardKategorie else { return false }
+        return !standardKategorie.archiviert
+    }
+
     /// Wendet dieselbe Normalisierung wie `normalisierterSuchwert()` auf einen beliebigen Text an.
     ///
     /// Als eigenständige statische Funktion, damit `HaendlerRepository.vorschlaege(fuerEingabe:)` die

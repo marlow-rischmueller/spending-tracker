@@ -1242,6 +1242,61 @@
         }
       }
     },
+    "haendler.detail.logo_vorhanden": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenes Logo"
+          }
+        }
+      }
+    },
+    "haendler.formular.standardkategorie": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standardkategorie"
+          }
+        }
+      }
+    },
+    "haendler.formular.standardkategorie.hinweis": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur ein Vorschlag für künftige Erfassungen – ändert keine bestehende Ausgabe."
+          }
+        }
+      }
+    },
+    "haendler.formular.standardkategorie.keine": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine"
+          }
+        }
+      }
+    },
+    "haendler.formular.symbol.logo_vorhanden.hinweis": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Händler hat ein eigenes Logo. Ein Symbol lässt sich erst nach dessen Entfernung wählen."
+          }
+        }
+      }
+    },
     "import.abbrechen.schaltflaeche": {
       "extractionState": "manual",
       "localizations": {
@@ -3053,6 +3108,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vergleich zum Vormonat"
+          }
+        }
+      }
+    },
+    "verwaltung.haendler.neu": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Händler"
+          }
+        }
+      }
+    },
+    "verwaltung.haendler.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Händler"
           }
         }
       }

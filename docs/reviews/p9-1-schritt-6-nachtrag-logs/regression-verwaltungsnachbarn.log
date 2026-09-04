@@ -1,0 +1,135 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Ausgaben.xcodeproj -scheme Ausgaben -destination "platform=iOS Simulator,name=iPhone 17 Pro" test-without-building "-only-testing:AusgabenUITests/VerwaltungUITests" "-only-testing:AusgabenUITests/StandardZahlungsquelleUITests" "-only-testing:AusgabenUITests/SicherungImportUITests" "-only-testing:AusgabenUITests/RegelnUITests" "-only-testing:AusgabenUITests/PapierkorbUITests" "-only-testing:AusgabenUITests/ErfassungDetailUITests"
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  Ausgaben: /Users/marlow/Documents/Bewerbungen/app_coding_test @ local
+
+2026-09-04 20:40:38.946 xcodebuild[64971:1318947] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-09-04 20:41:05.353 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:41:05.353 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:41:29.500 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:41:29.500 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:41:40.905 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:41:40.905 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:42:16.331 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:42:16.331 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:42:40.270 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:42:40.270 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:43:14.118 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:43:14.118 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:43:36.847 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:43:36.847 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:43:54.090 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:43:54.090 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:43:56.362 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:43:56.362 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:44:44.285 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:44:44.285 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:44:50.205 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:44:50.205 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:45:25.561 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:45:25.561 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:45:27.106 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:45:27.106 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:45:35.204 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:45:35.204 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:46:01.198 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:46:01.198 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:46:11.938 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:46:11.938 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:46:26.429 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:46:26.429 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:46:32.502 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:46:32.502 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:46:52.479 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:46:52.479 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:46:56.142 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:46:56.142 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:47:15.638 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:47:15.638 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:47:17.475 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:47:17.475 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:47:28.866 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:47:28.867 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:47:29.166 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:47:29.166 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:47:37.816 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:47:37.816 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:47:40.485 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:47:40.485 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:47:48.241 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:47:48.241 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:47:56.659 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:47:56.659 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:48:06.194 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:48:06.194 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:48:12.246 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:48:12.246 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:48:15.240 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:48:15.240 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:48:20.234 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:48:20.234 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:48:23.093 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:48:23.093 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:49:08.915 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:49:08.915 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:49:10.567 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-04 20:49:10.567 xcodebuild[64971:1318947] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-09-04 20:50:24.996 xcodebuild[64971:1318947] [MT] IDETestOperationsObserverDebug: 584.571 elapsed -- Testing started completed.
+2026-09-04 20:50:24.997 xcodebuild[64971:1318947] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-09-04 20:50:24.997 xcodebuild[64971:1318947] [MT] IDETestOperationsObserverDebug: 584.571 sec, +584.571 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Logs/Test/Test-Ausgaben-2026.09.04_20-40-38-+0200.xcresult
+
+Failing tests:
+	RegelnUITests.testPausierenGefolgtVonFortsetzenBleibtNachErneutemLadenLadefaehig()
+	RegelnUITests.testVergangeneTermineNacherzeugenErstelltTatsaechlichAusgabenInDerVergangenheit()
+
+** TEST EXECUTE FAILED **
+
+Testing started
+Test suite 'RegelnUITests' started on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (65176)'
+Test case 'RegelnUITests.testEinzelinstanzBearbeitenZeigtWiederkehrendHinweis()' passed on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (65176)' (23.552 seconds)
+Test suite 'ErfassungDetailUITests' started on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (65505)'
+Test case 'RegelnUITests.testInhaltAendernAendertBetragUndLaesstFaelligkeitsdatenUnveraendert()' passed on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (65176)' (46.750 seconds)
+Test case 'RegelnUITests.testJetztAktualisierenZeigtErgebnis()' passed on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (65176)' (23.959 seconds)
+Test case 'RegelnUITests.testKuenftigenTerminUeberspringenBleibtDauerhaftSichtbar()' passed on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (65176)' (33.771 seconds)
+Test case 'ErfassungDetailUITests.testBearbeitenAktualisiertDatumUnterkategorieZahlungsquelleUndNotiz()' passed on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (65505)' (115.121 seconds)
+Test case 'RegelnUITests.testNichtNacherzeugteTermineWerdenAusgewiesen()' passed on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (65176)' (40.074 seconds)
+Test case 'ErfassungDetailUITests.testDatePickerErlaubtKeineZukuenftigenMonate()' passed on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (65505)' (19.526 seconds)
+Test case 'ErfassungDetailUITests.testHaendlerVorschlagWirdBewusstUebernommen()' passed on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (65505)' (47.862 seconds)
+Test case 'RegelnUITests.testPausierenGefolgtVonFortsetzenBleibtNachErneutemLadenLadefaehig()' failed on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (65176)' (56.099 seconds)
+Test case 'RegelnUITests.testRegelAnlegenAbHeuteOhneF16DialogErscheintAlsAktiv()' passed on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (65176)' (35.385 seconds)
+Test case 'ErfassungDetailUITests.testInDenPapierkorbVerschobeneAusgabeErscheintImPapierkorbUndKannWiederhergestelltWerden()' passed on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (65505)' (42.843 seconds)
+Test case 'ErfassungDetailUITests.testPapierkorbSchaltflaecheNurBeimBearbeitenNichtBeiNeuanlage()' passed on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (65505)' (8.092 seconds)
+Test case 'ErfassungDetailUITests.testUngueltigerBetragHaeltSchnellerfassungGesperrt()' passed on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (65505)' (25.409 seconds)
+Test case 'RegelnUITests.testRegelAnlegenMitVergangenemStartdatumErzwingtF16AuswahlMitWirkungsbeschreibung()' passed on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (65176)' (46.282 seconds)
+Test case 'ErfassungDetailUITests.testUngueltigerBetragImDetailformularSperrtSpeichern()' passed on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (65505)' (25.760 seconds)
+Test suite 'StandardZahlungsquelleUITests' started on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (65505)'
+Test suite 'SicherungImportUITests' started on 'Clone 3 of iPhone 17 Pro - AusgabenUITests-Runner (66710)'
+Test case 'RegelnUITests.testRegelKuendigenErscheintInGekuendigtAbschnitt()' passed on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (65176)' (40.574 seconds)
+Test suite 'VerwaltungUITests' started on 'Clone 4 of iPhone 17 Pro - AusgabenUITests-Runner (66804)'
+Test case 'VerwaltungUITests.testAnheftenBringtKategorieInDieSchnellkategorienDerErfassung()' passed on 'Clone 4 of iPhone 17 Pro - AusgabenUITests-Runner (66804)' (18.772 seconds)
+Test suite 'PapierkorbUITests' started on 'Clone 5 of iPhone 17 Pro - AusgabenUITests-Runner (66886)'
+Test case 'SicherungImportUITests.testFortfahrenIstBeiUnentschiedenemKonfliktGesperrt()' passed on 'Clone 3 of iPhone 17 Pro - AusgabenUITests-Runner (66710)' (57.476 seconds)
+Test case 'StandardZahlungsquelleUITests.testArchivierenDerStandardquelleVerlangtEineNachfolgeentscheidung()' passed on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (65505)' (62.797 seconds)
+Test case 'VerwaltungUITests.testArchivierteKategorieWirdDurchNurAktiveAnzeigenAusgeblendet()' passed on 'Clone 4 of iPhone 17 Pro - AusgabenUITests-Runner (66804)' (22.208 seconds)
+Test case 'RegelnUITests.testRhythmusAendernZeigtErsteNeueFaelligkeitVorBestaetigung()' passed on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (65176)' (48.040 seconds)
+Test case 'SicherungImportUITests.testJetztSichernErzeugtSichtbarenNeuenStand()' passed on 'Clone 3 of iPhone 17 Pro - AusgabenUITests-Runner (66710)' (19.289 seconds)
+Test case 'PapierkorbUITests.testGeloeschteAusgabeErscheintImPapierkorbUndKannWiederhergestelltWerden()' passed on 'Clone 5 of iPhone 17 Pro - AusgabenUITests-Runner (66886)' (33.662 seconds)
+Test case 'VerwaltungUITests.testNeueKategorieKannAngelegtWerden()' passed on 'Clone 4 of iPhone 17 Pro - AusgabenUITests-Runner (66804)' (18.790 seconds)
+Test case 'StandardZahlungsquelleUITests.testEinzigeZahlungsquelleIstAlsStandardGekennzeichnet()' passed on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (65505)' (36.986 seconds)
+Test case 'VerwaltungUITests.testNeueZahlungsquelleKannAngelegtWerden()' passed on 'Clone 4 of iPhone 17 Pro - AusgabenUITests-Runner (66804)' (15.602 seconds)
+Test case 'SicherungImportUITests.testReferentiellUnvollstaendigeDateiZeigtFehlermeldungOhneNeuenSicherungsstand()' passed on 'Clone 3 of iPhone 17 Pro - AusgabenUITests-Runner (66710)' (27.075 seconds)
+Test case 'RegelnUITests.testUebersichtTrenntAktivPausiertGekuendigt()' passed on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (65176)' (39.783 seconds)
+Test case 'VerwaltungUITests.testSonstigesKannNichtArchiviertWerden()' passed on 'Clone 4 of iPhone 17 Pro - AusgabenUITests-Runner (66804)' (10.829 seconds)
+Test case 'VerwaltungUITests.testStandardkategorienSindInDerVerwaltungSichtbar()' passed on 'Clone 4 of iPhone 17 Pro - AusgabenUITests-Runner (66804)' (10.705 seconds)
+Test case 'RegelnUITests.testVergangeneTermineNacherzeugenErstelltTatsaechlichAusgabenInDerVergangenheit()' failed on 'Clone 1 of iPhone 17 Pro - AusgabenUITests-Runner (65176)' (45.305 seconds)
+Test case 'StandardZahlungsquelleUITests.testNeueErfassungWirdMitDerStandardquelleVorbelegt()' passed on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (65505)' (62.731 seconds)
+Test case 'SicherungImportUITests.testStandardquellenAbschnittZeigtVerworfeneMarkierungUndKuenftigeStandardquelleVorBestaetigung()' passed on 'Clone 3 of iPhone 17 Pro - AusgabenUITests-Runner (66710)' (55.310 seconds)
+Test case 'SicherungImportUITests.testWirkungsuebersichtIstVorDerBestaetigungSichtbarUndAbbruchHinterlaesstKeineSicherung()' passed on 'Clone 3 of iPhone 17 Pro - AusgabenUITests-Runner (66710)' (24.598 seconds)
+Test case 'StandardZahlungsquelleUITests.testStandardquelleKannAusgewaehltUndGewechseltWerden()' passed on 'Clone 2 of iPhone 17 Pro - AusgabenUITests-Runner (65505)' (56.868 seconds)
