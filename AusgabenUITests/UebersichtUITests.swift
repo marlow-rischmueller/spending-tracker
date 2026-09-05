@@ -202,21 +202,41 @@ final class UebersichtUITests: XCTestCase {
         oeffneUebersicht(app)
 
         // `JuengsteAusgabeZeile` ist als `LabeledContent { Betrag } label: { Titel/Untertitel }`
-        // gebaut – Label und Value bilden dabei zwei getrennte Accessibility-Attribute, kein einzelnes
-        // kombiniertes `label`, das beide Texte gemeinsam enthält (anders als `AusgabenZeile`, ein
-        // reiner `HStack` ohne `LabeledContent`). Der Nachweis prüft deshalb Betrag und Name/Kategorie
-        // unabhängig voneinander, analog dem bereits bestehenden Muster in
-        // `testUebersichtZeigtGesamtsummeAnzahlUndJuengsteAusgaben` oben.
-        XCTAssertTrue(
-            app.element(dasEnthaelt: "Edeka Nord").waitForExistence(timeout: 3),
-            "Die Zeile der Ausgabe mit Händler muss „Edeka Nord“ als Text zeigen."
-        )
-        XCTAssertTrue(app.element(dasEnthaelt: "12,00").exists, "Der Betrag der Händler-Ausgabe muss sichtbar sein.")
+        // gebaut. Per Accessibility-Hierarchie-Dump ermittelt: Jede Zeile ist ein `Cell` mit einem
+        // Icon-`Image`, dem Titel als `StaticText` ohne eigenen Identifier, optional der Kategorie als
+        // zweitem `StaticText` ohne Identifier, und dem Betrag als `StaticText` mit dem Identifier
+        // `uebersicht.juengste.zeile` (dem `LabeledContent`-Value-Teil) – Titel und Betrag verschmelzen
+        // nicht zu einem gemeinsamen `label` (anders als `AusgabenZeile`, ein reiner `HStack` ohne
+        // `LabeledContent`). Der Nachweis bindet deshalb Titel und Betrag an dieselbe, über den
+        // Betrags-Identifier gefundene Zelle – appweite, von der Zeile losgelöste Texttreffer (auch aus
+        // der Kategorieverteilung, die den eigenen Identifier `uebersicht.kategorien.zeile` trägt)
+        // können den Test dadurch nicht erfüllen.
+        let juengsteZeilen = app.cells.containing(.staticText, identifier: "uebersicht.juengste.zeile")
+            .allElementsBoundByIndex
 
+        guard let zeileMitHaendler = juengsteZeilen.first(where: { $0.staticTexts["Edeka Nord"].exists }) else {
+            XCTFail("Keine Zeile unter „Jüngste Ausgaben“ mit dem Titel „Edeka Nord“ gefunden.")
+            return
+        }
         XCTAssertTrue(
-            app.element(dasEnthaelt: "Lebensmittel").waitForExistence(timeout: 3),
-            "Die Zeile der Ausgabe ohne Händler muss den Kategorienamen „Lebensmittel“ als Fallback zeigen."
+            zeileMitHaendler.staticTexts["uebersicht.juengste.zeile"].label.contains("12,00"),
+            "Die Zeile mit dem Titel „Edeka Nord“ muss in derselben Zeile den Betrag 12,00 € zeigen, tatsächlich: \(zeileMitHaendler.staticTexts["uebersicht.juengste.zeile"].label)"
         )
-        XCTAssertTrue(app.element(dasEnthaelt: "8,00").exists, "Der Betrag der Ausgabe ohne Händler muss sichtbar sein.")
+
+        guard let zeileOhneHaendler = juengsteZeilen.first(where: { $0.staticTexts["Lebensmittel"].exists }) else {
+            XCTFail("Keine Zeile unter „Jüngste Ausgaben“ mit dem primären Fallback-Titel „Lebensmittel“ gefunden.")
+            return
+        }
+        XCTAssertTrue(
+            zeileOhneHaendler.staticTexts["uebersicht.juengste.zeile"].label.contains("8,00"),
+            "Die Zeile mit dem Titel „Lebensmittel“ muss in derselben Zeile den Betrag 8,00 € zeigen, tatsächlich: \(zeileOhneHaendler.staticTexts["uebersicht.juengste.zeile"].label)"
+        )
+        // Beide Zeilen sind bereits durch ihren jeweils exklusiven Titel als unterschiedliche Zeilen
+        // belegt: Die Händler-Zeile trägt „Sonstiges“ als Untertitel, nicht „Lebensmittel“ – eine
+        // XCUIElement-Gleichheitsprüfung ist dafür nicht nötig (`XCUIElement` ist nicht `Equatable`).
+        XCTAssertFalse(
+            zeileMitHaendler.staticTexts["Lebensmittel"].exists,
+            "Die Händler-Zeile darf nicht zugleich den Fallback-Titel „Lebensmittel“ tragen."
+        )
     }
 }

@@ -18,31 +18,31 @@ ExtractAppIntentsMetadata (in target 'AusgabenTests' from project 'Ausgaben' at 
 
 CodeSign /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/PlugIns/AusgabenTests.xctest (in target 'AusgabenTests' from project 'Ausgaben' at path '/Users/marlow/Documents/Bewerbungen/app_coding_test/Ausgaben.xcodeproj')
     cd /Users/marlow/Documents/Bewerbungen/app_coding_test
-    
+
     Signing Identity:     "Sign to Run Locally"
-    
+
     /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/PlugIns/AusgabenTests.xctest
 
 CodeSign /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/Ausgaben.debug.dylib (in target 'Ausgaben' from project 'Ausgaben' at path '/Users/marlow/Documents/Bewerbungen/app_coding_test/Ausgaben.xcodeproj')
     cd /Users/marlow/Documents/Bewerbungen/app_coding_test
-    
+
     Signing Identity:     "Sign to Run Locally"
-    
+
     /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/Ausgaben.debug.dylib
 
 CodeSign /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/__preview.dylib (in target 'Ausgaben' from project 'Ausgaben' at path '/Users/marlow/Documents/Bewerbungen/app_coding_test/Ausgaben.xcodeproj')
     cd /Users/marlow/Documents/Bewerbungen/app_coding_test
-    
+
     Signing Identity:     "Sign to Run Locally"
-    
+
     /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/__preview.dylib
 /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app/__preview.dylib: replacing existing signature
 
 CodeSign /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app (in target 'Ausgaben' from project 'Ausgaben' at path '/Users/marlow/Documents/Bewerbungen/app_coding_test/Ausgaben.xcodeproj')
     cd /Users/marlow/Documents/Bewerbungen/app_coding_test
-    
+
     Signing Identity:     "Sign to Run Locally"
-    
+
     /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app
 
 Validate /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/Ausgaben.app (in target 'Ausgaben' from project 'Ausgaben' at path '/Users/marlow/Documents/Bewerbungen/app_coding_test/Ausgaben.xcodeproj')
@@ -109,16 +109,16 @@ Copy /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhe
 
 CodeSign /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/AusgabenUITests-Runner.app/PlugIns/AusgabenUITests.xctest (in target 'AusgabenUITests' from project 'Ausgaben' at path '/Users/marlow/Documents/Bewerbungen/app_coding_test/Ausgaben.xcodeproj')
     cd /Users/marlow/Documents/Bewerbungen/app_coding_test
-    
+
     Signing Identity:     "Sign to Run Locally"
-    
+
     /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/AusgabenUITests-Runner.app/PlugIns/AusgabenUITests.xctest
 
 CodeSign /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/AusgabenUITests-Runner.app (in target 'AusgabenUITests' from project 'Ausgaben' at path '/Users/marlow/Documents/Bewerbungen/app_coding_test/Ausgaben.xcodeproj')
     cd /Users/marlow/Documents/Bewerbungen/app_coding_test
-    
+
     Signing Identity:     "Sign to Run Locally"
-    
+
     /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/AusgabenUITests-Runner.app
 /Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Build/Products/Debug-iphonesimulator/AusgabenUITests-Runner.app: replacing existing signature
 

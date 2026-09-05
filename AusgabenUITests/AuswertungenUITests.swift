@@ -801,6 +801,93 @@ final class AuswertungenUITests: XCTestCase {
             "Bei neun Posten (acht Händler + „Ohne Händler“) muss der neunte in „Weitere“ zusammengefasst werden."
         )
 
+        // Fachliche Vervollständigung (Akzeptanzmatrix T-41): Beträge je Zeile, nicht nur die bloße
+        // Textexistenz. Jede Zeile der Händlerverteilung ist ein `Cell`, das genau zwei
+        // `StaticText`-Kinder enthält – den Namen (kein eigener Identifier, `LabeledContent`s
+        // Label-Teil) und den Betrag (Identifier `auswertungen.haendler.zeile`, der Value-Teil; per
+        // Accessibility-Hierarchie-Dump ermittelt, `LabeledContent` verschmilzt Label und Value hier
+        // nicht zu einem gemeinsamen `label`). `cells.containing(.staticText, identifier:)` bindet
+        // jede Prüfung an ihre eigene Zelle, kein appweiter, von der Zeile losgelöster Texttreffer.
+        //
+        // SwiftUI `List` materialisiert Zeilen lazy (dokumentierter Fallstrick „Lists sind lazy",
+        // `docs/testing/README.md`, vgl. `scrolleBisSichtbar` oben): Bei neun Posten plus dem 200pt
+        // hohen Kreisdiagramm passen nicht alle Zeilen gleichzeitig auf den Bildschirm. Der Nachweis
+        // ermittelt deshalb ausdrücklich nur die an der jeweiligen Scrollposition tatsächlich
+        // sichtbaren Zeilen und rollt gezielt weiter, bis alle erwarteten neun Namen erfasst sind –
+        // kein Retry auf eine fehlgeschlagene Assertion, sondern das für virtualisierte Listen
+        // notwendige Durchblättern, mit fester Obergrenze statt endloser Wiederholung.
+        func nameUndBetrag(inZeile zelle: XCUIElement) -> (name: String, betrag: String) {
+            let betragText = zelle.staticTexts["auswertungen.haendler.zeile"]
+            let nameText = zelle.staticTexts.allElementsBoundByIndex.first {
+                $0.identifier != "auswertungen.haendler.zeile"
+            }
+            return (nameText?.label ?? "", betragText.label)
+        }
+        func centsAusBetragstext(_ text: String) -> Int? {
+            let bereinigt = text.filter { $0.isNumber || $0 == "," }
+            let teile = bereinigt.split(separator: ",")
+            guard teile.count == 2, let euro = Int(teile[0]), let cent = Int(teile[1]) else { return nil }
+            return euro * 100 + cent
+        }
+
+        let erwarteteZeilenAnzahl = 9
+        var sichtbareZeilenNachName: [String: String] = [:]
+        var scrollVersuche = 0
+        let maxScrollVersuche = 12
+        while sichtbareZeilenNachName.count < erwarteteZeilenAnzahl && scrollVersuche < maxScrollVersuche {
+            let zellen = app.cells.containing(.staticText, identifier: "auswertungen.haendler.zeile")
+                .allElementsBoundByIndex
+            for zelle in zellen {
+                let (name, betrag) = nameUndBetrag(inZeile: zelle)
+                if !name.isEmpty {
+                    sichtbareZeilenNachName[name] = betrag
+                }
+            }
+            if sichtbareZeilenNachName.count >= erwarteteZeilenAnzahl { break }
+            app.swipeUp()
+            scrollVersuche += 1
+        }
+        // Scrollversatz zurücksetzen, bevor unten wieder auf das Picker-Segment „Kategorien“ getippt
+        // wird – dasselbe dokumentierte Muster wie bei den übrigen Scroll-Stellen in dieser Datei.
+        for _ in 0..<scrollVersuche {
+            app.swipeDown()
+        }
+
+        XCTAssertEqual(
+            sichtbareZeilenNachName.count, erwarteteZeilenAnzahl,
+            "Bei acht Händlern plus „Ohne Händler“ müssen genau neun Zeilen (Top 8 + „Weitere“) über den gesamten Scrollbereich sichtbar sein, tatsächlich gefunden: \(sichtbareZeilenNachName.keys.sorted())"
+        )
+
+        guard let ohneHaendlerBetrag = sichtbareZeilenNachName["Ohne Händler"] else {
+            XCTFail("Kein Posten „Ohne Händler“ unter den Händlerverteilungszeilen gefunden.")
+            return
+        }
+        XCTAssertTrue(
+            ohneHaendlerBetrag.contains("50,00"),
+            "Der Posten „Ohne Händler“ muss 50,00 € zeigen (die einzige Ausgabe ohne Händler), tatsächlich: \(ohneHaendlerBetrag)"
+        )
+
+        guard let weitereBetrag = sichtbareZeilenNachName["Weitere"] else {
+            XCTFail("Kein Posten „Weitere“ unter den Händlerverteilungszeilen gefunden.")
+            return
+        }
+        XCTAssertTrue(
+            weitereBetrag.contains("13,00"),
+            "„Weitere“ muss den neunten, kleinsten Posten (13,00 €, „Haendleracht“) zusammenfassen, tatsächlich: \(weitereBetrag)"
+        )
+
+        let summeAllerZeilenCent = sichtbareZeilenNachName.values.reduce(0) { summe, betrag in
+            summe + (centsAusBetragstext(betrag) ?? 0)
+        }
+        guard let gesamtsummeCent = centsAusBetragstext(gesamtsummeText) else {
+            XCTFail("Konnte die angezeigte Gesamtsumme „\(gesamtsummeText)“ nicht als Betrag lesen.")
+            return
+        }
+        XCTAssertEqual(
+            summeAllerZeilenCent, gesamtsummeCent,
+            "Die Summe aller sichtbaren Händlerverteilungszeilen (\(summeAllerZeilenCent) Cent) muss exakt der angezeigten Gesamtsumme (\(gesamtsummeCent) Cent) entsprechen."
+        )
+
         XCTAssertEqual(
             app.descendants(matching: .any)["auswertungen.gesamtsumme"].label, gesamtsummeText,
             "Die Gesamtsumme darf sich durch die reine Anzeigeumschaltung nicht ändern."
