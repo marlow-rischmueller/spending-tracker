@@ -3048,6 +3048,46 @@
         }
       }
     },
+    "sicherung.startpruefung.hinweis": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Start wurde geprüft, ob zu jedem Händler mit eigenem Logo auch die passende Bilddatei vorliegt. Ein erneuter Import derselben Sicherung stellt die genannten Logos wieder her. Der übrige Datenbestand ist vollständig."
+          }
+        }
+      }
+    },
+    "sicherung.startpruefung.luecken": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Logos fehlen seit dem letzten Import"
+          }
+        }
+      }
+    },
+    "sicherung.startpruefung.verstanden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinweis ausblenden"
+          }
+        }
+      }
+    },
+    "sicherung.startpruefung.vorheriger_bestand": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Logodateien von vor der letzten Wiederherstellung werden weiterhin aufbewahrt, bis alle Logos wieder vollständig sind."
+          }
+        }
+      }
+    },
     "sicherung.titel": {
       "extractionState": "manual",
       "localizations": {

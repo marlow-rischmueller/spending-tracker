@@ -239,21 +239,11 @@ public struct HaendlerLogoImportAblauf: Sendable {
         }
 
         // MARK: P4 – Abgleich und Bericht
-        var luecken: [LogoDateiFehler] = []
-        for haendler in endbestand {
-            guard let deskriptor = haendler.logo else { continue }
-            let befund = await logoSpeicher.befund(haendlerID: haendler.metadaten.id, deskriptor: deskriptor)
-            switch befund {
-            case .gueltig:
-                continue
-            case .fehlt:
-                luecken.append(LogoDateiFehler(haendlerID: haendler.metadaten.id, art: .dateiFehlt))
-            case .pruefsummeAbweichend:
-                luecken.append(LogoDateiFehler(haendlerID: haendler.metadaten.id, art: .pruefsummeAbweichend))
-            case .nichtLesbar:
-                luecken.append(LogoDateiFehler(haendlerID: haendler.metadaten.id, art: .nichtLesbar))
-            }
-        }
+        //
+        // Dieselbe Prüflogik verwendet der App-Start (`HaendlerLogoStartpruefung`), damit ein nach
+        // dem Commit abgebrochener Import beim nächsten Start dieselben Lücken meldet wie hier
+        // (Matrix Abschnitt 6, Opus-Review-Befund B-13).
+        let luecken = await HaendlerLogoAbgleich.luecken(haendler: endbestand, logoSpeicher: logoSpeicher)
 
         let vollstaendig =
             bereitstellungsFehler.isEmpty && uebernahmeFehler.isEmpty && luecken.isEmpty

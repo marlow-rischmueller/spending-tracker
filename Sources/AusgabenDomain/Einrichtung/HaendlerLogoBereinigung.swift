@@ -13,6 +13,15 @@ import Foundation
 /// auf. Zusätzlich setzt sie aus, solange ein zurückgestellter Bestand (`Haendlerlogos.vorherig/`)
 /// existiert – dann ist ein Import unvollständig geblieben und der Bestand noch in Reparatur.
 ///
+/// **Dieses Aussetzen ist befristet, nicht dauerhaft (Opus-Review-Befund B-8).** Früher konnte ein
+/// verbliebenes `.vorherig/` die Bereinigung unbemerkt für immer stilllegen: Nur ein vollständig
+/// erfolgreicher Wiederherstellungsimport räumte es, ein Zusammenführen nie. Seit dem
+/// Logo-Importabschluss gilt die Regel aus `HaendlerLogoStartpruefung`: Der Rückstellbestand wird
+/// genau so lange aufbewahrt, wie mindestens eine Händlerzeile mit Logo-Deskriptor keine gültige
+/// Datei hat, und sonst beim nächsten Start entfernt. Weil die Startprüfung **vor** dieser
+/// Bereinigung läuft, ist das Aussetzen damit an einen sichtbar berichteten, reparierbaren Zustand
+/// gebunden statt an einen stillen Dauerzustand.
+///
 /// Die Arbeitsverzeichnisse `.eingehend/` und `.vorherig/` kann sie ohnehin nicht erfassen:
 /// `HaendlerLogoSpeicher.vorhandeneLiveDateien()` liest ausschließlich reguläre `<UUID>.jpg`-Dateien
 /// direkt im Live-Verzeichnis.

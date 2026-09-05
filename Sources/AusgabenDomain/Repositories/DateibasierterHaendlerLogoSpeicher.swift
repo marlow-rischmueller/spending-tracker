@@ -210,26 +210,44 @@ public actor DateibasierterHaendlerLogoSpeicher: HaendlerLogoSpeicher {
     }
 
     public func liveVerzeichnisZurueckstellen() throws {
-        guard dateiverwaltung.fileExists(atPath: live.path) else {
-            try Self.verzeichnisAnlegen(live)
-            return
-        }
-        // Ein bereits vorhandenes `.vorherig/` stammt aus einem früheren, unvollständig gebliebenen
-        // Import. Es zu überschreiben würde genau den Bestand vernichten, den es schützen soll –
-        // deshalb bleibt der ältere Rückweg erhalten und der aktuelle Live-Bestand wandert
-        // hineinverschoben, Datei für Datei.
-        if dateiverwaltung.fileExists(atPath: vorherig.path) {
-            for haendlerID in Self.haendlerIDs(in: live, dateiverwaltung: dateiverwaltung) {
-                let ziel = vorherig.appendingPathComponent(dateiname(haendlerID))
-                if !dateiverwaltung.fileExists(atPath: ziel.path) {
-                    try dateiverwaltung.moveItem(at: liveURL(haendlerID), to: ziel)
-                }
-            }
-            try? dateiverwaltung.removeItem(at: live)
-        } else {
-            try dateiverwaltung.moveItem(at: live, to: vorherig)
-        }
         try Self.verzeichnisAnlegen(live)
+        let liveDateien = Self.haendlerIDs(in: live, dateiverwaltung: dateiverwaltung)
+        // Ohne Live-Dateien gibt es nichts zurückzustellen – und dann entsteht auch **kein** leeres
+        // `.vorherig/`. Andernfalls meldete `zurueckgestelltesVorhanden()` einen Rückweg, den es gar
+        // nicht gibt, und die Verwaisten-Bereinigung setzte grundlos aus.
+        guard !liveDateien.isEmpty else { return }
+
+        try Self.verzeichnisAnlegen(vorherig)
+        for haendlerID in liveDateien {
+            let ziel = vorherig.appendingPathComponent(dateiname(haendlerID))
+            guard !dateiverwaltung.fileExists(atPath: ziel.path) else {
+                // **Namenskollision** (Opus-Review-Befund B-10). Ein bereits vorhandenes `.vorherig/`
+                // stammt aus einem früheren, unvollständig gebliebenen Import; sein Eintrag ist der
+                // ältere und damit der letzte vollständig bekannte Stand vor jenem Import. Er gewinnt
+                // und wird nicht überschrieben – sonst vernichtete der zweite Fehlversuch genau den
+                // Bestand, den der erste gerettet hat.
+                //
+                // Die kollidierende Live-Datei wird dabei **nicht gelöscht**, sondern bleibt liegen.
+                // Sie stammt aus dem unfertigen Zwischenstand jenes ersten Imports. Drei Fälle sind
+                // danach möglich (Opus-Nachprüfung N-5 – die frühere Aufzählung nannte nur die
+                // ersten beiden und beanspruchte dennoch Vollständigkeit):
+                //
+                // 1. Die Händlerzeile trägt nach dem Import denselben Deskriptor – dann überschreibt
+                //    Phase 3 die Datei unmittelbar.
+                // 2. Die Händlerzeile gibt es nicht mehr – dann ist die Datei verwaist und wird von
+                //    der Bereinigung erfasst.
+                // 3. Die Händlerzeile existiert weiter, trägt aber **keinen** Logo-Deskriptor mehr –
+                //    dann bleibt die Datei dauerhaft liegen: Phase 3 kennt sie nicht, und die
+                //    Bereinigung erfasst sie nicht, weil deren UUID zu einem bekannten Händler
+                //    gehört. Das ist folgenlos, aber nicht schön: Kein Codepfad liest eine Datei ohne
+                //    Deskriptor, es kann also weder ein falsches Bild angezeigt noch eines exportiert
+                //    werden. Ein Aufräumen dieses Falls ist als Folgearbeit vermerkt.
+                //
+                // Verloren geht in keinem der drei Fälle etwas: Gelöscht wird hier nichts mehr.
+                continue
+            }
+            try dateiverwaltung.moveItem(at: liveURL(haendlerID), to: ziel)
+        }
     }
 
     public func zurueckgestelltesEntfernen() throws {

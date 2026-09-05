@@ -27,6 +27,9 @@ struct AusgabenApp: App {
     /// Seit P7: hält die app-weit geteilte `WiederholungsErzeugungsLauf`-Instanz (Entscheidung 8/10
     /// der P7-Akzeptanzmatrix) und leitet die automatischen Auslöser aus ADR-005 §4.5 weiter.
     @State private var wiederholungsAusloeser: WiederholungsErzeugungsAusloeser?
+    /// Ergebnis des P4-Abgleichs beim Start (Matrix Abschnitt 6, B-13). Wird im Hintergrund gefüllt
+    /// und von `SicherungenAnsicht` angezeigt.
+    @State private var logoStartbefund = LogoStartbefund()
     @Environment(\.scenePhase) private var scenePhase
 
     private let uhr: any Uhr = SystemUhr()
@@ -65,6 +68,7 @@ struct AusgabenApp: App {
                 }
             }
             .environment(\.appRepositories, repositories)
+            .environment(\.logoStartbefund, logoStartbefund)
             .task {
                 await initialisieren()
             }
@@ -135,6 +139,7 @@ struct AusgabenApp: App {
 
             if verwendetTestSpeicher {
                 try await seedeWiederholungsTestserieFallsAngefordert(speicher: speicher, heute: uhr.heute())
+                try await seedeLogoLueckeFallsAngefordert(speicher: speicher, heute: uhr.heute())
             }
 
             // Eine einzige, app-weite `WiederholungsErzeugungsLauf`-Instanz (Entscheidung 8/10 der
@@ -205,12 +210,28 @@ struct AusgabenApp: App {
             Task {
                 try? await PapierkorbBereinigung().bereinigen(ausgabeRepository: speicher, heute: uhr.heute())
             }
-            // Verwaisten-Bereinigung der Logodateien (Matrix Abschnitt 7, T-33). **Dies ist der
-            // einzige Aufruf im gesamten Projekt** – insbesondere ruft der Importpfad sie nicht auf,
-            // womit die Zusicherung „läuft nie unmittelbar nach einem Import" strukturell und nicht
-            // nur zeitlich gilt. Best-Effort im Hintergrund wie die Papierkorb-Bereinigung: Ein
-            // Fehlschlag darf den App-Start nicht blockieren, der nächste Start holt ihn nach.
+            // P4-Abgleich beim Start und anschließende Verwaisten-Bereinigung der Logodateien
+            // (Matrix Abschnitt 6 und 7, T-33, Opus-Review-Befunde B-13 und B-8).
+            //
+            // **Beide laufen in genau dieser Reihenfolge in einem gemeinsamen Hintergrund-Task.**
+            // Die Startprüfung entscheidet, ob ein zurückgestellter Bestand noch gebraucht wird;
+            // erst danach darf die Bereinigung laufen, die bei vorhandenem Rückstellbestand aussetzt.
+            // Umgekehrt bliebe die Bereinigung dauerhaft stillgelegt (B-8).
+            //
+            // Best-Effort im Hintergrund wie die Papierkorb-Bereinigung: Ein Fehlschlag darf den
+            // App-Start nicht blockieren, der nächste Start holt ihn nach. Der Task startet erst in
+            // Phase 2, nach der vollständigen Veröffentlichung – ein fehlgeschlagener
+            // Initialisierungsversuch hinterlässt deshalb keinen laufenden Abgleich.
+            //
+            // **Dies ist der einzige Aufruf der Bereinigung im gesamten Projekt** – insbesondere ruft
+            // der Importpfad sie nicht auf, womit die Zusicherung „läuft nie unmittelbar nach einem
+            // Import" strukturell und nicht nur zeitlich gilt.
             Task {
+                if let befund = try? await HaendlerLogoStartpruefung().pruefen(
+                    haendlerRepository: speicher, logoSpeicher: haendlerLogos)
+                {
+                    logoStartbefund.setzen(befund)
+                }
                 try? await HaendlerLogoBereinigung().bereinigen(
                     haendlerRepository: speicher, logoSpeicher: haendlerLogos)
             }
@@ -249,6 +270,36 @@ struct AusgabenApp: App {
     /// ein garantiertes No-op und bleibt nur zur Wahrung des kleinstmöglichen Diffs bestehen, statt der
     /// dahinterliegenden Voraussetzung („Standardkategorien vorhanden“) einen zweiten, nun
     /// überflüssigen Schreibpfad zu geben.
+    /// Testhook für die sichtbare Startmeldung des P4-Abgleichs (B-13): legt einen Händler an, dessen
+    /// Logo-Deskriptor auf eine Datei zeigt, die es **nicht** gibt.
+    ///
+    /// Genau der Zustand, den ein nach dem Datenbank-Commit abgebrochener Import hinterlässt. Er lässt
+    /// sich aus einem UI-Test sonst nicht herstellen: Das Logo-Verzeichnis liegt im Sandkasten der App
+    /// unter einem zufälligen Namen und ist vom Testläufer aus nicht adressierbar.
+    ///
+    /// Der Hook schreibt ausschließlich einen regulären Händler über den echten Repository-Vertrag –
+    /// er umgeht keine Prüfung, ersetzt keine Logik und wirkt nur gemeinsam mit dem isolierten
+    /// UI-Test-Speicher. Die Startprüfung selbst läuft unverändert.
+    private func seedeLogoLueckeFallsAngefordert(speicher: SwiftDataSpeicher, heute: Kalendertag) async throws {
+        guard ProcessInfo.processInfo.environment["UI_TESTS_LOGO_LUECKE"] == "1" else { return }
+        let repository: any HaendlerRepository = speicher
+        // Ein Deskriptor mit einer Prüfsumme, zu der nie eine Datei geschrieben wurde.
+        let deskriptor = HaendlerLogo.fuer(daten: Data("ui-test-luecke".utf8))
+        _ = try await repository.speichern(
+            try Haendler(
+                metadaten: try EntitaetsMetadaten(
+                    id: UUID(),
+                    erstelltAm: heute,
+                    geaendertAm: heute,
+                    aenderungskennung: Aenderungskennung(revision: 0, geraeteID: UUID())
+                ),
+                anzeigename: "Testhaendler ohne Logodatei",
+                logo: deskriptor
+            ),
+            heute: heute
+        )
+    }
+
     private func seedeWiederholungsTestserieFallsAngefordert(speicher: SwiftDataSpeicher, heute: Kalendertag)
         async throws
     {

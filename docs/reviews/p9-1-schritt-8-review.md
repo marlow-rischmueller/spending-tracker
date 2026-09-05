@@ -59,16 +59,24 @@ revidieren, deshalb kein `REPLAN_REQUIRED`."
 | **B-6** | `rueckstellbestandErhalten` stammte aus einem Merker statt aus der tatsächlichen Abfrage. Zwei Zweige lagen dadurch falsch: leeres Live-Verzeichnis (Flag gesetzt, obwohl nichts zurückgestellt wurde) und Wurf mitten im Verschieben (Flag nicht gesetzt, obwohl bereits Dateien gesichert waren). |
 | **B-7** | Der Bericht über die Vorab-Sicherung bekam den **Nachbestand** zum Auflösen der Namen. Nach einer vollständigen Wiederherstellung existieren die betroffenen IDs dort meist nicht mehr – die Anzeige fiel auf rohe UUIDs zurück, genau in dem Fall, in dem sie einen lückenhaften Rückweg benennt. |
 
-### 2.3 Als Folgearbeit eingeordnet (nicht Teil dieser Paketphase)
+### 2.3 Weitere Erstbefunde
+
+**Korrektur der ursprünglichen Einordnung.** Diese Befunde wurden zunächst pauschal als Folgearbeit
+zurückgestellt. Das war falsch: CLAUDE.md §8 lässt die Zurückstellung nicht blockierender Punkte
+ausdrücklich nur für **neue Befunde der Nachprüfung** zu (»Neue Befunde der Nachprüfung werden
+dokumentiert und nur dann in derselben Paketphase behoben, wenn …«). B-8 bis B-13 stammen aus dem
+**ersten vollständigen Review** und fallen damit unter die Regel darüber: »Nach einem vollständigen
+Opus-Review werden alle Befunde zuerst in einem einzigen Fix-Commit gebündelt.« Sie wurden deshalb in
+einer zweiten gebündelten Runde (Abschnitt 6) einzeln bearbeitet und entschieden.
 
 | ID | Befund | Einordnung |
 |---|---|---|
-| **B-8** | Ein `.vorherig/` aus einem gescheiterten Wiederherstellungsimport wird nur von einem vollständig erfolgreichen Wiederherstellungsimport geräumt; ein Merge-Import räumt es nie. Solange es liegt, ist die Verwaisten-Bereinigung dauerhaft ausgesetzt, ohne dass das sichtbar wäre. | Kein Datenverlust, stiller Dauerzustand |
-| **B-9** | Die angeheftete Vorab-Sicherung enthält nun alle Logos als Base64 (≈ +33 %). Bei 50 Händlern à 256 KB sind das ~17 MB je Import, dauerhaft im App-Container. Der neue Größenhinweis betrifft nur die geteilte Datei. | Bekannte Grenze, zu dokumentieren |
-| **B-10** | `liveVerzeichnisZurueckstellen()` löscht im Zweig „`.vorherig/` existiert bereits" auch die Live-Dateien, die wegen eines gleichnamigen älteren Eintrags nicht verschoben wurden. Die Entscheidung „der ältere Rückweg gewinnt" ist begründet, der verworfene Zwischenstand aber undokumentiert und ungetestet. | Schritt-7-Code, Schritt 8 ist sein erster Nutzer |
+| **B-8** | Ein `.vorherig/` aus einem gescheiterten Wiederherstellungsimport wird nur von einem vollständig erfolgreichen Wiederherstellungsimport geräumt; ein Merge-Import räumt es nie. Solange es liegt, ist die Verwaisten-Bereinigung dauerhaft ausgesetzt, ohne dass das sichtbar wäre. | **In Runde 2 behoben** (Abschnitt 6) |
+| **B-9** | Die angeheftete Vorab-Sicherung enthält nun alle Logos als Base64 (≈ +33 %). Bei 50 Händlern à 256 KB sind das ~17 MB je Import, dauerhaft im App-Container. Der neue Größenhinweis betrifft nur die geteilte Datei. | **In Runde 2 geprüft und mit konkreter Grenze geschlossen** (Abschnitt 6) |
+| **B-10** | `liveVerzeichnisZurueckstellen()` löscht im Zweig „`.vorherig/` existiert bereits" auch die Live-Dateien, die wegen eines gleichnamigen älteren Eintrags nicht verschoben wurden. Die Entscheidung „der ältere Rückweg gewinnt" ist begründet, der verworfene Zwischenstand aber undokumentiert und ungetestet. | **In Runde 2 behoben** (Abschnitt 6) |
 | **B-11** | Scheitert bei Vollerfolg `zurueckgestelltesEntfernen()`, blieb `.vorherig/` unsichtbar liegen und legte die Bereinigung still. | **In dieser Runde mitbehoben** |
 | **B-12** | Doku-Ungenauigkeit in `SicherungsDatei`: `haendlerLogos` sei „stets leer bei einer eingelesenen Formatversion-1-Datei" – tatsächlich liest `decodeIfPresent` das Feld versionsunabhängig. Fachlich harmlos. | **In dieser Runde mitbehoben** |
-| **B-13** | Matrix-Zeile 807 („Abbruch nach dem DB-Commit → nächster App-Start führt den P4-Abgleich erneut aus") ist nicht implementiert; es gibt keinen P4-Lauf beim Start. I-10 („in der Verwaltung sichtbar") ist über die E-7-Anzeige „Logo nicht lesbar" erfüllt, der Matrix-Wortlaut nicht. | Abweichung ausdrücklich benannt |
+| **B-13** | Matrix-Zeile 807 („Abbruch nach dem DB-Commit → nächster App-Start führt den P4-Abgleich erneut aus") ist nicht implementiert; es gibt keinen P4-Lauf beim Start. I-10 („in der Verwaltung sichtbar") ist über die E-7-Anzeige „Logo nicht lesbar" erfüllt, der Matrix-Wortlaut nicht. | **In Runde 2 umgesetzt** (Abschnitt 6) |
 
 ### 2.4 Vom Reviewer benannte Testlücken
 
@@ -164,10 +172,14 @@ Anforderung bedeuten. **Keiner der drei Punkte erfüllt ein Blockerkriterium.**
 | **N-2** | Der in dieser Fix-Runde neu geschriebene Kommentar zur Löschbedingung behauptete, ein `.vorherig/` aus einem früheren Import bleibe unangetastet. Tatsächlich verschmilzt `liveVerzeichnisZurueckstellen()` beide Stände, und ein vollständig erfolgreicher Lauf entfernt sie gemeinsam. Reine Dokumentationsfrage, Verhalten unverändert und bereits geprüft. | **In dieser Runde korrigiert.** Kein Blockerkriterium, aber ein selbst verfasster, sachlich falscher Kommentar; ihn stehen zu lassen widerspräche CLAUDE.md §9. Der Kommentar beschreibt jetzt das tatsächliche Verhalten samt Begründung. |
 | **N-3** | Theoretisch: Ein doppelter Eintrag für Händler A und ein gültiger Eintrag für Händler B mit identischen Bytes könnten dazu führen, dass A eine (nachweislich korrekte) Datei erhält, obwohl A als `doppelterEintrag` gemeldet wurde. Der Zustand ist besser als die gemeldete Lücke, nur die Meldung passt nicht mehr. | **Folgearbeit.** Vom Reviewer als „extrem konstruiert, kein Risiko" eingeordnet. |
 
-## 5. Finales Urteil
+## 5. Urteil der ersten Nachprüfung
 
-**`APPROVED`** (Nachprüfung derselben Sitzung, nach vollständiger Behebung von B-1 bis B-7 ohne
-Regression).
+**`APPROVED`** für B-1 bis B-7 (Nachprüfung derselben Sitzung, ohne Regression).
+
+> **Dieses Urteil schloss das Paket noch nicht ab.** Es bezog sich ausschließlich auf die
+> nachgebesserten Befunde B-1 bis B-7. Die übrigen Erstbefunde B-8 bis B-13 waren zu diesem Zeitpunkt
+> zu Unrecht als Folgearbeit zurückgestellt (siehe die Korrektur in Abschnitt 2.3) und wurden erst in
+> Runde 2 bearbeitet. Das abschließende Urteil des Pakets steht in Abschnitt 7.
 
 ### 5.1 Prüfläufe nach der letzten Änderung
 
@@ -191,3 +203,183 @@ Regression).
   nur analytisch beurteilt. Beides ist ausschließlich am Gerät belegbar.
 - Offene Folgearbeit: B-8, B-9 (in ADR-007 §4.6a als bekannte Grenze dokumentiert), B-10, B-13
   (in `docs/testing/README.md` benannt), N-1 und N-3.
+
+## 6. Zweite gebündelte Runde: die übrigen Erstbefunde
+
+Auftrag: B-8, B-9, B-10 und B-13 einzeln bearbeiten und entscheiden. Kein Schritt 9, kein Push, keine
+Geräteprüfung. N-1 und N-3 bleiben als **neue Nachprüfungsbefunde** korrekt Folgearbeit.
+
+**Vorab geprüft, ob eine Umplanung nötig wäre:** Keiner der vier Punkte verlangt eine Änderung der
+Akzeptanzmatrix, des Schemas, der Merge-Regeln oder einen Architekturumbau. B-13 **setzt** die
+Matrix-Zusicherung aus Abschnitt 6 erstmals um, statt sie zu ändern; B-8 und B-10 präzisieren einen
+Randfall, den E-9 offen lässt; B-9 ist Dokumentation. Ein gezielter beratender Opus-Rat war deshalb
+nicht erforderlich.
+
+### 6.1 B-13 – P4-Abgleich beim App-Start
+
+Der Abgleich aus Phase 4 liegt jetzt als eigener, reiner Baustein `HaendlerLogoAbgleich` vor und wird
+von **beiden** Aufrufern verwendet: vom Import (Phase 4) und vom neuen `HaendlerLogoStartpruefung`.
+Damit gibt es keine zweite, abweichende Prüflogik – ein Test vergleicht beide Wege ausdrücklich auf
+Gleichheit.
+
+`AusgabenApp` führt die Startprüfung **in Phase 2**, also nach der vollständigen Veröffentlichung, in
+einem gemeinsamen Hintergrund-Task mit der Verwaisten-Bereinigung aus. Der Start kann dadurch nicht
+in einen undefinierten oder teilweise veröffentlichten Zustand geraten: Ein Fehlschlag ist
+Best-Effort und blockiert nichts, und ein fehlgeschlagener Initialisierungsversuch startet den Task
+gar nicht erst.
+
+Sichtbar wird das Ergebnis in `SicherungenAnsicht` – dort liegt der Import, der die Lücke tatsächlich
+repariert. Die betroffenen Händler werden über den bestehenden `LogoFehlerBericht` **namentlich**
+aufgeführt, nicht als Anzahl. Ein blockierender Hinweis beim Start wurde bewusst verworfen: Er
+unterbräche die Schnellerfassung (Kapitel 4) für einen Zustand, der sichtbar, aber nicht dringend
+ist. Unabhängig davon trägt jeder betroffene Händler weiterhin seinen eigenen Hinweis „Logo nicht
+lesbar" in der Verwaltung (E-7).
+
+### 6.2 B-8 – Lebenszyklus des zurückgestellten Bestands
+
+Neue, eindeutige Regel, dokumentiert in `HaendlerLogoStartpruefung` und `HaendlerLogoBereinigung`:
+
+> Ein zurückgestellter Bestand wird genau so lange aufbewahrt, wie mindestens eine Händlerzeile mit
+> Logo-Deskriptor keine gültige Datei hat. Sobald der Abgleich sauber ist, wird er nicht mehr
+> gebraucht und beim nächsten Start entfernt.
+
+Das ist keine Abschwächung von E-9 („nur bei vollständigem Erfolg entfernen"), sondern dieselbe
+Bedingung – nur später und wiederholt ausgewertet statt einmalig am Ende des Imports. Weil die
+Startprüfung **vor** der Bereinigung läuft, endet damit der stille Dauerzustand: Entweder der Bestand
+wird nicht mehr gebraucht und verschwindet, oder er wird gebraucht **und ist samt seiner Lücken
+sichtbar benannt**. Reparaturdaten gehen dabei nicht verloren – entfernt wird erst, wenn jede
+Händlerzeile mit Deskriptor eine prüfsummenrichtige Datei hat.
+
+### 6.3 B-10 – Kollision zwischen `.vorherig/` und gleichnamigen Live-Dateien
+
+`liveVerzeichnisZurueckstellen()` ist auf einen einheitlichen, dateiweisen Ablauf umgestellt. Das
+bisherige `try? removeItem(at: live)` – ein **stilles Löschen** der nicht verschobenen Dateien –
+entfällt vollständig. Festgelegtes Verhalten:
+
+- Ein vorhandener `.vorherig/`-Eintrag ist der ältere und damit der letzte vollständig bekannte Stand
+  vor dem ersten, gescheiterten Import. Er **gewinnt** und wird nicht überschrieben.
+- Die kollidierende Live-Datei wird **nicht gelöscht**, sondern bleibt liegen. Sie stammt aus dem
+  unfertigen Zwischenstand jenes ersten Imports; danach ist entweder (1) der Deskriptor derselbe und
+  Phase 3 überschreibt sie unmittelbar, (2) die Händlerzeile ist fort und sie wird als verwaiste
+  Datei bereinigt, oder (3) die Händlerzeile existiert weiter ohne Logo-Deskriptor – dann bleibt sie
+  dauerhaft liegen (Nachprüfungsbefund **N-5**, Folgearbeit). **Verloren geht in keinem der drei
+  Fälle etwas: Gelöscht wird auf diesem Pfad nichts mehr.**
+- Ein leeres Live-Verzeichnis erzeugt **kein** leeres `.vorherig/` mehr. Sonst meldete
+  `zurueckgestelltesVorhanden()` einen Rückweg, den es nicht gibt, und die Bereinigung setzte grundlos
+  aus.
+
+`testKollisionErhaeltBeideStaende` prüft Live-, `.vorherig/`- und Datenbankbestand **vor und nach**
+diesem Pfad einzeln.
+
+### 6.4 B-9 – Größenwirkung auf angeheftete Vorab-Sicherungen
+
+Die vorhandene Dokumentation war unvollständig: Sie nannte keine Gesamtgrenze und übersah, dass die
+Sicherungsansicht derzeit **keinen** Weg bietet, einen Stand zu lösen oder zu löschen (die Verträge
+`loesen(id:)`/`loeschen(id:)` existieren seit P6, sind aber nicht verdrahtet). ADR-007 hat dafür jetzt
+einen eigenen Abschnitt **4.6b** mit der aus E-5 abgeleiteten, bezifferten Grenze je Stand
+(typisch ~24 MB, Worst Case ~102 MB), der ausdrücklichen Feststellung, dass der Inhalt nicht
+reduzierbar ist, ohne den Rückweg aufzugeben, und einem **konkreten Auslöser für eine erneute
+Bewertung**: mehr als fünf angeheftete Vor-Import-Stände oder über 500 MB im Sicherungsordner.
+
+Eine Aufbewahrungsregel für angeheftete Stände wäre eine Produktentscheidung an ADR-007 §4.4, wo die
+Ausnahme begründet festgelegt ist. Sie wurde deshalb **nicht** eigenmächtig getroffen, sondern als
+benannte Folgearbeit mit Auslöser geführt. Der Befund ist damit geprüft und mit einer konkreten,
+akzeptanzkonformen Grenze geschlossen.
+
+### 6.5 Tests und Prüfläufe der zweiten Runde
+
+Neue Suite `HaendlerLogoStartpruefungTests` (10 Fälle, echte Datenbank und echtes Dateisystem):
+vollständiger Bestand ohne Hinweis; Abbruch nach dem Commit wird namentlich und je Ursache benannt;
+Gleichheit von Start- und Phase-4-Logik; archivierter Händler wird mitgeprüft; obsoleter
+Rückstellbestand wird entfernt; bestehende Lücke hält ihn; nach der Reparatur gibt der nächste Start
+die Bereinigung wieder frei; Kollisionspfad erhält beide Stände; nicht kollidierende Dateien wandern
+weiterhin; leeres Live-Verzeichnis erzeugt keinen Rückweg.
+
+**Ein Bestandstest schlug dabei zunächst fehl und deckte eine echte Verhaltensänderung auf:**
+`testKeineMehrfachmeldungJeUrsache` erwartete `zurueckstellenFehlgeschlagen == true`. Das Ziel dieses
+Tests hat jedoch gar keine eigenen Logodateien – der frühere Fehlschlag entstand nur daraus, dass das
+alte Verfahren das gesamte Verzeichnis verschieben wollte und dafür Schreibrechte im übergeordneten
+Verzeichnis brauchte. Die Zusicherung beschrieb damit ein Implementierungsartefakt. Sie wurde
+präzisiert (nichts zurückzustellen ⇒ kein Fehlschlag), und der Zustand selbst erhielt einen eigenen,
+gezielten Test `testZurueckstellenFehlschlagIstEigenerZustand` mit tatsächlich vorhandenem
+Live-Bestand.
+
+| Lauf | Ergebnis |
+|---|---|
+| `HaendlerLogoStartpruefungTests` | 10/10 grün |
+| `HaendlerLogoImportPersistenzTests` vollständig | **19/19 grün** |
+| `swift test --no-parallel` | **780 Tests in 97 Suiten grün** |
+| `xcrun swift-format lint --strict` | sauber |
+| Simulator-Build App-Ziel | `BUILD SUCCEEDED` |
+| `SicherungImportUITests` (unmittelbar betroffen) | **7/7 grün**, inkl. der beiden neuen Startmeldungs-Tests |
+| `scripts/pruefen.sh`, ruhiges System | siehe Abschnitt 7 |
+
+Der UI-Testhook `UI_TESTS_LOGO_LUECKE` legt beim Start einen Händler mit Deskriptor ohne Datei an –
+aus einem UI-Test sonst nicht herstellbar, weil das Logo-Verzeichnis im Sandkasten der App unter
+einem zufälligen Namen liegt. Er schreibt ausschließlich über den echten Repository-Vertrag, umgeht
+keine Prüfung und ersetzt keine Logik; die Startprüfung läuft unverändert.
+
+## 7. Nachprüfung der zweiten Runde und finales Urteil
+
+**Gezielte Fortsetzung derselben Review-Sitzung**, beauftragt ausschließlich mit B-8, B-9, B-10 und
+B-13 sowie dadurch verursachten Regressionen – kein neuer Gesamtreview. B-1 bis B-7 und die
+Nachprüfungsbefunde N-1/N-3 waren ausdrücklich nicht Gegenstand.
+
+Der Reviewer hat die Delta-Diffs und die neuen Dateien vollständig gelesen, die geänderten Originale
+im Repository geprüft und selbst
+`swift test --no-parallel --filter "HaendlerLogoStartpruefungTests|HaendlerLogoImportPersistenzTests|HaendlerLogoBereinigungPersistenzTests"`
+ausgeführt: **39/39 grün**. Er hat nichts geändert und keinen weiteren Agent gestartet.
+
+### 7.1 Befundstatus
+
+| ID | Status | Beleg |
+|---|---|---|
+| **B-13** | **behoben** | Phase 4 ist eine wörtliche Übernahme desselben Codes, `HaendlerLogoStartpruefung` ruft dieselbe Funktion, `testGleicheLogikWiePhase4` sichert die Gleichheit. Die Matrix-Zusicherung ist **namentlich** erfüllt – der UI-Test sucht nach dem Händlernamen, nicht nach einer Zahl. Ein undefinierter oder teilweise veröffentlichter Startzustand ist ausgeschlossen: Der Task liegt in Phase 2 nach der Veröffentlichung, mit demselben Best-Effort-Muster wie die vorhandenen Start-Tasks. |
+| **B-8** | **behoben** | Die Regel wirkt **importmodusunabhängig** und schließt damit genau die Lücke, dass ein Zusammenführen ein `.vorherig/` nie räumte. Bleibt der Bestand liegen, greift entweder `erfordertHinweis` wegen einer Lücke oder die zweite Klausel `\|\| rueckstellbestandErhalten` – der stille Dauerzustand endet in beiden Fällen. Zu früh entfernt wird nichts: Voraussetzung ist, dass **jede** Zeile mit Deskriptor eine prüfsummenrichtige Datei hat. |
+| **B-10** | **behoben** | Das stille Löschen ist ersatzlos entfallen; Datenverlust ist auf diesem Pfad nicht mehr möglich, weil nichts mehr gelöscht wird. Dass ein leeres Live-Verzeichnis keinen leeren Rückweg mehr erzeugt, behebt nebenbei die Ursache von B-6(a) an der Quelle statt nur in der Meldung. |
+| **B-9** | **geschlossen** | Die Grenze ist aus E-5 nachrechenbar hergeleitet (300 × 256 KB × 4/3 ≈ 102 MB), der verschärfende Umstand der nicht verdrahteten `loesen`/`loeschen`-Verträge ist benannt, und der Auslöser ist nachprüfbar. Der Verzicht auf eine eigenmächtige Aufbewahrungsregel ist richtig – die Ausnahme in §4.4 ist begründet festgelegt, ihre Änderung wäre eine Produktentscheidung. Wörtlich: „mir fehlt inhaltlich nichts". |
+
+**Zum angepassten Bestandstest:** „Eine legitime Korrektur, keine Abschwächung." Die tragenden
+Zusicherungen (exakt 2 Bereitstellungsfehler, 0 Übernahmefehler, 2 Lücken, `uebernommen == 0`) sind
+unverändert; der eigentliche Zustand wird in `testZurueckstellenFehlschlagIstEigenerZustand`
+**strenger** geprüft. „Netto ist die Abdeckung nach der Änderung höher als vorher."
+
+### 7.2 Regressionen
+
+**Keine** – analytisch und durch 39 selbst ausgeführte Persistenzfälle geprüft. T-23 verhält sich nach
+außen identisch (früher entstand ein leeres `.vorherig/`, das am Ende wieder entfernt wurde); T-24
+prüft Dateiinhalte und Verzeichnisexistenz und ist grün; T-24a/T-24b/T-32 sind vom Umbau nicht
+berührt; `uebernommen` und `rueckstellbestandErhalten` bleiben korrekt; Phase 4 ist verhaltensgleich.
+Die vier UI-Tests auf `sicherung.leer` laufen ohne den Testhook unverändert. Der Testhook
+`UI_TESTS_LOGO_LUECKE` ist unbedenklich – er schreibt über den echten Repository-Vertrag, wirkt nur
+mit dem isolierten Testspeicher und lässt die Startprüfung unverändert laufen.
+
+### 7.3 Neue Befunde dieser Nachprüfung
+
+Beide erfüllen **kein** Blockerkriterium nach CLAUDE.md §8 und bleiben damit Folgearbeit.
+
+| ID | Befund | Behandlung |
+|---|---|---|
+| **N-4** | Der Startlauf liest und hasht bei **jedem** App-Start jede Logodatei. Am weichen E-5-Budget (300 Logos) sind das bis zu ~77 MB Lesen plus Hashen je Start, auch wenn nichts fehlt. Blockiert nichts (Hintergrund-Task nach der Veröffentlichung) und verletzt kein beziffertes Budget – K14 betrifft das Auswertungsaggregat, nicht den Start –, ist aber eine wiederkehrende Last, die es vorher nicht gab. | **Folgearbeit.** Naheliegend: vor dem Hashen die Dateigröße gegen `byteGroesse` prüfen und nur bei Übereinstimmung hashen, oder den vollen Lauf an eine Bedingung binden. |
+| **N-5** | Die Begründung zum Kollisionspfad nannte nur zwei Fälle und beanspruchte dennoch Vollständigkeit. Es gibt einen dritten: Die Händlerzeile existiert weiter, trägt aber **keinen** Logo-Deskriptor – dann bleibt die Datei dauerhaft liegen, weil Phase 3 sie nicht kennt und die Bereinigung sie nicht als verwaist erkennt. Folgenlos (kein Codepfad liest eine Datei ohne Deskriptor), aber die Aussage war zu stark. | **Kommentar in dieser Runde korrigiert** (Verhalten unverändert, wie vom Reviewer empfohlen). Das **Aufräumen** dieses dritten Falls bleibt Folgearbeit. |
+
+## 8. Finales Urteil des Pakets
+
+**`APPROVED`.**
+
+B-1 bis B-7 sind in Runde 1 behoben und bestätigt, B-8, B-10 und B-13 in Runde 2 behoben, B-9 geprüft
+und mit einer konkreten, akzeptanzkonformen Grenze samt Auslöser geschlossen. Es sind keine Befunde
+des ersten vollständigen Reviews mehr offen.
+
+**Offene Folgearbeit** (ausschließlich Nachprüfungsbefunde und Vorbestehendes): N-1, N-3, N-4, das
+Aufräumen des dritten Kollisionsfalls aus N-5, die Bildvorschau im Import-Konfliktdialog (E-8) sowie
+die in ADR-007 §4.6b mit Auslöser geführte Aufbewahrungsfrage angehefteter Stände.
+
+**Ausdrücklich offen und unverändert:**
+
+- **Stopp C ist NICHT bestanden.** Die Geräteprüfung **G-7** wurde nicht ausgeführt.
+- **G-1** und **G-2** aus Schritt 7 bleiben offen, ebenso Stopp B sowie G-0 und G-3 bis G-5.
+- Die iOS-Dateischutzklasse `.complete` bleibt von allen 780 Tests unberührt, weil sie auf macOS
+  wirkungslos ist; ein Prozessabbruch mitten in Phase 3 bleibt analytisch beurteilt – für ihn gibt es
+  nun immerhin erstmals den Startlauf als benennenden Nachweis.
+- **Schritt 9 ist nicht freigegeben und wurde nicht begonnen.**

@@ -623,8 +623,41 @@ struct HaendlerLogoImportPersistenzTests {
             Set(bericht.bereitstellungsFehler.map(\.haendlerID))
                 == [ersterHaendler.metadaten.id, zweiterHaendler.metadaten.id]
         )
-        // Der Zurückstellungsfehler ist ein eigener Zustand und keine Meldung je Händler (B-5).
+        // Das Ziel hatte keine eigenen Logodateien – es gab also nichts zurückzustellen, und genau
+        // deshalb ist dies **kein** Zurückstellungsfehler (Abschlusskorrektur B-10: ein leeres
+        // Live-Verzeichnis erzeugt keinen leeren Rückweg und meldet keinen Fehlschlag). Den
+        // Fehlschlag selbst prüft `testZurueckstellenFehlschlagIstEigenerZustand`.
+        #expect(!bericht.zurueckstellenFehlgeschlagen)
+        #expect(!bericht.rueckstellbestandErhalten)
+    }
+
+    @Test("B-5: Ein gescheitertes Zurückstellen ist ein eigener Zustand, kein Fehler je Händler")
+    func testZurueckstellenFehlschlagIstEigenerZustand() async throws {
+        let quelle = try neueInstallation()
+        let ziel = try neueInstallation()
+        let quellHaendler = try await haendlerMitLogo(in: quelle, name: "Edeka", daten: bytes(0xBA))
+        // Das Ziel hat einen eigenen Live-Bestand – erst dadurch gibt es überhaupt etwas
+        // zurückzustellen, und erst dann kann das Zurückstellen scheitern.
+        let bestandsHaendler = try await haendlerMitLogo(in: ziel, name: "Lidl", daten: bytes(0xBB))
+        let export = try await exportieren(quelle)
+
+        try schreibschutz(ziel.basis, aktiv: true)
+        defer { try? schreibschutz(ziel.basis, aktiv: false) }
+
+        let bericht = try await importieren(export.datei, in: ziel, modus: .vollstaendigWiederherstellen)
+
+        // Der Fehlschlag erscheint als eigener Berichtszustand …
         #expect(bericht.zurueckstellenFehlgeschlagen)
+        #expect(!bericht.istVollstaendig)
+        // … und **nicht** als zusätzliche Meldung je Händler.
+        #expect(bericht.uebernahmeFehler.isEmpty)
+        #expect(Set(bericht.bereitstellungsFehler.map(\.haendlerID)) == [quellHaendler.metadaten.id])
+
+        // Der Datenbestand ist vollständig, und die alte Live-Datei liegt unverändert da – sie wurde
+        // weder verschoben noch gelöscht.
+        let repo: any HaendlerRepository = ziel.speicher
+        #expect(try await repo.alle(einschliesslichArchivierter: true).count == 1)
+        #expect(try Data(contentsOf: ziel.liveURL(bestandsHaendler.metadaten.id)) == bytes(0xBB))
     }
 
     // MARK: - Unbekannter Händler

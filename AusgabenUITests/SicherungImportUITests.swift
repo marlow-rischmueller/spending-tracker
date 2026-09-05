@@ -29,6 +29,42 @@ final class SicherungImportUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    // MARK: - P4-Abgleich beim App-Start (Matrix Abschnitt 6, Opus-Review-Befund B-13)
+
+    @MainActor
+    func testStartpruefungBenenntFehlendesLogoNamentlich() throws {
+        // `UI_TESTS_LOGO_LUECKE` legt beim Start einen Händler mit Logo-Deskriptor ohne zugehörige
+        // Datei an – genau der Zustand, den ein nach dem Datenbank-Commit abgebrochener Import
+        // hinterlässt. Die Startprüfung selbst läuft unverändert.
+        let app = starteAppNachEinrichtung(mitLogoLuecke: true)
+        oeffneSicherungen(app)
+
+        let name = "Testhaendler ohne Logodatei"
+        XCTAssertTrue(
+            scrolleBisSichtbar(app.element(dasEnthaelt: name), in: app),
+            "Der Start muss die Lücke namentlich benennen, nicht nur als Anzahl."
+        )
+
+        let ausblenden = app.buttons["sicherung.startpruefung.verstanden.schaltflaeche"]
+        XCTAssertTrue(scrolleBisSichtbar(ausblenden, in: app))
+        ausblenden.tap()
+        XCTAssertFalse(
+            app.element(dasEnthaelt: name).waitForExistence(timeout: 1),
+            "Nach dem Ausblenden verschwindet der Hinweis."
+        )
+    }
+
+    @MainActor
+    func testOhneLueckeErscheintKeinStarthinweis() throws {
+        let app = starteAppNachEinrichtung()
+        oeffneSicherungen(app)
+
+        XCTAssertFalse(
+            app.buttons["sicherung.startpruefung.verstanden.schaltflaeche"].waitForExistence(timeout: 2),
+            "Im Regelfall bleibt der Ablauf unverändert und der Abschnitt unsichtbar."
+        )
+    }
+
     @MainActor
     private func oeffneSicherungen(_ app: XCUIApplication) {
         let verwaltungTab = app.tabBars.buttons["Verwaltung"]

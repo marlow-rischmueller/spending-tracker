@@ -18,6 +18,11 @@ struct SicherungenAnsicht: View {
     /// des dazugehörigen Händlerbestands zum Auflösen der Namen.
     @State private var logoFehler: [LogoDateiFehler] = []
     @State private var haendler: [Haendler] = []
+    /// Der P4-Abgleich des App-Starts (Matrix Abschnitt 6, B-13). Er benennt Lücken, die ein nach dem
+    /// Datenbank-Commit abgebrochener Import hinterlassen hat und über deren Bericht die Person nie
+    /// informiert wurde. Angezeigt wird er hier, weil der reparierende Import an derselben Stelle
+    /// liegt.
+    @Environment(\.logoStartbefund) private var startbefund
 
     var body: some View {
         Group {
@@ -36,7 +41,7 @@ struct SicherungenAnsicht: View {
                     }
                 }
                 .accessibilityIdentifier("sicherung.logo_bericht.liste")
-            } else if eintraege.isEmpty {
+            } else if eintraege.isEmpty, !zeigtStartbefund {
                 ContentUnavailableView {
                     Label("sicherung.titel", systemImage: "externaldrive")
                 } description: {
@@ -45,14 +50,21 @@ struct SicherungenAnsicht: View {
                 .accessibilityIdentifier("sicherung.leer")
             } else {
                 List {
-                    Section {
-                        ForEach(eintraege, id: \.id) { eintrag in
-                            sicherungsZeile(eintrag)
+                    // Zuerst: Ein nach dem Datenbank-Commit abgebrochener Import wird sonst nie
+                    // berichtet. Der Abschnitt erscheint auch, wenn noch kein Sicherungsstand
+                    // existiert – sonst bliebe genau der Fall unsichtbar, in dem die Person die
+                    // Sicherungsansicht erstmals öffnet.
+                    startbefundAbschnitt
+                    if !eintraege.isEmpty {
+                        Section {
+                            ForEach(eintraege, id: \.id) { eintrag in
+                                sicherungsZeile(eintrag)
+                            }
+                        } footer: {
+                            // Datenschutz- und Größenhinweis (Matrix §8, E-4, R-4): Seit
+                            // Formatversion 2 enthält die Sicherung auch die Händlerlogos im Klartext.
+                            Text("sicherung.logos.groessenhinweis")
                         }
-                    } footer: {
-                        // Datenschutz- und Größenhinweis (Matrix §8, E-4, R-4): Seit Formatversion 2
-                        // enthält die Sicherung auch die Händlerlogos im Klartext.
-                        Text("sicherung.logos.groessenhinweis")
                     }
                 }
                 .accessibilityIdentifier("sicherung.liste")
@@ -100,6 +112,35 @@ struct SicherungenAnsicht: View {
             Button("allgemein.ok", role: .cancel) {}
         } message: {
             Text(fehlermeldung ?? "")
+        }
+    }
+
+    /// Der Befund des Startlaufs, sofern er etwas zu melden hat (B-13, B-8).
+    ///
+    /// Erscheint nur, wenn tatsächlich eine Lücke besteht oder ein zurückgestellter Bildbestand
+    /// liegen blieb – im Regelfall ist der Abschnitt unsichtbar und der Ablauf unverändert.
+    private var zeigtStartbefund: Bool {
+        startbefund?.ergebnis?.erfordertHinweis ?? false
+    }
+
+    @ViewBuilder
+    private var startbefundAbschnitt: some View {
+        if let startbefund, let ergebnis = startbefund.ergebnis, ergebnis.erfordertHinweis {
+            LogoFehlerBericht(
+                titel: "sicherung.startpruefung.luecken",
+                fehler: ergebnis.luecken,
+                haendler: ergebnis.haendler
+            )
+            Section {
+                if ergebnis.rueckstellbestandErhalten {
+                    Text("sicherung.startpruefung.vorheriger_bestand")
+                        .accessibilityIdentifier("sicherung.startpruefung.vorheriger_bestand")
+                }
+                Button("sicherung.startpruefung.verstanden") { startbefund.hinweisSchliessen() }
+                    .accessibilityIdentifier("sicherung.startpruefung.verstanden.schaltflaeche")
+            } footer: {
+                Text("sicherung.startpruefung.hinweis")
+            }
         }
     }
 

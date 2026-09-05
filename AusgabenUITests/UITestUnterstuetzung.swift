@@ -30,7 +30,8 @@ import XCTest
 func starteAppFrisch(
     mitAutofokus: Bool = false,
     mitImportDatei pfad: String? = nil,
-    mitLogoTestbild logoPfad: String? = nil
+    mitLogoTestbild logoPfad: String? = nil,
+    mitLogoLuecke: Bool = false
 ) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchEnvironment["UI_TESTS_IN_MEMORY_SPEICHER"] = "1"
@@ -42,6 +43,9 @@ func starteAppFrisch(
     }
     if let logoPfad {
         app.launchEnvironment["UI_TESTS_LOGO_TESTBILD"] = logoPfad
+    }
+    if mitLogoLuecke {
+        app.launchEnvironment["UI_TESTS_LOGO_LUECKE"] = "1"
     }
     app.launch()
     return app
@@ -56,9 +60,15 @@ func starteAppFrisch(
 func starteAppNachEinrichtung(
     mitAutofokus: Bool = false,
     mitImportDatei pfad: String? = nil,
-    mitLogoTestbild logoPfad: String? = nil
+    mitLogoTestbild logoPfad: String? = nil,
+    mitLogoLuecke: Bool = false
 ) -> XCUIApplication {
-    starteAppFrisch(mitAutofokus: mitAutofokus, mitImportDatei: pfad, mitLogoTestbild: logoPfad)
+    starteAppFrisch(
+        mitAutofokus: mitAutofokus,
+        mitImportDatei: pfad,
+        mitLogoTestbild: logoPfad,
+        mitLogoLuecke: mitLogoLuecke
+    )
 }
 
 extension XCUIApplication {

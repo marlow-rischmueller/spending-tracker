@@ -1256,18 +1256,44 @@ Live-Dateien) bzw. eine tatsächlich beschädigte Sicherungsdatei. Der einzige T
 über eine Closure eingeschleuste Datenbankfehler in T-24b – genau die Stelle, deren Verhalten geprüft
 werden soll.
 
-**Dokumentierte Folgearbeit aus dem Opus-Review (nicht in dieser Paketphase behoben).** Ein
-`Haendlerlogos.vorherig/` aus einem gescheiterten Wiederherstellungsimport wird nur von einem
-vollständig erfolgreichen Wiederherstellungsimport geräumt – ein Merge-Import räumt es nie, und
-solange es liegt, setzt die Verwaisten-Bereinigung dauerhaft aus (B-8). Der Zweig
-„`.vorherig/` existiert bereits" von `liveVerzeichnisZurueckstellen()` verwirft bewusst den jüngeren
-Zwischenstand zugunsten des älteren Rückwegs; das ist begründet, aber ungetestet (B-10). Und die
-Matrix nennt in Abschnitt 6 für den Abbruch nach dem Datenbank-Commit einen erneuten P4-Abgleich
-beim nächsten App-Start – **einen solchen Startlauf gibt es nicht**. Die Zusicherung I-10 („in der
-Verwaltung sichtbar, durch erneuten Import reparierbar") ist über die E-7-Anzeige „Logo nicht
-lesbar" und den wiederholbaren Import erfüllt, der Matrix-Wortlaut aber nicht; die Abweichung ist
-hier ausdrücklich benannt statt beiläufig gelassen (B-13). Vollständige Liste mit Begründung:
-`docs/reviews/p9-1-schritt-8-review.md`, Abschnitt 2.3.
+**Abschlusskorrektur: die übrigen Erstbefunde des Opus-Reviews.** B-8, B-9, B-10 und B-13 waren
+zunächst pauschal als Folgearbeit zurückgestellt. Das war falsch – CLAUDE.md §8 erlaubt das nur für
+neue Befunde der **Nachprüfung**, nicht für Befunde des ersten vollständigen Reviews. Sie wurden
+deshalb in einer zweiten gebündelten Runde bearbeitet:
+
+| Testgruppe | Prüft |
+|---|---|
+| `HaendlerLogoStartpruefungTests` (neu, Persistenz, **B-13**, **B-8**, **B-10**) | Der P4-Abgleich beim App-Start und der Lebenszyklus des zurückgestellten Bildbestands gegen echte Datenbank und echtes Dateisystem, je Fall getrennt für Live-Verzeichnis, `.vorherig/` und Datenbank: vollständiger Bestand erfordert keinen Hinweis; ein nach dem Datenbank-Commit abgebrochener Import wird beim Start **namentlich und je Ursache** benannt (`.dateiFehlt` gegenüber `.pruefsummeAbweichend`), ohne einen Deskriptor anzutasten (I-7); Start- und Phase-4-Logik liefern nachweislich dasselbe Ergebnis; ein archivierter Händler wird mitgeprüft; ein nicht mehr benötigter Rückstellbestand wird entfernt; eine bestehende Lücke hält ihn und meldet ihn; nach der Reparatur gibt der nächste Start die Verwaisten-Bereinigung wieder frei; der Kollisionspfad erhält **beide** Stände; nicht kollidierende Dateien wandern weiterhin vollständig; ein leeres Live-Verzeichnis erzeugt keinen leeren Rückweg. |
+| `HaendlerLogoImportPersistenzTests` (erweitert, **B-5**) | Neu `testZurueckstellenFehlschlagIstEigenerZustand`: Bei tatsächlich vorhandenem Live-Bestand und schreibgeschütztem Basisverzeichnis erscheint der Fehlschlag als eigener Berichtszustand und **nicht** als Meldung je Händler; der Datenbestand bleibt vollständig und die alte Live-Datei unverändert. |
+| `SicherungImportUITests` (erweitert, **B-13**) | Die sichtbare Hälfte: Bei einer Lücke benennt die Sicherungsansicht den betroffenen Händler **mit Namen** und lässt den Hinweis ausblenden; ohne Lücke bleibt der Abschnitt unsichtbar und der Ablauf unverändert. |
+
+**Warum ein Bestandstest dabei angepasst wurde.** `testKeineMehrfachmeldungJeUrsache` erwartete
+`zurueckstellenFehlgeschlagen == true`. Das Ziel dieses Tests hat aber gar keine eigenen Logodateien;
+der frühere Fehlschlag entstand allein daraus, dass das alte Verfahren das **gesamte** Verzeichnis
+verschieben wollte und dafür Schreibrechte im übergeordneten Verzeichnis brauchte. Die Zusicherung
+beschrieb damit ein Implementierungsartefakt, nicht das gewollte Verhalten. Sie wurde präzisiert
+(nichts zurückzustellen ⇒ kein Fehlschlag), und der Zustand selbst erhielt einen eigenen, strengeren
+Test. Das ist eine Korrektur der Zusicherung, keine Abschwächung: Der geprüfte Fall ist danach
+**enger** beschrieben als vorher.
+
+**Testhook `UI_TESTS_LOGO_LUECKE`.** Legt beim Start einen Händler mit Logo-Deskriptor ohne
+zugehörige Datei an – aus einem UI-Test sonst nicht herstellbar, weil das Logo-Verzeichnis im
+Sandkasten der App unter einem zufälligen Namen liegt. Er schreibt ausschließlich über den echten
+Repository-Vertrag, umgeht keine Prüfung und ersetzt keine Logik; die Startprüfung selbst läuft
+unverändert.
+
+**Verbleibende Folgearbeit.** Nur noch **Nachprüfungsbefunde** – kein Befund des ersten
+vollständigen Reviews ist mehr offen: N-1 (im Zweig `abgleichNichtMoeglich` fehlen die
+Händlernamen), N-3 (theoretische Berichtsinkonsistenz bei doppeltem Eintrag mit identischen Bytes),
+**N-4** (der Startlauf liest und hasht bei jedem Start jede Logodatei – am weichen E-5-Budget bis zu
+~77 MB; er blockiert nichts und verletzt kein beziffertes Budget, K14 betrifft das
+Auswertungsaggregat, aber die Last ist neu; naheliegend wäre, vor dem Hashen die Dateigröße gegen
+`byteGroesse` zu prüfen) und das Aufräumen des dritten Kollisionsfalls aus **N-5** (eine Live-Datei,
+deren Händlerzeile weiterexistiert, aber keinen Logo-Deskriptor mehr trägt, bleibt liegen – folgenlos,
+weil kein Codepfad eine Datei ohne Deskriptor liest). Dazu die vorbestehende Bildvorschau im
+Konfliktdialog (E-8). Für angeheftete Vor-Import-Stände nennt ADR-007 §4.6b eine konkrete Grenze und
+einen konkreten Auslöser für die erneute Bewertung. Vollständige Liste:
+`docs/reviews/p9-1-schritt-8-review.md`.
 
 **Ausdrücklich offen: G-7 und damit Stopp C.** Der vollständige Sicherungs- und
 Wiederherstellungsweg am echten Gerät (Sicherung erzeugen, App löschen, neu installieren,

@@ -265,3 +265,26 @@ zweimal aufgerufen wurde.
 Übersichtsänderung, App-Icon/Redesign, automatische Logo-Suche oder Netzwerkzugriff, direkter
 `PHPhotoLibrary`-Zugriff, Speichern unbearbeiteter Originalbilder, Schema-, Bundle-ID- oder
 Signing-Änderungen, CloudKit, Bildvorschau im Konfliktdialog (dokumentierte Folgearbeit aus E-8).
+
+---
+
+## Nachtrag: Abschlusskorrektur nach dem Opus-Review
+
+Der Kurzplan sah den P4-Abgleich ausschließlich innerhalb des Importablaufs vor. Der Opus-Review hat
+das als Befund **B-13** aufgenommen: Die Akzeptanzmatrix sichert in Abschnitt 6 zusätzlich zu, dass
+ein **nach dem Datenbank-Commit** abgebrochener Import beim nächsten App-Start erneut abgeglichen und
+seine Lücke benannt wird. Der Plan bildete diese Zusicherung nicht ab.
+
+Ergänzt wurden deshalb:
+
+- `HaendlerLogoAbgleich` – der Abgleich als eigener reiner Baustein, genutzt von Phase 4 **und** vom
+  App-Start. Keine zweite, abweichende Prüflogik.
+- `HaendlerLogoStartpruefung` – der Startlauf samt der Lebenszyklusregel für
+  `Haendlerlogos.vorherig/` (Befund **B-8**): aufbewahren genau so lange, wie eine Händlerzeile mit
+  Deskriptor keine gültige Datei hat.
+- `LogoStartbefund` und der Abschnitt in `SicherungenAnsicht` – die sichtbare, namentliche Meldung.
+
+Ebenfalls nachgezogen: das Kollisionsverhalten beim Zurückstellen (**B-10**, kein stilles Löschen
+mehr) und die bezifferte Größengrenze angehefteter Vorab-Sicherungen (**B-9**, jetzt ADR-007 §4.6b).
+
+Keiner dieser Punkte erforderte eine Änderung der Akzeptanzmatrix, des Schemas oder der Merge-Regeln.

@@ -371,6 +371,12 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   `haendlerLogos` und die Formatversion 2, `ExportErzeugung` liefert nun ein `ExportErgebnis` aus
   Datei **und** Logo-Befunden. Neu im App-Ziel: `Ausgaben/Sicherung/LogoFehlerBericht.swift` – die
   namentliche, vollständige Darstellung der Befunde in Sicherungs- und Importansicht.
+  **Abschlusskorrektur (Opus-Review B-13, B-8, B-10):** Der Abgleich aus Phase 4 liegt als eigener
+  reiner Baustein `Sicherung/HaendlerLogoAbgleich.swift` vor und wird von **beiden** Aufrufern
+  genutzt – vom Import und von der neuen `Einrichtung/HaendlerLogoStartpruefung.swift`, die beim
+  App-Start jede Händlerzeile mit Deskriptor gegen ihre Datei prüft und einen nicht mehr benötigten
+  Rückstellbestand entfernt. Ihr Ergebnis hält `Ausgaben/Infrastruktur/LogoStartbefund.swift` und
+  zeigt es in der Sicherungsansicht namentlich an.
 - **P5 (abgeschlossen):** Zwei-Schritt-Erfassung einmaliger Ausgaben (F-02, F-04, F-09) unter
   `Ausgaben/Erfassung/` (`ErfassungAnsicht`, `ErfassungDetailAnsicht`, `RueckgaengigZustand`/
   `RueckgaengigBanner`) sowie eine einfache, chronologische Ausgabenliste mit Bearbeiten-Einstieg
