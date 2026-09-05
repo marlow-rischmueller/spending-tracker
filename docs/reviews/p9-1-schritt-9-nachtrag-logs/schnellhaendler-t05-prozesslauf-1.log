@@ -1,0 +1,47 @@
+[0/1] Planning build
+Building for debugging...
+[0/3] Write sources
+[1/3] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Compiling AusgabenDomainTests SchnellhaendlerTests.swift
+[4/5] Emitting module AusgabenDomainTests
+[4/6] Write Objects.LinkFileList
+[5/6] Linking AusgabenPackageTests
+Build complete! (3.50s)
+Test Suite 'Selected tests' started at 2026-09-05 13:40:52.913.
+Test Suite 'AusgabenPackageTests.xctest' started at 2026-09-05 13:40:52.914.
+Test Suite 'AusgabenPackageTests.xctest' passed at 2026-09-05 13:40:52.914.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-09-05 13:40:52.914.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite "Schnellhaendler" started.
+◇ Test "Eine leere Händlermenge liefert eine leere Auswahl" started.
+✔ Test "Eine leere Händlermenge liefert eine leere Auswahl" passed after 0.001 seconds.
+◇ Test "Genau ein Kandidat wird als einziger Eintrag geliefert" started.
+✔ Test "Genau ein Kandidat wird als einziger Eintrag geliefert" passed after 0.001 seconds.
+◇ Test "Mehr Kandidaten als Plätze werden auf maxAnzahl begrenzt, absteigend nach Nutzung" started.
+✔ Test "Mehr Kandidaten als Plätze werden auf maxAnzahl begrenzt, absteigend nach Nutzung" passed after 0.001 seconds.
+◇ Test "Die Vorgabe standardMaxAnzahl begrenzt auf vier Einträge (E-12: eigene Zeile, bis zu vier Plätze)" started.
+✔ Test "Die Vorgabe standardMaxAnzahl begrenzt auf vier Einträge (E-12: eigene Zeile, bis zu vier Plätze)" passed after 0.001 seconds.
+◇ Test "Ein Händler ohne Standardkategorie ist nie Kandidat" started.
+✔ Test "Ein Händler ohne Standardkategorie ist nie Kandidat" passed after 0.001 seconds.
+◇ Test "Ein Händler mit archivierter Standardkategorie ist nie Kandidat" started.
+✔ Test "Ein Händler mit archivierter Standardkategorie ist nie Kandidat" passed after 0.001 seconds.
+◇ Test "Eine nicht mehr vorhandene Standardkategorie (fehlt in kategorienNachID) macht ebenfalls keinen Kandidaten" started.
+✔ Test "Eine nicht mehr vorhandene Standardkategorie (fehlt in kategorienNachID) macht ebenfalls keinen Kandidaten" passed after 0.001 seconds.
+◇ Test "Ein archivierter Händler ist nie Kandidat, auch mit gültiger Standardkategorie" started.
+✔ Test "Ein archivierter Händler ist nie Kandidat, auch mit gültiger Standardkategorie" passed after 0.001 seconds.
+◇ Test "Bei Gleichstand in der Nutzung entscheidet aufsteigend der normalisierte Anzeigename" started.
+✔ Test "Bei Gleichstand in der Nutzung entscheidet aufsteigend der normalisierte Anzeigename" passed after 0.001 seconds.
+◇ Test "Der Namens-Tie-Break normalisiert Groß-/Kleinschreibung und Diakritika" started.
+✔ Test "Der Namens-Tie-Break normalisiert Groß-/Kleinschreibung und Diakritika" passed after 0.001 seconds.
+◇ Test "Bei Gleichstand in Nutzung und normalisiertem Namen entscheidet aufsteigend die ID (feste IDs)" started.
+✔ Test "Bei Gleichstand in Nutzung und normalisiertem Namen entscheidet aufsteigend die ID (feste IDs)" passed after 0.001 seconds.
+◇ Test "maxAnzahl 0 oder negativ liefert eine leere Auswahl" started.
+✔ Test "maxAnzahl 0 oder negativ liefert eine leere Auswahl" passed after 0.001 seconds.
+◇ Test "Nicht in der Zählung enthaltene Händler gelten als null genutzt" started.
+✔ Test "Nicht in der Zählung enthaltene Händler gelten als null genutzt" passed after 0.001 seconds.
+✔ Suite "Schnellhaendler" passed after 0.002 seconds.
+✔ Test run with 13 tests in 1 suite passed after 0.002 seconds.

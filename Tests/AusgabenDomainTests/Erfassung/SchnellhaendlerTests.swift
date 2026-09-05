@@ -23,6 +23,26 @@ struct SchnellhaendlerTests {
         Dictionary(uniqueKeysWithValues: kategorien.map { ($0.metadaten.id, $0) })
     }
 
+    /// Feste, nicht zufällige IDs für den UUID-Tie-Break (T-05): `testMetadaten()` vergibt bei jedem
+    /// Aufruf ein neues, zufälliges `UUID()`, wodurch die erwartete Reihenfolge nur innerhalb
+    /// desselben Testlaufs über `.sorted(...)` hergeleitet werden könnte – kein Nachweis, dass ein
+    /// unabhängig gestarteter zweiter Prozess dieselbe Reihenfolge liefert. Mit festen IDs prüft der
+    /// Test die erwartete Reihenfolge direkt, und derselbe gefilterte Testlauf lässt sich als zweiter,
+    /// getrennter Prozess mit identischer Eingabe wiederholen (siehe docs/testing/README.md).
+    private static let festeIDNiedriger = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1))
+    private static let festeIDHoeher = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2))
+
+    private func haendlerMitFesterID(
+        _ id: UUID, anzeigename: String, standardKategorieID: UUID
+    ) throws -> Haendler {
+        let tag = try Kalendertag(jahr: 2026, monat: 1, tag: 1)
+        let metadaten = try EntitaetsMetadaten(
+            id: id, erstelltAm: tag, geaendertAm: tag,
+            aenderungskennung: Aenderungskennung(revision: 1, geraeteID: UUID())
+        )
+        return try Haendler(metadaten: metadaten, anzeigename: anzeigename, standardKategorieID: standardKategorieID)
+    }
+
     // MARK: - T-01: leere Menge, ein Kandidat, mehr Kandidaten als Plätze
 
     @Test("Eine leere Händlermenge liefert eine leere Auswahl")
@@ -162,35 +182,26 @@ struct SchnellhaendlerTests {
         #expect(auswahl.map(\.anzeigename) == ["CAFE", "Édeka"])
     }
 
-    @Test("Bei Gleichstand in Nutzung und normalisiertem Namen entscheidet aufsteigend die ID")
+    /// Feste UUIDs (`festeIDNiedriger`/`festeIDHoeher`) statt zufälliger `testMetadaten()`-IDs: Die
+    /// erwartete Reihenfolge steht damit unabhängig vom Prozess fest ("...0001" < "...0002") und wird
+    /// hier direkt geprüft, nicht aus dem Ergebnis selbst hergeleitet. Derselbe gefilterte Testlauf
+    /// wird zusätzlich als zweiter, unabhängiger Prozess mit identischer Eingabe wiederholt (siehe
+    /// docs/testing/README.md) – dieser einzelne Testfall behauptet das nicht selbst.
+    @Test("Bei Gleichstand in Nutzung und normalisiertem Namen entscheidet aufsteigend die ID (feste IDs)")
     func testGleichstandVollstaendigTieBreakID() throws {
         let kategorie = try kategorie()
-        let a = try haendler(anzeigename: "Gleich", standardKategorieID: kategorie.metadaten.id)
-        let b = try haendler(anzeigename: "Gleich", standardKategorieID: kategorie.metadaten.id)
-        let erwarteteReihenfolge = [a, b].sorted { $0.metadaten.id.uuidString < $1.metadaten.id.uuidString }
-
-        let auswahl = Schnellhaendler.auswahl(
-            haendler: [b, a], kategorienNachID: nachID([kategorie]), nutzungAnzahl: [:]
+        let hoeher = try haendlerMitFesterID(
+            Self.festeIDHoeher, anzeigename: "Gleich", standardKategorieID: kategorie.metadaten.id
+        )
+        let niedriger = try haendlerMitFesterID(
+            Self.festeIDNiedriger, anzeigename: "Gleich", standardKategorieID: kategorie.metadaten.id
         )
 
-        #expect(auswahl.map(\.metadaten.id) == erwarteteReihenfolge.map(\.metadaten.id))
-    }
+        let auswahl = Schnellhaendler.auswahl(
+            haendler: [hoeher, niedriger], kategorienNachID: nachID([kategorie]), nutzungAnzahl: [:]
+        )
 
-    @Test(
-        "Der Tie-Break ist über mehrere Prozessläufe deterministisch (wiederholte Auswertung, keine Zufallsreihenfolge)"
-    )
-    func testTieBreakDeterministischUeberMehrereAuswertungen() throws {
-        let kategorie = try kategorie()
-        let a = try haendler(anzeigename: "Gleich", standardKategorieID: kategorie.metadaten.id)
-        let b = try haendler(anzeigename: "Gleich", standardKategorieID: kategorie.metadaten.id)
-        let kategorienNachID = nachID([kategorie])
-
-        let ergebnisse = (0..<20).map { _ in
-            Schnellhaendler.auswahl(haendler: [b, a], kategorienNachID: kategorienNachID, nutzungAnzahl: [:])
-                .map(\.metadaten.id)
-        }
-
-        #expect(Set(ergebnisse).count == 1, "Wiederholte Auswertungen derselben Eingabe müssen identisch sortieren.")
+        #expect(auswahl.map(\.metadaten.id) == [Self.festeIDNiedriger, Self.festeIDHoeher])
     }
 
     // MARK: - Weitere Absicherung

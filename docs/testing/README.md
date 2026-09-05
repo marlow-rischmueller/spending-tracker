@@ -1309,9 +1309,20 @@ Händler ohne bewussten Tap zuordnet (I-3, K12).
 
 | Testgruppe | Prüft |
 |---|---|
-| `SchnellhaendlerTests` (neu, Domäne, **T-01** bis **T-05**) | `Schnellhaendler.auswahl(...)`: leere Menge, ein Kandidat, mehr Kandidaten als die vier Plätze (`standardMaxAnzahl`); ein Händler ohne Standardkategorie, mit archivierter Standardkategorie, mit einer in `kategorienNachID` fehlenden (z. B. gelöschten) Standardkategorie sowie ein archivierter Händler sind je für sich nie Kandidat; deterministischer Tie-Break über Nutzung → `Haendler.normalisiert(anzeigename)` (inkl. Groß-/Kleinschreibung und Diakritika) → `metadaten.id.uuidString`, zusätzlich über 20 wiederholte Auswertungen derselben Eingabe als Nachweis, dass keine Zufallsreihenfolge einfließt. |
+| `SchnellhaendlerTests` (neu, Domäne, **T-01** bis **T-05**) | `Schnellhaendler.auswahl(...)`: leere Menge, ein Kandidat, mehr Kandidaten als die vier Plätze (`standardMaxAnzahl`); ein Händler ohne Standardkategorie, mit archivierter Standardkategorie, mit einer in `kategorienNachID` fehlenden (z. B. gelöschten) Standardkategorie sowie ein archivierter Händler sind je für sich nie Kandidat; deterministischer Tie-Break über Nutzung → `Haendler.normalisiert(anzeigename)` (inkl. Groß-/Kleinschreibung und Diakritika) → `metadaten.id.uuidString`. Die UUID-Gleichstandsstufe verwendet zwei **feste**, nicht zufällige IDs (`festeIDNiedriger`/`festeIDHoeher`) und prüft die erwartete Reihenfolge direkt, statt sie aus dem Ergebnis selbst herzuleiten – jeder einzelne Testfall läuft dabei genau einmal im selben Prozess, keiner behauptet für sich, mehrere Prozessläufe auszuführen. |
 | `AusgabenNutzungszaehlerTests` (erweitert, **T-07**) | `zaehleHaendlerNutzung(_:)`: zählt Treffer je Händler-ID korrekt; eine leere Ausgabenliste liefert eine leere Zählung; Ausgaben ohne Händler (`haendlerID == nil`) erzeugen **keinen** Eintrag, auch nicht unter einem `nil`-Schlüssel. |
 | `ErfassungUITests` (erweitert, **T-37**) | `testHaendlerSchnellzugriffErscheintUndSpeichertHaendlerKategorieUndStandardquelle`: Händler mit Standardkategorie anlegen, Schnellzugriff erscheint mit eigener Beschriftung, ein Tap speichert **genau eine** Ausgabe (Listenzeilenzahl geprüft) mit dem eingegebenen Betrag, dem angetippten Händler, dessen Standardkategorie und der wirksamen Standard-Zahlungsquelle („Bar“). `testHaendlerzeileVerdraengtKategorieSchnellaktionenNicht`: die Trefferzahl der Kategorie-Schnellaktionen (`erfassung.schnellkategorie.*`) ist mit und ohne sichtbare Händlerzeile identisch (E-12) – relativ verglichen, nicht gegen eine hartkodierte absolute Zahl. `testKategorieSchnellaktionSetztKeinenHaendlerTrotzSichtbarerHaendlerzeile`: ein Tap auf eine Kategorie-Schnellaktion ordnet trotz sichtbarer Händlerzeile keinen Händler zu (K12-Regressionsschutz zu I-3). |
+
+**T-05 über unabhängige Prozesse.** Die Akzeptanzmatrix verlangt für T-05 ausdrücklich, dass der
+Tie-Break „über mehrere Prozessläufe deterministisch“ ist. Da `SchnellhaendlerTests` feste IDs
+verwendet (siehe oben), lässt sich das direkt nachweisen, statt es innerhalb eines einzelnen
+Testfalls zu behaupten: `swift test -Xswiftc -warnings-as-errors --no-parallel --filter
+"Schnellhaendler"` wurde als zwei **separat gestartete** Prozesse (zwei eigene Kommandoaufrufe,
+nicht zwei Funktionsaufrufe im selben Prozess) mit identischer Eingabe ausgeführt. Beide Läufe
+liefern 13/13 grüne Tests in identischer Reihenfolge und identischem Ergebnis für den
+UUID-Tie-Break-Test; vollständige Logs unter
+`docs/reviews/p9-1-schritt-9-nachtrag-logs/schnellhaendler-t05-prozesslauf-1.log` und
+`...-prozesslauf-2.log`.
 
 **T-16 nicht dupliziert.** Der Kandidatenfilter gegen echte Persistenz (archivierte Kategorie/Händler)
 ist bereits durch `HaendlerRepositoryPersistenzTests.testSchnellzugriffsKandidatenfilterGegenPersistenz`
