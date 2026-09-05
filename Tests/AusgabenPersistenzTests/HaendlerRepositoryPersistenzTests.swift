@@ -61,6 +61,72 @@ struct HaendlerRepositoryPersistenzTests {
         #expect(alle.map(\.anzeigename) == ["Edeka", "Rewe"])
     }
 
+    // MARK: - Stopp-D-Nachbesserung (P9.1 Schritt 10): sortiereHaendlerMitTieBreak
+
+    /// Feste UUIDs (analog `SchnellhaendlerTests.festeIDNiedriger`/`festeIDHoeher`) statt zufälliger
+    /// `testMetadaten()`-IDs: Der Tie-Break bei identischem Anzeigenamen muss unabhängig von der
+    /// Einfügereihenfolge und über mehrere Prozessläufe deterministisch nach `id.uuidString`
+    /// aufsteigend sortieren – ein zufällig erzeugtes UUID-Paar könnte diesen Fall nicht wiederholbar
+    /// nachweisen.
+    private static let festeIDNiedriger = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1))
+    private static let festeIDHoeher = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2))
+
+    @Test("alle(...): Tie-Break bei identischem Anzeigenamen ist deterministisch nach id.uuidString")
+    func testAlleTieBreakBeiGleichemAnzeigenameIstDeterministisch() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any HaendlerRepository = speicher
+        let tag = try heute()
+
+        // Bewusst in umgekehrter (höhere ID zuerst) Reihenfolge angelegt – die Ausgabereihenfolge
+        // darf sich daraus nicht ergeben, ausschließlich aus dem `id.uuidString`-Vergleich.
+        try await repo.speichern(
+            Haendler(metadaten: try testMetadaten(id: Self.festeIDHoeher, tag: tag), anzeigename: "Gleich"),
+            heute: tag
+        )
+        try await repo.speichern(
+            Haendler(metadaten: try testMetadaten(id: Self.festeIDNiedriger, tag: tag), anzeigename: "Gleich"),
+            heute: tag
+        )
+
+        let alle = try await repo.alle(einschliesslichArchivierter: true)
+        #expect(alle.map(\.metadaten.id) == [Self.festeIDNiedriger, Self.festeIDHoeher])
+    }
+
+    /// Ergebnisgleichheit der optimierten Sortierung (`sortiereHaendlerMitTieBreak`, Werttyp-Extraktion
+    /// statt direktem `@Model`-Zugriff im Komparator) gegen eine unabhängig im Test berechnete
+    /// Erwartung: eine Mischung aus eindeutigen Namen, einem echten Tie-Break-Paar und archivierten
+    /// Zeilen, absichtlich in nicht-sortierter Reihenfolge angelegt.
+    @Test("alle(...): Ergebnis entspricht bei gemischtem Bestand der unabhängig erwarteten Sortierung")
+    func testAlleErgebnisgleichheitBeiGemischtemBestand() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any HaendlerRepository = speicher
+        let tag = try heute()
+
+        try await repo.speichern(haendler(name: "Rewe", tag: tag), heute: tag)
+        try await repo.speichern(haendler(name: "Aldi", tag: tag), heute: tag)
+        let lidl = try await repo.speichern(haendler(name: "Lidl", tag: tag), heute: tag)
+        try await repo.speichern(lidl.archivieren(), heute: tag)
+        try await repo.speichern(
+            Haendler(metadaten: try testMetadaten(id: Self.festeIDHoeher, tag: tag), anzeigename: "Netto"),
+            heute: tag
+        )
+        try await repo.speichern(
+            Haendler(metadaten: try testMetadaten(id: Self.festeIDNiedriger, tag: tag), anzeigename: "Netto"),
+            heute: tag
+        )
+
+        let aktive = try await repo.alle(einschliesslichArchivierter: false)
+        #expect(aktive.map(\.anzeigename) == ["Aldi", "Netto", "Netto", "Rewe"])
+        // Innerhalb des "Netto"-Tie-Breaks: niedrigere ID zuerst.
+        let nettoIndizes = aktive.enumerated().filter { $0.element.anzeigename == "Netto" }.map(\.offset)
+        #expect(nettoIndizes.count == 2)
+        #expect(aktive[nettoIndizes[0]].metadaten.id == Self.festeIDNiedriger)
+        #expect(aktive[nettoIndizes[1]].metadaten.id == Self.festeIDHoeher)
+
+        let alle = try await repo.alle(einschliesslichArchivierter: true)
+        #expect(alle.map(\.anzeigename) == ["Aldi", "Lidl", "Netto", "Netto", "Rewe"])
+    }
+
     @Test("loeschen lehnt einen durch eine Ausgabe referenzierten Händler ab")
     func testLoeschenReferenziert() async throws {
         let speicher = try neuerSpeicher()

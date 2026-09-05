@@ -45,68 +45,68 @@ private struct AuswertungenInhaltAnsicht: View {
     /// filterbar, aber kein eigener Diagramm-Schwerpunkt“ gilt nur für die Ausgabenliste).
     @State private var filterkontext = AuswertungsFilterkontext(zeitraumArt: .aktuellerMonat)
 
-    @State private var ausgaben: [Ausgabe] = []
-    @State private var vorperiodeAusgaben: [Ausgabe] = []
-    @State private var groessteAusgaben: [Ausgabe] = []
-    @State private var kategorienNachID: [UUID: Kategorie] = [:]
-    @State private var unterkategorienNachID: [UUID: Unterkategorie] = [:]
-    /// Der zum Ladezeitpunkt tatsächlich aufgelöste Zeitraum (aus `AusgabenFilter.zeitraum` des
-    /// Haupt-Fetches) – separat vom `@State`, damit Monatsverlauf/Tagesansicht exakt den Zeitraum der
-    /// gerade angezeigten Daten verwenden, nicht einen zwischenzeitlich neu berechneten.
-    @State private var geladenerZeitraum: Kalenderzeitraum?
-    @State private var fehlermeldung: String?
-    /// Serialisiert `laden()` gegen sich selbst – identisches Muster wie `AusgabenListeAnsicht`/
-    /// `UebersichtAnsicht` (P8-Akzeptanzmatrix Abschnitt 3.4 Punkt 3).
-    @State private var ladekoordinator = Ladekoordinator()
-    /// Schützt `drillDown(in:)` gegen veraltete Ergebnisse (Opus-Review-Befund I-13, Runde 2, P9):
-    /// `drillDown(in:)` lädt die gültigen Unterkategorien der Zielkategorie asynchron, bevor es
-    /// `filterkontext.mitKategorie(...)` anwendet. Ohne Generationsprüfung könnte ein für eine ältere
-    /// Kategorie gestarteter, aber erst danach abgeschlossener Aufruf einen inzwischen durch einen
-    /// neueren Kategorie-Tap, einen Zeitraumwechsel oder den Rücksprung „alle Kategorien" gesetzten
-    /// Zustand wieder überschreiben. `kategorieZuruecksetzen()` und `drillDown(in:)` teilen sich diese
-    /// eine Instanz, damit **jede** konkurrierende Zustandsänderung eine noch laufende Kategorie-Anfrage
-    /// invalidiert – unabhängig davon, wo sie ausgelöst wurde.
-    @State private var drillDownLadekoordinator = Ladekoordinator()
+    /// Vollständiger Ladezustand (P9.1 Schritt 10) – siehe `AuswertungenLadezustand` für den Umfang und
+    /// die Begründung der Extraktion (T-28, Beobachtbarkeit).
+    @State private var ladezustand = AuswertungenLadezustand()
+
+    /// Reiner Anzeigezustand der Verteilungsumschaltung (S-9, E-13, I-13): berührt `ladezustand` nie,
+    /// ist an kein `.onChange` gebunden und löst deshalb keinen Repository-Aufruf aus (T-28).
+    private enum Verteilungsmodus: Hashable {
+        case kategorien, haendler
+    }
+    @State private var anzeigemodus: Verteilungsmodus = .kategorien
 
     @State private var zeigeMonatsauswahl = false
     @State private var zeigeBenutzerdefiniertenZeitraum = false
 
     // MARK: - Abgeleitete Kennzahlen (rein aus geladenen Ausgaben, Auswertung.swift)
 
-    private var gesamtsummeCent: Int64 { Auswertung.gesamtsummeCent(ausgaben) }
-    private var vorperiodeSummeCent: Int64 { Auswertung.gesamtsummeCent(vorperiodeAusgaben) }
+    private var gesamtsummeCent: Int64 { Auswertung.gesamtsummeCent(ladezustand.ausgaben) }
+    private var vorperiodeSummeCent: Int64 { Auswertung.gesamtsummeCent(ladezustand.vorperiodeAusgaben) }
     private var vergleich: Vergleichswert {
         Vergleichswert.berechnen(aktuellCent: gesamtsummeCent, vorperiodeCent: vorperiodeSummeCent)
     }
-    private var kategorieVerteilung: [Auswertung.KategorieAnteil] { Auswertung.verteilungNachKategorie(ausgaben) }
+    private var kategorieVerteilung: [Auswertung.KategorieAnteil] {
+        Auswertung.verteilungNachKategorie(ladezustand.ausgaben)
+    }
     private var unterkategorieVerteilung: [Auswertung.UnterkategorieAnteil] {
         guard let kategorieID = filterkontext.kategorieID else { return [] }
-        return Auswertung.verteilungNachUnterkategorie(ausgaben, hauptkategorieID: kategorieID)
+        return Auswertung.verteilungNachUnterkategorie(ladezustand.ausgaben, hauptkategorieID: kategorieID)
+    }
+    private static let anzahlHaendlerTopN = 8
+    /// Top 8 + „Weitere“ über dieselbe bereits geladene `ladezustand.ausgaben`-Menge wie die
+    /// Kategorie-Verteilung – kein zweiter Fetch, keine zweite Filterung (S-9, I-13).
+    private var haendlerTopNMitRest: [Auswertung.TopNMitRestPosten<Auswertung.HaendlerAnteil>] {
+        Auswertung.topNMitRest(
+            Auswertung.verteilungNachHaendler(ladezustand.ausgaben), n: Self.anzahlHaendlerTopN, summeCent: \.summeCent
+        )
     }
     private var monatsverlaufDaten: [Auswertung.Monatssumme] {
-        guard let zeitraum = geladenerZeitraum else { return [] }
-        return Auswertung.monatsverlauf(ausgaben: ausgaben, zeitraum: zeitraum)
+        guard let zeitraum = ladezustand.geladenerZeitraum else { return [] }
+        return Auswertung.monatsverlauf(ausgaben: ladezustand.ausgaben, zeitraum: zeitraum)
     }
     /// Tagesansicht ist laut F-19 „innerhalb eines Monats“ gemeint – bei einem Zeitraum, der nicht
     /// exakt einen Kalendermonat umfasst (Kalenderjahr, YTD, 365 Tage, mehrmonatig benutzerdefiniert),
     /// zeigt die Ansicht stattdessen einen erklärenden Hinweis statt einer irreführenden Tagesreihe
     /// über mehrere Monate hinweg (reversible, kleine UX-Entscheidung, CLAUDE.md §13).
     private var zeitraumIstEinzelnerMonat: Bool {
-        guard let zeitraum = geladenerZeitraum else { return false }
+        guard let zeitraum = ladezustand.geladenerZeitraum else { return false }
         return zeitraum.start.tag == 1 && zeitraum.ende == zeitraum.start.letzterTagDesMonats()
     }
     private var tagesansichtDaten: [Auswertung.Tagessumme] {
-        guard zeitraumIstEinzelnerMonat, let zeitraum = geladenerZeitraum else { return [] }
-        return Auswertung.tagesansicht(ausgaben: ausgaben, monat: zeitraum)
+        guard zeitraumIstEinzelnerMonat, let zeitraum = ladezustand.geladenerZeitraum else { return [] }
+        return Auswertung.tagesansicht(ausgaben: ladezustand.ausgaben, monat: zeitraum)
     }
-    private var herkunftAufteilung: Auswertung.HerkunftAufteilung { Auswertung.herkunftAufteilung(ausgaben) }
+    private var herkunftAufteilung: Auswertung.HerkunftAufteilung {
+        Auswertung.herkunftAufteilung(ladezustand.ausgaben)
+    }
 
     var body: some View {
         NavigationStack {
             List {
                 zeitraumAbschnitt
                 kennzahlenAbschnitt
-                kategorienAbschnitt
+                verteilungAbschnitt
                 monatsverlaufAbschnitt
                 tagesansichtAbschnitt
                 herkunftAbschnitt
@@ -147,15 +147,15 @@ private struct AuswertungenInhaltAnsicht: View {
             .alert(
                 "fehler.laden.titel",
                 isPresented: Binding(
-                    get: { fehlermeldung != nil },
+                    get: { ladezustand.fehlermeldung != nil },
                     set: { istPraesentiert in
-                        if !istPraesentiert { fehlermeldung = nil }
+                        if !istPraesentiert { ladezustand.fehlermeldungAusblenden() }
                     }
                 )
             ) {
                 Button("allgemein.ok", role: .cancel) {}
             } message: {
-                Text(fehlermeldung ?? "")
+                Text(ladezustand.fehlermeldung ?? "")
             }
         }
     }
@@ -203,7 +203,7 @@ private struct AuswertungenInhaltAnsicht: View {
             .accessibilityIdentifier("auswertungen.gesamtsumme")
 
             LabeledContent("auswertungen.anzahl.titel") {
-                Text(String(Auswertung.anzahl(ausgaben)))
+                Text(String(Auswertung.anzahl(ladezustand.ausgaben)))
             }
             .accessibilityIdentifier("auswertungen.anzahl")
 
@@ -226,9 +226,32 @@ private struct AuswertungenInhaltAnsicht: View {
     private static let chartBeschriftungUnterkategorie = String(localized: "auswertungen.chart.unterkategorie")
     private static let chartBeschriftungMonat = String(localized: "auswertungen.chart.monat")
     private static let chartBeschriftungTag = String(localized: "auswertungen.chart.tag")
+    private static let chartBeschriftungHaendler = String(localized: "auswertungen.chart.haendler")
 
-    private var kategorienAbschnitt: some View {
-        Section("auswertungen.kategorien.titel") {
+    /// Umschaltung „Kategorien | Händler" (S-9, E-13): reiner Anzeigezustand (`anzeigemodus`), beide
+    /// Zweige rechnen aus derselben `ladezustand.ausgaben`-Menge (I-13). Der Kategorie-Zweig bleibt
+    /// **byteidentisch** zum bisherigen `kategorienAbschnitt` inklusive aller bestehenden
+    /// `accessibilityIdentifier` (T-30-Regression); nur der Section-Titel wird generischer.
+    private var verteilungAbschnitt: some View {
+        Section("auswertungen.verteilung.titel") {
+            Picker("auswertungen.verteilung.titel", selection: $anzeigemodus) {
+                Text("auswertungen.verteilung.modus.kategorien").tag(Verteilungsmodus.kategorien)
+                Text("auswertungen.verteilung.modus.haendler").tag(Verteilungsmodus.haendler)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("auswertungen.verteilung.modus")
+
+            switch anzeigemodus {
+            case .kategorien:
+                kategorienInhalt
+            case .haendler:
+                haendlerInhalt
+            }
+        }
+    }
+
+    private var kategorienInhalt: some View {
+        Group {
             if let ausgewaehlteKategorieID = filterkontext.kategorieID {
                 Button("auswertungen.kategorien.zurueck") {
                     kategorieZuruecksetzen()
@@ -278,7 +301,8 @@ private struct AuswertungenInhaltAnsicht: View {
                     )
                     .foregroundStyle(
                         by: .value(
-                            Self.chartBeschriftungKategorie, kategorienNachID[anteil.kategorieID]?.name ?? "")
+                            Self.chartBeschriftungKategorie,
+                            ladezustand.kategorienNachID[anteil.kategorieID]?.name ?? "")
                     )
                     .cornerRadius(4)
                 }
@@ -290,7 +314,7 @@ private struct AuswertungenInhaltAnsicht: View {
                         drillDown(in: anteil.kategorieID)
                     } label: {
                         KategorieAnteilZeile(
-                            kategorie: kategorienNachID[anteil.kategorieID], summeCent: anteil.summeCent)
+                            kategorie: ladezustand.kategorienNachID[anteil.kategorieID], summeCent: anteil.summeCent)
                     }
                     .accessibilityIdentifier("auswertungen.kategorien.zeile")
                 }
@@ -306,7 +330,82 @@ private struct AuswertungenInhaltAnsicht: View {
         guard let unterkategorieID else {
             return String(localized: "auswertungen.unterkategorie.ohne")
         }
-        return unterkategorienNachID[unterkategorieID]?.name ?? ""
+        return ladezustand.unterkategorienNachID[unterkategorieID]?.name ?? ""
+    }
+
+    // MARK: - Händlerverteilung (S-9, E-13)
+
+    /// Eine Zeile der Top-N-Darstellung: entweder ein echter Händler-Posten oder der zusammengefasste
+    /// Rest „Weitere“. Eigener, `Identifiable`er Typ statt eines direkten `ForEach` über
+    /// `TopNMitRestPosten`, damit Chart und Liste dieselbe stabile Identität teilen.
+    private struct HaendlerTopNZeile: Identifiable {
+        let id: String
+        let name: String
+        let summeCent: Int64
+    }
+
+    /// Name eines Händlers für die Verteilungsdarstellung: `nil` → „Ohne Händler“ (E-13), ein
+    /// gesetzter, aber nicht auflösbarer Verweis → „Unbekannter Händler“ (defensive Tiefe – strukturell
+    /// nur erreichbar bei Dateninkonsistenz, da `HaendlerRepository.loeschen(...)` einen referenzierten
+    /// Händler ablehnt), sonst der Anzeigename – auch für archivierte Händler, da `ladezustand` sie
+    /// bewusst mitlädt (`einschliesslichArchivierter: true`).
+    private func haendlerName(_ haendlerID: UUID?) -> String {
+        guard let haendlerID else {
+            return String(localized: "auswertungen.haendler.ohne")
+        }
+        guard let haendler = ladezustand.haendlerNachID[haendlerID] else {
+            return String(localized: "auswertungen.haendler.unbekannt")
+        }
+        return haendler.anzeigename
+    }
+
+    private var haendlerTopNZeilen: [HaendlerTopNZeile] {
+        haendlerTopNMitRest.map { posten in
+            switch posten {
+            case .einzelposten(let anteil):
+                return HaendlerTopNZeile(
+                    id: anteil.haendlerID?.uuidString ?? "ohne", name: haendlerName(anteil.haendlerID),
+                    summeCent: anteil.summeCent)
+            case .weitere(let summeCent, _):
+                return HaendlerTopNZeile(
+                    id: "weitere", name: String(localized: "auswertungen.haendler.weitere"), summeCent: summeCent)
+            }
+        }
+    }
+
+    /// Kein Drill-down (E-13: „Kein Händler-Drill-down“) – die Zeilen sind reine `LabeledContent`,
+    /// keine `Button`, analog der bestehenden Unterkategorie-Liste. Kein Icon/Logo hier: `ladezustand`
+    /// lädt für die Verteilung ausschließlich `HaendlerRepository.alle(...)` (keine Logo-Bytes), ein
+    /// zusätzlicher Dateizugriff je Zeile wäre hier unnötig und von E-13 nicht gefordert.
+    private var haendlerInhalt: some View {
+        Group {
+            if haendlerTopNZeilen.isEmpty {
+                Text("auswertungen.haendler.leer")
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("auswertungen.haendler.leer")
+            } else {
+                Chart(haendlerTopNZeilen) { zeile in
+                    SectorMark(
+                        angle: .value(Self.chartBeschriftungSumme, Double(zeile.summeCent) / 100),
+                        innerRadius: .ratio(0.5),
+                        angularInset: 1.5
+                    )
+                    .foregroundStyle(by: .value(Self.chartBeschriftungHaendler, zeile.name))
+                    .cornerRadius(4)
+                }
+                .frame(height: 200)
+                .accessibilityIdentifier("auswertungen.haendler.diagramm")
+
+                ForEach(haendlerTopNZeilen) { zeile in
+                    LabeledContent {
+                        Text(Geldbetrag.formatiert(cent: zeile.summeCent))
+                    } label: {
+                        Text(zeile.name)
+                    }
+                    .accessibilityIdentifier("auswertungen.haendler.zeile")
+                }
+            }
+        }
     }
 
     private var monatsverlaufAbschnitt: some View {
@@ -358,16 +457,16 @@ private struct AuswertungenInhaltAnsicht: View {
 
     private var groessteAusgabenAbschnitt: some View {
         Section("auswertungen.groesste.titel") {
-            if groessteAusgaben.isEmpty {
+            if ladezustand.groessteAusgaben.isEmpty {
                 Text("auswertungen.groesste.leer")
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("auswertungen.groesste.leer")
             } else {
-                ForEach(groessteAusgaben, id: \.metadaten.id) { ausgabe in
+                ForEach(ladezustand.groessteAusgaben, id: \.metadaten.id) { ausgabe in
                     LabeledContent {
                         Text(ausgabe.betrag.formatiert())
                     } label: {
-                        Text(kategorienNachID[ausgabe.kategorieID]?.name ?? "")
+                        Text(ladezustand.kategorienNachID[ausgabe.kategorieID]?.name ?? "")
                     }
                     .accessibilityIdentifier("auswertungen.groesste.zeile")
                 }
@@ -473,27 +572,20 @@ private struct AuswertungenInhaltAnsicht: View {
 
     // MARK: - Kreisdiagramm-Drill-down
 
-    /// Setzt die Hauptkategorie für den Kreisdiagramm-Drill-down (Entscheidung 7). Lädt dafür zuerst
-    /// die tatsächlichen Unterkategorien der neu gewählten `kategorieID`, statt wie zuvor stets ein
-    /// leeres Set zu übergeben (Opus-Review-Befund I-13, P9, Entscheidung 15): `unterkategorieID` wird
+    /// Setzt die Hauptkategorie für den Kreisdiagramm-Drill-down (Entscheidung 7). Lädt dafür über
+    /// `ladezustand.gueltigeUnterkategorienIDs(...)` zuerst die tatsächlichen Unterkategorien der neu
+    /// gewählten `kategorieID` (Opus-Review-Befund I-13, P9, Entscheidung 15): `unterkategorieID` wird
     /// in dieser Ansicht nie über einen eigenen Picker gesetzt, sondern ausschließlich durch
-    /// `mitKategorie(...)` selbst – ein leeres Set war deshalb bislang folgenlos, entsprach aber nicht
-    /// dem in Entscheidung 15 vorgesehenen Vertrag „echte, geladene Stammdaten des Aufrufers“.
+    /// `mitKategorie(...)` selbst.
     private func drillDown(in kategorieID: UUID) {
-        let (_, istAktuell) = drillDownLadekoordinator.neuerDurchlauf()
         Task {
-            let gueltigeUnterkategorienIDs: Set<UUID>
-            if let unterkategorien = try? await repositories.unterkategorien.fuerKategorie(
-                kategorieID, einschliesslichArchivierter: true)
-            {
-                gueltigeUnterkategorienIDs = Set(unterkategorien.map(\.metadaten.id))
-            } else {
-                gueltigeUnterkategorienIDs = []
-            }
-            // Eine währenddessen gestartete neuere Kategorie-Anfrage oder ein währenddessen erfolgter
-            // Rücksprung/Zeitraumwechsel (`kategorieZuruecksetzen()`) hat bereits gewonnen – dieser
-            // Durchlauf verwirft sein eigenes, jetzt veraltetes Ergebnis (I-13, Runde 2).
-            guard istAktuell() else { return }
+            // `nil` bedeutet: ein währenddessen gestarteter neuerer Aufruf (oder ein Rücksprung/
+            // Zeitraumwechsel über `kategorieZuruecksetzen()`) hat bereits gewonnen – dieser Aufruf
+            // verwirft sein eigenes, jetzt veraltetes Ergebnis (I-13, Runde 2).
+            guard
+                let gueltigeUnterkategorienIDs = await ladezustand.gueltigeUnterkategorienIDs(
+                    fuerKategorie: kategorieID, unterkategorien: repositories.unterkategorien)
+            else { return }
             filterkontext = filterkontext.mitKategorie(
                 kategorieID, gueltigeUnterkategorienIDs: gueltigeUnterkategorienIDs)
         }
@@ -506,67 +598,22 @@ private struct AuswertungenInhaltAnsicht: View {
     /// Zeitraumarten und die beiden Zeitraum-Sheets – dieselbe Stelle, die schon vor dieser
     /// Nachbesserung `mitKategorie(nil, …)` aufrief (Entscheidung 15/I-5).
     private func kategorieZuruecksetzen() {
-        _ = drillDownLadekoordinator.neuerDurchlauf()
+        ladezustand.drillDownInvalidieren()
         filterkontext = filterkontext.mitKategorie(nil, gueltigeUnterkategorienIDs: [])
     }
 
     // MARK: - Laden
 
     private func laden() async {
-        let (_, istAktuell) = ladekoordinator.neuerDurchlauf()
-        let heute = uhr.heute()
-
-        let aktuellerFilter: AusgabenFilter
-        let vorperiodeFilter: AusgabenFilter
-        do {
-            aktuellerFilter = try filterkontext.aktuellerFilter(heute: heute)
-            vorperiodeFilter = try filterkontext.vorperiodeFilter(heute: heute)
-        } catch {
-            // Strukturell nicht erreichbar: `AuswertungenBenutzerdefinierterZeitraumAuswahl` validiert
-            // bereits vor der Übernahme (Invariante 9) – dennoch zur Verteidigung in der Tiefe
-            // behandelt statt erzwungen, analog `AusgabenListeAnsicht.laden()`. Vorherige Werte bleiben
-            // sichtbar (Fehlerfall-Vorgabe: Ladefehler leeren keine bestehende Anzeige).
-            guard istAktuell() else { return }
-            fehlermeldung = error.localizedDescription
-            return
-        }
-
-        do {
-            async let hauptErgebnis = repositories.ausgaben.suchen(aktuellerFilter, sortierung: .datumAbsteigend)
-            async let vorperiodeErgebnis = repositories.ausgaben.suchen(vorperiodeFilter, sortierung: .datumAbsteigend)
-            async let groessteErgebnis = repositories.ausgaben.suchen(
-                aktuellerFilter, sortierung: .betragAbsteigend, limit: anzahlGroessteAusgaben)
-            async let kategorienErgebnis = repositories.kategorien.alle(einschliesslichArchivierter: true)
-
-            let hauptListe = try await hauptErgebnis
-            let vorperiodeListe = try await vorperiodeErgebnis
-            let groessteListe = try await groessteErgebnis
-            let kategorienListe = try await kategorienErgebnis
-
-            // Unterkategorien werden nur bei aktivem Drill-down gebraucht (Namen der
-            // Unterkategorie-Verteilung) – ein zusätzlicher Roundtrip nur in diesem Fall.
-            var unterkategorienListe: [Unterkategorie] = []
-            if let kategorieID = filterkontext.kategorieID {
-                unterkategorienListe = try await repositories.unterkategorien.fuerKategorie(
-                    kategorieID, einschliesslichArchivierter: true)
-            }
-
-            // Ein währenddessen gestarteter, neuerer Durchlauf hat bereits gewonnen – dieser hier
-            // verwirft sein eigenes, jetzt veraltetes Ergebnis.
-            guard istAktuell() else { return }
-
-            ausgaben = hauptListe
-            vorperiodeAusgaben = vorperiodeListe
-            groessteAusgaben = groessteListe
-            geladenerZeitraum = aktuellerFilter.zeitraum
-            kategorienNachID = Dictionary(
-                kategorienListe.map { ($0.metadaten.id, $0) }, uniquingKeysWith: { erste, _ in erste })
-            unterkategorienNachID = Dictionary(
-                unterkategorienListe.map { ($0.metadaten.id, $0) }, uniquingKeysWith: { erste, _ in erste })
-        } catch {
-            guard istAktuell() else { return }
-            fehlermeldung = error.localizedDescription
-        }
+        await ladezustand.laden(
+            ausgaben: repositories.ausgaben,
+            kategorien: repositories.kategorien,
+            haendler: repositories.haendler,
+            unterkategorien: repositories.unterkategorien,
+            filterkontext: filterkontext,
+            heute: uhr.heute(),
+            anzahlGroessteAusgaben: anzahlGroessteAusgaben
+        )
     }
 }
 

@@ -1,0 +1,107 @@
+Building for debugging...
+[0/4] Write sources
+[1/4] Write swift-version--58304C5D6DBC2206.txt
+[3/6] Emitting module AusgabenPersistenzTests
+[4/6] Compiling AusgabenPersistenzTests StoppDDiagnoseRunde2Tests.swift
+[5/36] Compiling AusgabenPersistenzTests WiederholungsAusnahmeBearbeitungPersistenzTests.swift
+[6/36] Compiling AusgabenPersistenzTests WiederholungsErzeugungPersistenzTests.swift
+[7/36] Compiling AusgabenPersistenzTests WiederholungsErzeugungsLaufPersistenzTests.swift
+[8/36] Compiling AusgabenPersistenzTests AusgabenListeExistenzpruefungPerformanceTests.swift
+[9/36] Compiling AusgabenPersistenzTests AuswertungsPerformanceTests.swift
+[10/36] Compiling AusgabenPersistenzTests DurabilitaetUndNebenlaeufigkeitTests.swift
+[11/36] Compiling AusgabenPersistenzTests WiederholungsRegelAenderungPersistenzTests.swift
+[12/36] Compiling AusgabenPersistenzTests WiederholungsRegelAnlagePersistenzTests.swift
+[13/36] Compiling AusgabenPersistenzTests ZahlungsquelleRepositoryPersistenzTests.swift
+[14/36] Compiling AusgabenPersistenzTests UnterkategorieRepositoryPersistenzTests.swift
+[15/36] Compiling AusgabenPersistenzTests UpdateFaehigkeitTests.swift
+[16/36] Compiling AusgabenPersistenzTests WiederholungRepositoriesPersistenzTests.swift
+[17/36] Compiling AusgabenPersistenzTests HaendlerStandardkategorieUndLogoPersistenzTests.swift
+[18/36] Compiling AusgabenPersistenzTests ImportSchreiberPersistenzTests.swift
+[19/36] Compiling AusgabenPersistenzTests InstallationszustandSpeicherPersistenzTests.swift
+[20/36] Compiling AusgabenPersistenzTests ErsteinrichtungAbschlussPersistenzTests.swift
+[21/36] Compiling AusgabenPersistenzTests GrabsteinRepositoryPersistenzTests.swift
+[22/36] Compiling AusgabenPersistenzTests HaendlerLogoBereinigungPersistenzTests.swift
+[23/36] Compiling AusgabenPersistenzTests StandardZahlungsquellePersistenzTests.swift
+[24/36] Compiling AusgabenPersistenzTests Testkontext.swift
+[25/36] Compiling AusgabenPersistenzTests TransaktionsFehlerinjektionTests.swift
+[26/36] Compiling AusgabenPersistenzTests AtomaritaetTests.swift
+[27/36] Compiling AusgabenPersistenzTests AusgabeErfassungPersistenzTests.swift
+[28/36] Compiling AusgabenPersistenzTests AusgabeRepositoryPersistenzTests.swift
+[29/36] Compiling AusgabenPersistenzTests HaendlerLogoImportPersistenzTests.swift
+[30/36] Compiling AusgabenPersistenzTests HaendlerLogoStartpruefungTests.swift
+[31/36] Compiling AusgabenPersistenzTests HaendlerRepositoryPersistenzTests.swift
+[32/36] Compiling AusgabenPersistenzTests KategorieRepositoryPersistenzTests.swift
+[33/36] Compiling AusgabenPersistenzTests MigrationTests.swift
+[34/36] Compiling AusgabenPersistenzTests StandardZahlungsquelleImportPersistenzTests.swift
+[34/36] Write Objects.LinkFileList
+[35/36] Linking AusgabenPackageTests
+Build complete! (6.19s)
+Test Suite 'Selected tests' started at 2026-09-05 19:27:16.530.
+Test Suite 'AusgabenPackageTests.xctest' started at 2026-09-05 19:27:16.531.
+Test Suite 'AusgabenPackageTests.xctest' passed at 2026-09-05 19:27:16.531.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-09-05 19:27:16.531.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite "P9.1 Schritt 10 – Stopp-D-Diagnose Runde 2 (temporär)" started.
+◇ Test "D1-a: Jahresabruf allein" started.
+Leistungsmessung „D1-a: Jahresabruf allein“: Median 0.226617417 seconds, Minimum 0.218446375 seconds, Maximum 0.232466459 seconds
+✔ Test "D1-a: Jahresabruf allein" passed after 1.519 seconds.
+◇ Test "D1-b: gesamtsummeCent + anzahl gemeinsam" started.
+Leistungsmessung „D1-b: gesamtsummeCent + anzahl gemeinsam“: Median 0.001135 seconds, Minimum 0.00111275 seconds, Maximum 0.001190375 seconds
+✔ Test "D1-b: gesamtsummeCent + anzahl gemeinsam" passed after 0.292 seconds.
+◇ Test "D1-c: verteilungNachKategorie allein" started.
+Leistungsmessung „D1-c: verteilungNachKategorie allein“: Median 0.001919208 seconds, Minimum 0.00175875 seconds, Maximum 0.002107167 seconds
+✔ Test "D1-c: verteilungNachKategorie allein" passed after 0.290 seconds.
+◇ Test "D1-d: monatsverlauf allein" started.
+Leistungsmessung „D1-d: monatsverlauf allein“: Median 0.016700667 seconds, Minimum 0.01666725 seconds, Maximum 0.017068792 seconds
+✔ Test "D1-d: monatsverlauf allein" passed after 0.375 seconds.
+◇ Test "D1-e: Juni-Filterung + tagesansicht" started.
+Leistungsmessung „D1-e: Juni-Filterung + tagesansicht“: Median 0.004125667 seconds, Minimum 0.004078792 seconds, Maximum 0.004166333 seconds
+✔ Test "D1-e: Juni-Filterung + tagesansicht" passed after 0.306 seconds.
+◇ Test "D1-f: herkunftAufteilung allein" started.
+Leistungsmessung „D1-f: herkunftAufteilung allein“: Median 0.001224292 seconds, Minimum 0.001207 seconds, Maximum 0.001288584 seconds
+✔ Test "D1-f: herkunftAufteilung allein" passed after 0.279 seconds.
+◇ Test "D2-voll: vollständiges HaendlerRepository.alle(...)" started.
+Leistungsmessung „D2-voll: HaendlerRepository.alle(...)“: Median 0.027586708 seconds, Minimum 0.027302416 seconds, Maximum 0.027841417 seconds
+✔ Test "D2-voll: vollständiges HaendlerRepository.alle(...)" passed after 0.202 seconds.
+◇ Test "D2-a bis D2-d: Fetch/Filterung/Sortierung/Mapping getrennt (innerhalb des Actors gemessen)" started.
+Leistungsmessung „D2-a: roher SwiftData-Fetch (SDHaendler)“: Median 0.006431125 seconds, Minimum 0.006336834 seconds, Maximum 0.006869 seconds
+Leistungsmessung „D2-b: Filterung allein“: Median 5.0334e-05 seconds, Minimum 4.9709e-05 seconds, Maximum 5.1958e-05 seconds
+Leistungsmessung „D2-c: Sortierung allein“: Median 0.016904667 seconds, Minimum 0.016871666 seconds, Maximum 0.017092542 seconds
+Leistungsmessung „D2-d: Domain-Mapping allein“: Median 0.002966416 seconds, Minimum 0.002914334 seconds, Maximum 0.003020416 seconds
+✔ Test "D2-a bis D2-d: Fetch/Filterung/Sortierung/Mapping getrennt (innerhalb des Actors gemessen)" passed after 0.195 seconds.
+✔ Suite "P9.1 Schritt 10 – Stopp-D-Diagnose Runde 2 (temporär)" passed after 3.462 seconds.
+✔ Test run with 8 tests in 1 suite passed after 3.462 seconds.
+
+---
+Kontext (ergänzt, nicht Teil der swift-test-Ausgabe):
+Befehl: swift test --filter "StoppDDiagnoseRunde2Tests" --no-parallel
+Datum: 2026-09-05 19:27 (lokal), ruhiges System, kein Simulator, keine parallele UI-Last
+Umgebung: macOS 26.6 (Build 25G72), Darwin 25.6.0 arm64, Swift 6.3.3
+Temporäre Testdatei: Tests/AusgabenPersistenzTests/StoppDDiagnoseRunde2Tests.swift
+(nach diesem Lauf wieder entfernt, siehe docs/reviews/p9-1-schritt-10-replan.md)
+
+Zerlegung D-1 (je eigener Testaufruf, eigener fixtureSpeicher(), eigener Warm-up):
+- D1-a Jahresabruf allein:                 Median 226,617 ms / Min 218,446 ms / Max 232,466 ms
+- D1-b gesamtsummeCent + anzahl:           Median   1,135 ms / Min   1,113 ms / Max   1,190 ms
+- D1-c verteilungNachKategorie:            Median   1,919 ms / Min   1,759 ms / Max   2,107 ms
+- D1-d monatsverlauf:                      Median  16,701 ms / Min  16,667 ms / Max  17,069 ms
+- D1-e Juni-Filterung + tagesansicht:      Median   4,126 ms / Min   4,079 ms / Max   4,166 ms
+- D1-f herkunftAufteilung:                 Median   1,224 ms / Min   1,207 ms / Max   1,289 ms
+  Summe D1-a..f (separat gemessen): 251,722 ms
+  Zum Vergleich, Runde 1 (ein Block, eine Messung): D-1 = 234,335 ms
+  Differenz: +17,387 ms (separat gemessene Summe liegt über der kombinierten Einzelmessung)
+
+Zerlegung D-2 (alle vier Teilschritte in einer Testfunktion, innerhalb derselben Actor-Methode):
+- D2-voll (in dieser Runde erneut gemessen): Median  27,587 ms / Min  27,302 ms / Max  27,841 ms
+  Zum Vergleich, Runde 1: D-2 = 26,962 ms (Differenz +0,625 ms, im Rahmen der üblichen Streuung)
+- D2-a roher SwiftData-Fetch:                Median   6,431 ms / Min   6,337 ms / Max   6,869 ms
+- D2-b Filterung allein:                     Median   0,050 ms / Min   0,050 ms / Max   0,052 ms
+- D2-c Sortierung allein:                    Median  16,905 ms / Min  16,872 ms / Max  17,093 ms
+- D2-d Domain-Mapping allein:                Median   2,966 ms / Min   2,914 ms / Max   3,020 ms
+  Summe D2-a..d: 26,352 ms (nahe an D2-voll 27,587 ms, Differenz 1,235 ms – deutlich konsistenter
+  als die D-1-Zerlegung, da alle vier Phasen in derselben Actor-Methode ohne erneuten
+  fixtureSpeicher()-Aufbau gemessen wurden).

@@ -1,0 +1,34 @@
+Befehl: swift test --filter "testAuswertungsaggregat" --no-parallel
+Datum: 2026-09-05 17:13 (lokal), ruhiges System, keine parallele Simulator-/UI-Last
+Umgebung: macOS 26.6 (Build 25G72), Darwin 25.6.0 arm64, Swift 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)
+Basis-Commit vor Schritt 10: 5c65132fbe6f745473cee6c378f18042370c544e (P9.1 Schritt 9, APPROVED)
+Referenzbestand: Tests/AusgabenPersistenzTests/Fixtures/Referenzbestand/ausgaben-referenzbestand.store
+Messmethode: ein ungestoppter Warm-up-Durchlauf (verworfen), danach fünf gestoppte Durchläufe, bewertet wird der Median (docs/reviews/p9-1-akzeptanzmatrix.md Abschnitt 10.3, Stopp D).
+
+---
+
+Building for debugging...
+[0/2] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.12s)
+Test Suite 'Selected tests' started at 2026-09-05 17:13:12.533.
+Test Suite 'AusgabenPackageTests.xctest' started at 2026-09-05 17:13:12.534.
+Test Suite 'AusgabenPackageTests.xctest' passed at 2026-09-05 17:13:12.535.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-09-05 17:13:12.535.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite "K14 – Ende-zu-Ende-Performance gegen den 25.000-Ausgaben-Referenzbestand" started.
+◇ Test "Volles Auswertungsaggregat eines Kalenderjahres inklusive Händlerverteilung liegt im Median unter 250 ms" started.
+Leistungsmessung „Auswertungsaggregat (Kalenderjahr, inkl. Händlerverteilung)": Median 0.261275083 seconds, Minimum 0.259232542 seconds, Maximum 0.267062416 seconds
+✘ Test "Volles Auswertungsaggregat eines Kalenderjahres inklusive Händlerverteilung liegt im Median unter 250 ms" recorded an issue at AuswertungsPerformanceTests.swift:177:9: Expectation failed: (median → 0.261275083 seconds) < (.milliseconds(250) → 0.25 seconds)
+✘ Test "Volles Auswertungsaggregat eines Kalenderjahres inklusive Händlerverteilung liegt im Median unter 250 ms" failed after 2.323 seconds with 1 issue.
+✘ Suite "K14 – Ende-zu-Ende-Performance gegen den 25.000-Ausgaben-Referenzbestand" failed after 2.323 seconds with 1 issue.
+✘ Test run with 1 test in 1 suite failed after 2.323 seconds with 1 issue.
+
+---
+
+Ergänzend, zum Vergleich mit dem vorherigen K14-Stand (isoliert vor dieser Änderung, Schritt 9, siehe docs/reviews/p9-1-schritt-9-kurzplan.md und persistenz-schema.md): letzter belegter Median des reinen Auswertungsaggregats (ohne Händlerverteilung) 234,61 ms.
+
+Delta durch die Händlerverteilung (zusätzlicher HaendlerRepository.alle(...)-Fetch + verteilungNachHaendler/topNMitRest-Berechnung): 261,275 ms − 234,61 ms ≈ 26,7 ms zusätzlich – etwa 11,3 ms über der zuvor verfügbaren ~15,4 ms Marge.

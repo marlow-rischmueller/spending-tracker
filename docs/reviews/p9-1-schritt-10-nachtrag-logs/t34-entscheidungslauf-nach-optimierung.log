@@ -1,0 +1,40 @@
+Building for debugging...
+[0/2] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.12s)
+Test Suite 'Selected tests' started at 2026-09-05 19:46:19.201.
+Test Suite 'AusgabenPackageTests.xctest' started at 2026-09-05 19:46:19.202.
+Test Suite 'AusgabenPackageTests.xctest' passed at 2026-09-05 19:46:19.202.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-09-05 19:46:19.202.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite "K14 – Ende-zu-Ende-Performance gegen den 25.000-Ausgaben-Referenzbestand" started.
+◇ Test "Volles Auswertungsaggregat eines Kalenderjahres inklusive Händlerverteilung liegt im Median unter 250 ms" started.
+Leistungsmessung „Auswertungsaggregat (Kalenderjahr, inkl. Händlerverteilung)“: Median 0.235974 seconds, Minimum 0.234786208 seconds, Maximum 0.23690925 seconds
+✔ Test "Volles Auswertungsaggregat eines Kalenderjahres inklusive Händlerverteilung liegt im Median unter 250 ms" passed after 2.134 seconds.
+✔ Suite "K14 – Ende-zu-Ende-Performance gegen den 25.000-Ausgaben-Referenzbestand" passed after 2.135 seconds.
+✔ Test run with 1 test in 1 suite passed after 2.135 seconds.
+
+---
+Kontext (ergänzt, nicht Teil der swift-test-Ausgabe):
+Befehl: swift test --filter "testAuswertungsaggregat" --no-parallel
+Datum: 2026-09-05 19:46 (lokal), ruhiges System, kein Simulator, keine parallele UI-Last
+Umgebung: macOS 26.6 (Build 25G72), Darwin 25.6.0 arm64, Swift 6.3.3
+Basis: Optimierungsbündel (Händlersortierung + monatsverlauf/tagesansicht-Gruppierung) bereits
+implementiert, siehe docs/reviews/p9-1-schritt-10-replan.md Abschnitt 6/9.
+
+Vergleich:
+- Vor dem Bündel (Stopp D, erster Fehlschlag): Median 261,275 ms / Min 259,233 ms / Max 267,062 ms
+- Nach dem Bündel (dieser Lauf, einziger Entscheidungslauf): Median 235,974 ms / Min 234,786 ms / Max 236,909 ms
+- Verbesserung: 25,301 ms Median
+- Marge zum 250-ms-Zielwert: 14,026 ms
+
+Hinweis zur Durchführung: Vor diesem isolierten, protokollierten Lauf wurde `swift test --no-parallel`
+einmal ohne Filter (voller Regressionslauf, 813 Tests, alle grün, T-34 darin inbegriffen) über
+`tail -40` ausgeführt – dessen T-34-Ausgabezeile wurde dabei nicht mitprotokolliert (durch `tail`
+abgeschnitten). Dieser hier dokumentierte, mit `tee` vollständig erfasste Lauf ist der tatsächliche
+Entscheidungslauf im Sinne des Auftrags; er wurde nicht als Reaktion auf ein unerwünschtes Ergebnis
+wiederholt, sondern weil aus dem vorherigen Lauf keine Messwerte vorlagen. Es gab keinen weiteren
+T-34-Lauf.

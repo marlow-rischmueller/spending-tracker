@@ -419,6 +419,27 @@ das Feld gar nicht mehr. Die Regeln selbst liegen in der reinen Domänenfunktion
 über `decodeIfPresent`, `Zahlungsquelle.init(from:)` liest `istStandard` über
 `decodeIfPresent(...) ?? false`. Eine vor P9.1 exportierte Datei bleibt damit vollständig importierbar.
 
+### Schritt 10, Stopp D: Sortierung in `HaendlerRepository.alle(...)` (K14-Nachbesserung)
+
+Die Einführung der Händlerverteilung (S-9) ließ T-34 (Kalenderjahr-Auswertungsaggregat) den 250-ms-
+Zielwert verfehlen (261,275 ms Median, siehe `docs/reviews/p9-1-schritt-10-replan.md`). Eine
+kontrollierte Diagnose identifizierte u. a. die In-Swift-Sortierung in
+`HaendlerRepository.alle(einschliesslichArchivierter:)` als eine der plausiblen Kostenstellen: Der
+bisherige direkte `.sorted { $0.anzeigename ... }`-Komparator griff bei jedem Vergleich auf die
+`@Model`-Eigenschaften der Zeile zu – dieselbe Kostenklasse, die für `AusgabeRepository.suchen(...)`
+bereits in P9 gemessen und behoben wurde (siehe oben, „P9, K14-Nachtrag"). Die Behebung folgt exakt
+demselben, dort bereits etablierten Muster: `sortiereHaendlerMitTieBreak(_:)`
+(`HaendlerRepository+SwiftDataSpeicher.swift`) extrahiert `anzeigename`/`id.uuidString` einmalig je
+Zeile in einen reinen Werttyp (`HaendlerSortierschluessel`), sortiert ausschließlich diesen und ordnet
+die ursprünglichen `SDHaendler`-Zeilen per Permutation neu an. Vertrag unverändert (Primärsortierung
+`anzeigename` aufsteigend, Tie-Break `id.uuidString` aufsteigend, identisch für archivierte und aktive
+Händler); nur `alle(...)` betroffen, `vorschlaege(fuerEingabe:)` unverändert.
+
+Gemeinsam mit einer Gruppierungsumstellung von `Auswertung.monatsverlauf`/`tagesansicht` (reine
+`AusgabenDomain`-Funktionen, kein Schema-/Repository-Bezug – Details in `docs/testing/README.md`,
+Abschnitt „P9.1 Schritt 10") senkte dieses Bündel den T-34-Median auf 235,974 ms (einziger neuer
+Entscheidungslauf nach der Nachbesserung).
+
 ## Fixture-Store
 
 `Tests/AusgabenPersistenzTests/Fixtures/SchemaV1/ausgaben-schema-v1.store` ist ein kleiner,

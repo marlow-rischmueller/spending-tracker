@@ -41,6 +41,10 @@ private struct UebersichtInhaltAnsicht: View {
     @State private var vorperiodeAusgaben: [Ausgabe] = []
     @State private var juengsteAusgaben: [Ausgabe] = []
     @State private var kategorienNachID: [UUID: Kategorie] = [:]
+    /// Seit P9.1 Schritt 10 (S-8, E-14): primärer Anzeigename der „Jüngste Ausgaben“-Zeile, bewusst
+    /// inklusive archivierter Händler geladen, damit historische Ausgaben weiter mit Namen auflösbar
+    /// bleiben – derselbe Grund wie bei `AuswertungenLadezustand`.
+    @State private var haendlerNachID: [UUID: Haendler] = [:]
     @State private var fehlermeldung: String?
     /// Serialisiert `laden()` gegen sich selbst – identisches Muster wie `AusgabenListeAnsicht`
     /// (P8-Akzeptanzmatrix Abschnitt 3.4 Punkt 3): `.task` beim Erscheinen/Tab-Wechsel und
@@ -96,11 +100,12 @@ private struct UebersichtInhaltAnsicht: View {
                             .accessibilityIdentifier("uebersicht.juengste.leer")
                     } else {
                         ForEach(juengsteAusgaben, id: \.metadaten.id) { ausgabe in
-                            LabeledContent {
-                                Text(ausgabe.betrag.formatiert())
-                            } label: {
-                                Text(kategorienNachID[ausgabe.kategorieID]?.name ?? "")
-                            }
+                            JuengsteAusgabeZeile(
+                                ausgabe: ausgabe,
+                                haendler: ausgabe.haendlerID.flatMap { haendlerNachID[$0] },
+                                kategorie: kategorienNachID[ausgabe.kategorieID],
+                                logoSpeicher: repositories.haendlerLogos
+                            )
                             .accessibilityIdentifier("uebersicht.juengste.zeile")
                         }
                     }
@@ -154,11 +159,13 @@ private struct UebersichtInhaltAnsicht: View {
             async let juengsteErgebnis = repositories.ausgaben.suchen(
                 aktuellerFilter, sortierung: .datumAbsteigend, limit: anzahlJuengsteAusgaben)
             async let kategorienErgebnis = repositories.kategorien.alle(einschliesslichArchivierter: true)
+            async let haendlerErgebnis = repositories.haendler.alle(einschliesslichArchivierter: true)
 
             let hauptListe = try await hauptErgebnis
             let vorperiodeListe = try await vorperiodeErgebnis
             let juengsteListe = try await juengsteErgebnis
             let kategorienListe = try await kategorienErgebnis
+            let haendlerListe = try await haendlerErgebnis
 
             // Ein währenddessen gestarteter, neuerer Durchlauf hat bereits gewonnen – dieser hier
             // verwirft sein eigenes, jetzt veraltetes Ergebnis.
@@ -169,6 +176,10 @@ private struct UebersichtInhaltAnsicht: View {
             juengsteAusgaben = juengsteListe
             kategorienNachID = Dictionary(
                 kategorienListe.map { ($0.metadaten.id, $0) },
+                uniquingKeysWith: { erste, _ in erste }
+            )
+            haendlerNachID = Dictionary(
+                haendlerListe.map { ($0.metadaten.id, $0) },
                 uniquingKeysWith: { erste, _ in erste }
             )
         } catch {
@@ -195,6 +206,52 @@ private struct KategorieAnteilZeile: View {
             } icon: {
                 Image(systemName: kategorie?.symbol ?? "circle")
                     .foregroundStyle(StammdatenAuswahl.farbe(fuerHex: kategorie?.farbe) ?? Color.accentColor)
+            }
+        }
+    }
+}
+
+/// Eine Zeile „Jüngste Ausgaben“ (S-8, E-14, seit P9.1 Schritt 10): Händlername primär, Kategorie
+/// sekundär, sofern der Händler auflösbar ist; sonst Kategorie als primärer Fallback, ohne Unterzeile
+/// (keine Dopplung). Führendes Symbol über `HaendlerDarstellung` (E-7-Fallbackkette, unverändert
+/// wiederverwendet – keine eigene Logo-Fallbacklogik), sonst das Kategoriesymbol wie bisher.
+private struct JuengsteAusgabeZeile: View {
+    let ausgabe: Ausgabe
+    let haendler: Haendler?
+    let kategorie: Kategorie?
+    let logoSpeicher: any HaendlerLogoSpeicher
+
+    private var titel: String {
+        haendler?.anzeigename ?? kategorie?.name ?? ""
+    }
+
+    /// Kategorie erscheint nur als Unterzeile, wenn der Titel bereits der Händlername ist – ist der
+    /// Titel selbst schon die Kategorie (kein auflösbarer Händler), gäbe es sonst denselben Text
+    /// zweimal.
+    private var zeigtKategorieAlsUntertitel: Bool {
+        haendler != nil
+    }
+
+    var body: some View {
+        LabeledContent {
+            Text(ausgabe.betrag.formatiert())
+        } label: {
+            HStack {
+                if let haendler {
+                    HaendlerDarstellung(haendler: haendler, logoSpeicher: logoSpeicher)
+                } else {
+                    Image(systemName: kategorie?.symbol ?? "circle")
+                        .foregroundStyle(StammdatenAuswahl.farbe(fuerHex: kategorie?.farbe) ?? Color.accentColor)
+                        .frame(width: 24, height: 24)
+                }
+                VStack(alignment: .leading) {
+                    Text(titel)
+                    if zeigtKategorieAlsUntertitel {
+                        Text(kategorie?.name ?? "")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
         }
     }

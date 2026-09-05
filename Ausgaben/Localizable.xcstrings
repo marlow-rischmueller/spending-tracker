@@ -549,6 +549,17 @@
         }
       }
     },
+    "auswertungen.chart.haendler": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Händler"
+          }
+        }
+      }
+    },
     "auswertungen.chart.kategorie": {
       "extractionState": "manual",
       "localizations": {
@@ -633,6 +644,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Größte Einzel-Ausgaben"
+          }
+        }
+      }
+    },
+    "auswertungen.haendler.leer": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Ausgaben im Zeitraum"
+          }
+        }
+      }
+    },
+    "auswertungen.haendler.ohne": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Händler"
+          }
+        }
+      }
+    },
+    "auswertungen.haendler.unbekannt": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannter Händler"
+          }
+        }
+      }
+    },
+    "auswertungen.haendler.weitere": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere"
           }
         }
       }
@@ -787,6 +842,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vergleich zur Vorperiode"
+          }
+        }
+      }
+    },
+    "auswertungen.verteilung.modus.haendler": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Händler"
+          }
+        }
+      }
+    },
+    "auswertungen.verteilung.modus.kategorien": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kategorien"
+          }
+        }
+      }
+    },
+    "auswertungen.verteilung.titel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verteilung"
           }
         }
       }

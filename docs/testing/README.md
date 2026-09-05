@@ -1341,6 +1341,46 @@ Formularpfads) und `HaendlerUITests` (unmittelbar berührte Händlerverwaltung) 
 Andere UI-Testklassen wurden nicht pauschal wiederholt, da Schritt 9 weder deren Ansichten noch
 deren Datenpfade ändert.
 
+## Testgruppen in P9.1 Schritt 10 (Händlerauswertung und Übersicht)
+
+Schritt 10 ergänzt die Umschaltung „Kategorien | Händler“ in den Auswertungen (S-9, E-13) und den
+Händlernamen als primären Text in der Übersicht „Jüngste Ausgaben“ (S-8, E-14). Stopp D (K14) verfehlte
+den 250-ms-Zielwert bei der ersten Integration (261,275 ms Median) und erforderte ein separat
+diagnostiziertes und freigegebenes Performance-Nachbesserungsbündel, bevor der Schritt committet werden
+durfte – vollständige Diagnose (zwei Runden, D-1 bis D-5 sowie die Zerlegungen D1-a bis D1-f und D2-a
+bis D2-d) und die daraus abgeleitete Entscheidung stehen in `docs/reviews/p9-1-schritt-10-replan.md`;
+dieser Abschnitt dokumentiert nur das Testergebnis nach der Nachbesserung, nicht die Diagnose selbst.
+
+| Testgruppe | Prüft |
+|---|---|
+| `AuswertungTests` (Domäne, erweitert, **T-09, T-10, T-26, T-27**) | `Auswertung.verteilungNachHaendler(_:)`: leere Menge liefert leere Verteilung; „Ohne Händler“ (`haendlerID == nil`) bleibt als eigener Posten auch neben einem summenstärkeren echten Händler erhalten; Summenkontrolle gegen `gesamtsummeCent`; deterministischer Tie-Break nach `haendlerID?.uuidString` bei Summengleichstand (`nil` sortiert vor jeder UUID). `Auswertung.topNMitRest(_:n:summeCent:)`: `n` größer als die Anzahl und `n` gleich der Anzahl liefern beide ausschließlich Einzelposten ohne „Weitere“; `n == 0` fasst eine nichtleere Eingabe vollständig in „Weitere“ zusammen, eine leere Eingabe bleibt `[]`; Gleichstand an der Top-N-Grenze folgt der bereits deterministisch sortierten Eingabe; Summenkontrolle über mehrere `n`-Werte mit festem Seed (`SplitMix64`). |
+| `AuswertungTests` (Domäne, Stopp-D-Nachbesserung, Regressionsschutz für die Gruppierungsumstellung) | `monatsverlauf`/`tagesansicht` wurden von `O(Monate × n)`/`O(Tage × n)` auf je einen `Dictionary`-Gruppierungsdurchlauf umgestellt (Abschnitt „Stopp D“ unten). Neue, gezielte Regressionstests: ein Zeitraum über eine Jahresgrenze hinweg unterscheidet denselben Monatswert (z. B. Januar) zweier verschiedener Jahre korrekt (Regressionsschutz gegen einen Gruppierungsschlüssel, der nur nach Monat statt nach Jahr **und** Monat gruppiert); eine Ausgabe am 29. Februar eines Schaltjahres wird dem Februar zugeordnet, `monatsverlauf` liefert weiterhin zwölf Monate; `tagesansicht` liefert für Februar eines Schaltjahres alle 29 Tage inklusive eines korrekt zugeordneten 29.; `tagesansicht` summiert weiterhin mehrere Ausgaben desselben Tages korrekt. Alle bereits bestehenden Monatsverlauf-/Tagesansicht-Tests (u. a. die Teilmonat-Randfälle, T-7 aus P9) laufen unverändert grün, keine bestehende Assertion wurde abgeschwächt. |
+| `AuswertungenLadezustandTests` (`AusgabenTests`, **T-28**) | `AuswertungenLadezustand` (`@Observable @MainActor`, extrahiert aus `AuswertungenInhaltAnsicht`) nimmt vier einzelne Repository-Protokolle statt des vollen `AppRepositories`-Werts entgegen. Vier eigene, lokal in `AusgabenTests` definierte zählende Fakes (`ZaehlenderAusgabenFake`, `ZaehlenderKategorienFake`, `ZaehlenderHaendlerFake`, `ZaehlenderUnterkategorienFake`) belegen: ein Ladezyklus ohne aktiven Kategorie-Drill-down ruft `suchen` dreimal sowie `KategorieRepository.alle`/`HaendlerRepository.alle` je einmal auf; das anschließende Lesen von `kategorieVerteilung`/`haendlerVerteilung` (simuliert die Umschaltung) ändert keinen Zähler; ein zweiter, echter Ladezyklus verdoppelt alle vier Zähler exakt. Ein separater Zusatzfall belegt, dass `UnterkategorieRepository.fuerKategorie` bei aktivem Drill-down genau einmal aufgerufen wird. Unverändert aus der ursprünglichen Implementierung, vor dem Performance-Bündel entstanden. |
+| `HaendlerRepositoryPersistenzTests` (Persistenz, erweitert, Stopp-D-Nachbesserung) | `HaendlerRepository.alle(einschliesslichArchivierter:)` wurde von einem direkten `.sorted { $0.anzeigename ... }`-Komparator (wiederholter `@Model`-Zugriff während der `O(n log n)`-Vergleiche) auf eine Werttyp-Extraktion umgestellt (`sortiereHaendlerMitTieBreak(_:)`, analog `sortiereMitTieBreak(_:nach:)` in `AusgabeRepository+SwiftDataSpeicher.swift`, K14-Entscheidung 16). Neue, gezielte Tests: Tie-Break bei identischem Anzeigenamen ist über feste UUIDs (analog `SchnellhaendlerTests.festeIDNiedriger`/`festeIDHoeher`) nachweislich nach `id.uuidString` aufsteigend, unabhängig von der Einfügereihenfolge; Ergebnisgleichheit bei einem gemischten Bestand (eindeutige Namen, ein echtes Tie-Break-Paar, ein archivierter Händler) gegen eine unabhängig im Test berechnete erwartete Sortierung, sowohl mit als auch ohne archivierte Händler. Der bestehende Test `testAlleSortiertUndFiltert` läuft unverändert grün. |
+| `AuswertungenUITests` (UI, neu, **T-41**) | `testAuswertungenHaendlerverteilungUmschaltungOhneHaendlerUndWeitere`: acht per Freitext angelegte Händler unterschiedlicher Beträge plus eine Ausgabe ohne Händler (bewusst mit dem größten Betrag, damit sie sicher unter den Top 8 bleibt) belegen sichtbar die Umschaltung „Kategorien \| Händler“, den Posten „Ohne Händler“, den Sammelposten „Weitere“ bei mehr als acht Posten sowie identische Gesamtsumme und identischen Zeitraum vor und nach der reinen Anzeigeumschaltung. Der Nachweis „keine neue Repository-Abfrage“ ist bereits durch T-28 erbracht, nicht Gegenstand dieses UI-Tests (Vermeidung einer UI-Vermutung anstelle des tatsächlichen Belegs). |
+| `UebersichtUITests` (UI, neu, **T-42**) | `testUebersichtJuengsteAusgabenZeigenHaendlernamePrimaerUndKategorieAlsFallback`: eine Ausgabe mit per Freitext angelegtem Händler zeigt dessen Namen in „Jüngste Ausgaben“; eine Ausgabe ohne Händler (Schnellkategorie) zeigt stattdessen den Kategorienamen. Betrag und Name/Kategorie werden unabhängig voneinander geprüft, nicht über ein kombiniertes Accessibility-Label: `JuengsteAusgabeZeile` ist als `LabeledContent { Betrag } label: { Titel/Untertitel }` gebaut, dessen Label- und Value-Teil anders als ein einfacher `HStack` (vgl. `AusgabenZeile`) nicht automatisch zu einem einzelnen kombinierten `label`-String verschmelzen. |
+
+**Stopp D – Performance-Nachbesserung (K14, siehe `docs/reviews/p9-1-schritt-10-replan.md`).**
+T-34 (`AuswertungsPerformanceTests.testAuswertungsaggregat`) verfehlte nach der ersten Integration der
+Händlerverteilung den 250-ms-Zielwert (Median 261,275 ms). Eine kontrollierte, zweistufige Diagnose auf
+demselben Arbeitsstand (D-1 bis D-5, danach D1-a bis D1-f und D2-a bis D2-d) identifizierte zwei
+plausible, aber nicht als alleinige Ursache erwiesene Kostenstellen: die In-Swift-Sortierung in
+`HaendlerRepository.alle(...)` und die wiederholten Filterdurchläufe in `monatsverlauf`/`tagesansicht`.
+Beide wurden als eng abgegrenztes, fachlich unverändertes Optimierungsbündel umgesetzt (siehe die beiden
+Testgruppen oben). Der anschließende, einzige neue T-34-Entscheidungslauf lag bei **Median 235,974 ms**
+(Minimum 234,786 ms, Maximum 236,909 ms) – unter dem Zielwert, mit rund 14 ms Marge. Vollständige
+Rohlogs beider Diagnoserunden und des Entscheidungslaufs liegen unter
+`docs/reviews/p9-1-schritt-10-nachtrag-logs/`. Die während der ersten Diagnoserunde beobachtete, nicht
+kausal erklärte Differenz von rund 17,4 ms zwischen einzeln und im Block gemessenen Teilkosten
+(`docs/reviews/p9-1-schritt-10-replan.md`, Abschnitt 3.3.1) bleibt als dokumentierte Messgrenze bestehen,
+nicht als erklärte Ursache.
+
+**Risikobasierte Regressionsprüfung.** Neben den neuen Tests wurden gezielt `AusgabenListeFilterUITests`
+(verwendet den Händler-Filter, mittelbar von der Sortierungsumstellung betroffen) und `HaendlerUITests`
+(unmittelbar berührte Händlerverwaltung, zeigt dieselbe `alle(...)`-Sortierung) erneut ausgeführt – beide
+vollständig grün, keine Regression. Andere UI-Testklassen wurden nicht pauschal wiederholt, da Schritt 10
+weder deren Ansichten noch deren Datenpfade ändert.
+
 ## Prüfkette stellt sicher
 
 Die lokale Prüfkette `scripts/pruefen.sh` erzwingt:

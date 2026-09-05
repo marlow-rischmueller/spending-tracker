@@ -125,15 +125,26 @@ public enum Auswertung {
     /// Zeitraums liegenden, nicht existierenden Monat unterscheiden – die Menge enthält per Definition
     /// keine Nullwerte, und ihr Wertebereich (kleinstes/größtes Datum der Treffer) wäre bei
     /// lückenhaften Daten ein zu enger Ersatz für den tatsächlich gewählten Zeitraum.
+    /// **P9.1 Schritt 10, Stopp-D-Nachbesserung:** ein einziger Gruppierungsdurchlauf über `ausgaben`
+    /// statt zuvor eines separaten `ausgaben.filter { ... }`-Durchlaufs je Monat des Zeitraums
+    /// (`O(Monate × n)`). Die kontrollierte Stopp-D-Diagnose (D1-d,
+    /// `docs/reviews/p9-1-schritt-10-replan.md`) maß für die vorherige Fassung ~16,7 ms bei rund
+    /// 4.884 Jahres-Treffern über zwölf Monate. Verhalten unverändert: Jede Ausgabe zählt nur, wenn
+    /// sie `zeitraum.enthaelt(...)` erfüllt (identische Randbehandlung bei einem an Monatsgrenzen
+    /// nicht ausgerichteten Zeitraum, T-7), jeder Monat des Zeitraums erscheint auch ohne jede
+    /// Ausgabe mit Summe `0`, Reihenfolge bleibt chronologisch.
     public static func monatsverlauf(ausgaben: [Ausgabe], zeitraum: Kalenderzeitraum) -> [Monatssumme] {
+        var summenNachMonat: [MonatsSchluessel: Int64] = [:]
+        for ausgabe in ausgaben where zeitraum.enthaelt(ausgabe.datum) {
+            let schluessel = MonatsSchluessel(jahr: ausgabe.datum.jahr, monat: ausgabe.datum.monat)
+            summenNachMonat[schluessel, default: 0] += ausgabe.betrag.cent
+        }
+
         var ergebnis: [Monatssumme] = []
         var monatsstart = Kalendertag(geprueft: zeitraum.start.jahr, zeitraum.start.monat, 1)
         while monatsstart <= zeitraum.ende {
-            let monatsende = monatsstart.letzterTagDesMonats()
-            let summe =
-                ausgaben
-                .filter { zeitraum.enthaelt($0.datum) && $0.datum >= monatsstart && $0.datum <= monatsende }
-                .reduce(Int64(0)) { $0 + $1.betrag.cent }
+            let schluessel = MonatsSchluessel(jahr: monatsstart.jahr, monat: monatsstart.monat)
+            let summe = summenNachMonat[schluessel] ?? 0
             ergebnis.append(Monatssumme(jahr: monatsstart.jahr, monat: monatsstart.monat, summeCent: summe))
             monatsstart = monatsstart.plus(monate: 1, anker: 1)
         }
@@ -155,16 +166,23 @@ public enum Auswertung {
     /// (Summe `0`). Dieselbe Begründung wie bei `monatsverlauf(ausgaben:zeitraum:)`: `monat` ist ein
     /// eigenes Argument, weil ein Tag ohne Ausgabe sonst nicht von einem außerhalb des Monats
     /// liegenden Tag unterscheidbar wäre.
+    /// **P9.1 Schritt 10, Stopp-D-Nachbesserung:** ein einziger Gruppierungsdurchlauf über `ausgaben`
+    /// statt zuvor eines separaten `ausgaben.filter { $0.datum == tagFestgehalten }`-Durchlaufs je Tag
+    /// (`O(Tage × n)`). Verhalten unverändert: Ausgaben außerhalb von `monat` tragen nie zu einer der
+    /// iterierten Tagessummen bei (`Kalendertag` als exakter Dictionary-Schlüssel entspricht dem
+    /// bisherigen `==`-Vergleich), jeder Tag erscheint auch ohne jede Ausgabe mit Summe `0`,
+    /// Reihenfolge bleibt chronologisch.
     public static func tagesansicht(ausgaben: [Ausgabe], monat: Kalenderzeitraum) -> [Tagessumme] {
+        var summenNachTag: [Kalendertag: Int64] = [:]
+        for ausgabe in ausgaben {
+            summenNachTag[ausgabe.datum, default: 0] += ausgabe.betrag.cent
+        }
+
         var ergebnis: [Tagessumme] = []
         var aktuellerTag = monat.start
         while aktuellerTag <= monat.ende {
-            let tagFestgehalten = aktuellerTag
-            let summe =
-                ausgaben
-                .filter { $0.datum == tagFestgehalten }
-                .reduce(Int64(0)) { $0 + $1.betrag.cent }
-            ergebnis.append(Tagessumme(tag: tagFestgehalten, summeCent: summe))
+            let summe = summenNachTag[aktuellerTag] ?? 0
+            ergebnis.append(Tagessumme(tag: aktuellerTag, summeCent: summe))
             aktuellerTag = aktuellerTag.plus(tage: 1)
         }
         return ergebnis
@@ -195,4 +213,86 @@ public enum Auswertung {
         }
         return HerkunftAufteilung(wiederkehrendSummeCent: wiederkehrend, unregelmaessigSummeCent: unregelmaessig)
     }
+
+    // MARK: - Verteilung nach Händler (P9.1 Schritt 10, S-9)
+
+    /// Ein Anteil der Händler-Verteilung. `haendlerID == nil` ist der Posten „Ohne Händler“ und nimmt
+    /// am Sortieren/Top-N wie jeder andere Posten teil (E-13) – kein Filter blendet ihn aus.
+    public struct HaendlerAnteil: Equatable, Hashable, Sendable {
+        public let haendlerID: UUID?
+        public let summeCent: Int64
+
+        public init(haendlerID: UUID?, summeCent: Int64) {
+            self.haendlerID = haendlerID
+            self.summeCent = summeCent
+        }
+    }
+
+    /// Verteilung der übergebenen Ausgaben nach Händler, absteigend nach Summe sortiert. Jede Ausgabe
+    /// fließt in genau einen Posten ein (`haendlerID` oder „Ohne Händler“) – keine Ausgabe wird
+    /// verworfen (I-8).
+    public static func verteilungNachHaendler(_ ausgaben: [Ausgabe]) -> [HaendlerAnteil] {
+        var summenNachHaendler: [UUID?: Int64] = [:]
+        for ausgabe in ausgaben {
+            summenNachHaendler[ausgabe.haendlerID, default: 0] += ausgabe.betrag.cent
+        }
+        return
+            summenNachHaendler
+            .map { HaendlerAnteil(haendlerID: $0.key, summeCent: $0.value) }
+            .sorted(by: haendlerAnteilVorSortierschluessel)
+    }
+
+    /// Deterministischer Tie-Break, analog `unterkategorieAnteilVorSortierschluessel` (E-13): Summe
+    /// absteigend, dann `haendlerID?.uuidString ?? ""` aufsteigend – `nil` („Ohne Händler“) sortiert
+    /// dabei vor jeder echten UUID, derselbe feste, reproduzierbare Platz wie bei
+    /// `UnterkategorieAnteil`.
+    private static func haendlerAnteilVorSortierschluessel(_ erster: HaendlerAnteil, _ zweiter: HaendlerAnteil)
+        -> Bool
+    {
+        if erster.summeCent != zweiter.summeCent { return erster.summeCent > zweiter.summeCent }
+        return (erster.haendlerID?.uuidString ?? "") < (zweiter.haendlerID?.uuidString ?? "")
+    }
+
+    // MARK: - Top-N mit Sammelposten „Weitere“ (P9.1 Schritt 10, E-13)
+
+    /// Ein Posten der Top-N-Darstellung: entweder ein unverändert übernommener Einzelposten, oder der
+    /// zusammengefasste Rest als „Weitere“.
+    public enum TopNMitRestPosten<Anteil: Equatable & Sendable>: Equatable, Sendable {
+        case einzelposten(Anteil)
+        case weitere(summeCent: Int64, anzahlZusammengefasst: Int)
+    }
+
+    /// Teilt eine bereits deterministisch sortierte Anteilsliste in die ersten `n` Einzelposten und
+    /// einen optionalen Sammelposten „Weitere“ für den Rest.
+    ///
+    /// Kein eigener Tie-Break nötig: `anteile` kommt bereits total sortiert an (siehe
+    /// `verteilungNachHaendler`), ein Gleichstand an der Schnittstelle `n`/`n+1` ist dort bereits
+    /// eindeutig aufgelöst. „Weitere“ entsteht ausschließlich, wenn tatsächlich Posten
+    /// zusammengefasst werden – bei `n >= anteile.count` (einschließlich `anteile.isEmpty`) bleibt
+    /// die Liste unverändert, ohne einen leeren oder überflüssigen „Weitere“-Posten.
+    ///
+    /// - Parameter n: Anzahl der als Einzelposten zu belassenden Einträge. Muss `>= 0` sein – der
+    ///   einzige Aufrufer übergibt eine feste Konstante (`n: 8`), ein negativer Wert ist kein
+    ///   erreichbarer Fall.
+    public static func topNMitRest<Anteil>(
+        _ anteile: [Anteil], n: Int, summeCent: (Anteil) -> Int64
+    ) -> [TopNMitRestPosten<Anteil>] {
+        precondition(n >= 0, "n muss >= 0 sein – der einzige Aufrufer übergibt eine feste Konstante.")
+        guard anteile.count > n else { return anteile.map(TopNMitRestPosten.einzelposten) }
+        let top = anteile.prefix(n).map(TopNMitRestPosten.einzelposten)
+        let rest = anteile.dropFirst(n)
+        guard !rest.isEmpty else { return Array(top) }
+        return
+            top + [
+                .weitere(summeCent: rest.reduce(0) { $0 + summeCent($1) }, anzahlZusammengefasst: rest.count)
+            ]
+    }
+}
+
+/// Dictionary-Schlüssel für `Auswertung.monatsverlauf(ausgaben:zeitraum:)` – `Kalendertag` selbst
+/// bezeichnet einen Tag, nicht einen Monat, daher dieser eigene, minimale Werttyp statt eines Tupels
+/// (Swift synthetisiert für Tupel keine `Hashable`-Konformität).
+private struct MonatsSchluessel: Hashable {
+    let jahr: Int
+    let monat: Int
 }

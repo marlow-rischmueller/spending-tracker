@@ -93,10 +93,17 @@ struct AuswertungsPerformanceTests {
         #expect(median < .milliseconds(100))
     }
 
-    @Test("Volles Auswertungsaggregat eines Kalenderjahres liegt im Median unter 250 ms")
+    /// Stopp D (P9.1 Schritt 10, R-1): misst das Auswertungsaggregat jetzt **inklusive**
+    /// Händlerverteilung – dem in S-9 hinzugekommenen, zusätzlichen `haendler.alle(...)`-Fetch und der
+    /// zusätzlichen `verteilungNachHaendler`/`topNMitRest`-Berechnung. Strikt zwei Phasen: Phase 1
+    /// (Korrektheit, über den echten Repository-Pfad, unabhängig aus dem Referenzbestand berechnete
+    /// Erwartung) läuft vor der Messung; das `gemesseneDauern`-Closure enthält ausschließlich
+    /// Produktarbeit, keine `#expect`- oder Protokollierungs-Aufrufe (Kurzplan Abschnitt 9.1).
+    @Test("Volles Auswertungsaggregat eines Kalenderjahres inklusive Händlerverteilung liegt im Median unter 250 ms")
     func testAuswertungsaggregat() async throws {
         let speicher = try fixtureSpeicher()
         let repo: any AusgabeRepository = speicher
+        let haendlerRepo: any HaendlerRepository = speicher
         let bestand = try ReferenzbestandGenerator.erzeugen()
         let jahr = try Kalenderzeitraum(
             start: Kalendertag(jahr: 2029, monat: 1, tag: 1),
@@ -115,6 +122,41 @@ struct AuswertungsPerformanceTests {
         let tatsaechlicheTreffer = try await repo.suchen(filter, sortierung: .datumAbsteigend)
         #expect(tatsaechlicheTreffer.count == erwarteteTrefferzahl)
 
+        // MARK: Phase 1 – Korrektheitsprüfung der Händlerverteilung, vor der Messung, über den echten
+        // Repository-Pfad (Kurzplan Abschnitt 9.1).
+
+        let jahresausgaben = try await repo.suchen(filter, sortierung: .datumAbsteigend)
+        let haendlerVorab = try await haendlerRepo.alle(einschliesslichArchivierter: true)
+        let haendlerVerteilungVorab = Auswertung.verteilungNachHaendler(jahresausgaben)
+        let topNVorab = Auswertung.topNMitRest(haendlerVerteilungVorab, n: 8, summeCent: \.summeCent)
+
+        // Unabhängige Erwartung direkt aus dem Referenzbestand, nicht aus dem geprüften Code selbst
+        // (dasselbe Prinzip wie `erwarteteTrefferzahl` oben).
+        let erwarteteHaendlerSummenNachID: [UUID?: Int64] = Dictionary(
+            grouping: bestand.ausgaben.filter { jahr.enthaelt($0.datum) }, by: \.haendlerID
+        ).mapValues { $0.reduce(Int64(0)) { $0 + $1.betrag.cent } }
+
+        for anteil in haendlerVerteilungVorab {
+            #expect(anteil.summeCent == erwarteteHaendlerSummenNachID[anteil.haendlerID])
+        }
+        // „Ohne Händler" ausdrücklich geprüft, nicht nur implizit über die Summenschleife oben.
+        #expect(
+            erwarteteHaendlerSummenNachID[nil] != nil,
+            "Testaufbau: Referenzbestand muss Ausgaben ohne Händler enthalten."
+        )
+        #expect(haendlerVerteilungVorab.contains { $0.haendlerID == nil })
+
+        let summeAllerTopNPosten = topNVorab.reduce(Int64(0)) { summe, posten in
+            switch posten {
+            case .einzelposten(let anteil): return summe + anteil.summeCent
+            case .weitere(let summeCent, _): return summe + summeCent
+            }
+        }
+        #expect(summeAllerTopNPosten == Auswertung.gesamtsummeCent(jahresausgaben))
+        #expect(haendlerVorab.count == bestand.haendler.count)
+
+        // MARK: Phase 2 – Zeitmessung, ausschließlich Produktarbeit.
+
         let (median, minimum, maximum) = try await gemesseneDauern {
             let ausgaben = try await repo.suchen(filter, sortierung: .datumAbsteigend)
             _ = Auswertung.gesamtsummeCent(ausgaben)
@@ -123,9 +165,65 @@ struct AuswertungsPerformanceTests {
             _ = Auswertung.monatsverlauf(ausgaben: ausgaben, zeitraum: jahr)
             _ = Auswertung.tagesansicht(ausgaben: ausgaben.filter { juni.enthaelt($0.datum) }, monat: juni)
             _ = Auswertung.herkunftAufteilung(ausgaben)
+            _ = try await haendlerRepo.alle(einschliesslichArchivierter: true)
+            let haendlerVerteilung = Auswertung.verteilungNachHaendler(ausgaben)
+            _ = Auswertung.topNMitRest(haendlerVerteilung, n: 8, summeCent: \.summeCent)
         }
-        protokolliereMessung("Auswertungsaggregat (Kalenderjahr)", median: median, minimum: minimum, maximum: maximum)
+        protokolliereMessung(
+            "Auswertungsaggregat (Kalenderjahr, inkl. Händlerverteilung)",
+            median: median, minimum: minimum, maximum: maximum
+        )
 
         #expect(median < .milliseconds(250))
+    }
+
+    /// T-35 (P9.1 Schritt 10): `HaendlerRepository.alle(einschliesslichArchivierter: true)` bleibt bei
+    /// 300 Händlern mit vollständigen Logo-Deskriptoren unter 20 ms. „Keine Bilddateien geladen" ist
+    /// hier strukturell belegt, nicht nur gemessen: Es existiert keine echte Logodatei auf der Platte
+    /// (nur der Deskriptor in der Datenbank), und `HaendlerRepository.alle(...)` nimmt laut Protokoll
+    /// gar keinen `HaendlerLogoSpeicher` entgegen – ein Bildzugriff ist an dieser Stelle
+    /// kompilatorisch unmöglich, nicht nur unwahrscheinlich.
+    @Test(
+        "HaendlerRepository.alle(einschliesslichArchivierter: true) mit 300 Logo-Deskriptoren liegt im Median unter 20 ms"
+    )
+    func testHaendlerAlleMitLogodeskriptorenPerformance() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any HaendlerRepository = speicher
+        let tag = try Kalendertag(jahr: 2026, monat: 8, tag: 13)
+
+        // MARK: Phase 1 – Aufbau und Korrektheitsprüfung, vor der Messung, über den echten
+        // Repository-Pfad.
+
+        var erwarteterLogoNachIndex: [Int: HaendlerLogo] = [:]
+        for index in 0..<300 {
+            let logo = HaendlerLogo(
+                format: "jpeg", kantenlaenge: 512, byteGroesse: 45_000,
+                pruefsumme: String(format: "%064x", index)
+            )
+            erwarteterLogoNachIndex[index] = logo
+            _ = try await repo.speichern(
+                Haendler(metadaten: try testMetadaten(tag: tag), anzeigename: "Händler \(index)", logo: logo),
+                heute: tag
+            )
+        }
+
+        let alleVorab = try await repo.alle(einschliesslichArchivierter: true)
+        #expect(alleVorab.count == 300)
+        // Mindestens ein gelesener Deskriptor wird vollständig, unverändert geprüft – nicht nur die
+        // Anzahl.
+        let stichprobe = try #require(alleVorab.first { $0.anzeigename == "Händler 0" })
+        #expect(stichprobe.logo == erwarteterLogoNachIndex[0])
+
+        // MARK: Phase 2 – Zeitmessung, ausschließlich Produktarbeit.
+
+        let (median, minimum, maximum) = try await gemesseneDauern {
+            _ = try await repo.alle(einschliesslichArchivierter: true)
+        }
+        protokolliereMessung(
+            "HaendlerRepository.alle (300, mit Logo-Deskriptoren)",
+            median: median, minimum: minimum, maximum: maximum
+        )
+
+        #expect(median < .milliseconds(20))
     }
 }

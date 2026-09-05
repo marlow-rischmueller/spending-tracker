@@ -1,0 +1,18 @@
+Befehl: swift test --filter AuswertungTests --no-parallel
+Umgebung: macOS 26.6 (Build 25G72), Darwin 25.6.0 arm64, Swift 6.3.3
+
+Ergebnis: 24 Tests, 0 Fehlschläge. Suite "Auswertung" passed after 0.002 seconds.
+
+Neue Tests (P9.1 Schritt 10, T-09/T-10/T-26/T-27):
+- testVerteilungNachHaendlerLeereMenge (T-09) – passed
+- testVerteilungNachHaendlerOhnePostenBleibtErhalten (T-10) – passed
+- testVerteilungNachHaendlerSummenkontrolle – passed
+- testVerteilungNachHaendlerDeterministischBeiGleichstand – passed
+- testTopNMitRestNGroesserAlsAnzahl (T-26) – passed
+- testTopNMitRestNGleichAnzahl (T-26) – passed
+- testTopNMitRestNGleichNull (T-26) – passed
+- testTopNMitRestNGleichNullBeiLeererEingabe (T-26) – passed
+- testTopNMitRestGleichstandAnDerGrenze (T-26) – passed
+- testTopNMitRestSummenkontrolleMitFestemSeed (T-27) – passed
+
+Alle 14 bestehenden "Auswertung"-Tests aus P9 liefen unverändert grün mit (keine Regression).

@@ -1,0 +1,31 @@
+Befehl: swift test --filter "testHaendlerAlleMitLogodeskriptorenPerformance" --no-parallel
+Datum: 2026-09-05 17:13 (lokal), ruhiges System, kein Simulator, keine parallele UI-Last
+Umgebung: macOS 26.6 (Build 25G72), Darwin 25.6.0 arm64, Swift 6.3.3
+
+---
+
+Building for debugging...
+[0/3] Write sources
+[1/3] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Compiling AusgabenPersistenzTests AuswertungsPerformanceTests.swift
+[4/5] Emitting module AusgabenPersistenzTests
+[4/6] Write Objects.LinkFileList
+[5/6] Linking AusgabenPackageTests
+Build complete! (2.83s)
+Test Suite 'Selected tests' started at 2026-09-05 17:13:03.624.
+Test Suite 'AusgabenPackageTests.xctest' started at 2026-09-05 17:13:03.627.
+Test Suite 'AusgabenPackageTests.xctest' passed at 2026-09-05 17:13:03.627.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-09-05 17:13:03.627.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite "K14 – Ende-zu-Ende-Performance gegen den 25.000-Ausgaben-Referenzbestand" started.
+◇ Test "HaendlerRepository.alle(einschliesslichArchivierter: true) mit 300 Logo-Deskriptoren liegt im Median unter 20 ms" started.
+Leistungsmessung „HaendlerRepository.alle (300, mit Logo-Deskriptoren)": Median 0.014782 seconds, Minimum 0.014246667 seconds, Maximum 0.015391584 seconds
+✔ Test "HaendlerRepository.alle(einschliesslichArchivierter: true) mit 300 Logo-Deskriptoren liegt im Median unter 20 ms" passed after 0.306 seconds.
+✔ Suite "K14 – Ende-zu-Ende-Performance gegen den 25.000-Ausgaben-Referenzbestand" passed after 0.307 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.307 seconds.
+
+Ergebnis: BESTANDEN. Median 14,782 ms < 20 ms Zielwert.

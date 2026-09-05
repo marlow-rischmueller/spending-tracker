@@ -1,0 +1,51 @@
+[0/1] Planning build
+Building for debugging...
+[0/4] Write sources
+[1/4] Write swift-version--58304C5D6DBC2206.txt
+[3/6] Emitting module AusgabenPersistenzTests
+[4/6] Compiling AusgabenPersistenzTests AuswertungsPerformanceDiagnoseTests.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking AusgabenPackageTests
+Build complete! (2.27s)
+Test Suite 'Selected tests' started at 2026-09-05 19:08:18.876.
+Test Suite 'AusgabenPackageTests.xctest' started at 2026-09-05 19:08:18.877.
+Test Suite 'AusgabenPackageTests.xctest' passed at 2026-09-05 19:08:18.877.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-09-05 19:08:18.877.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite "P9.1 Schritt 10 – Stopp-D-Diagnose (temporär)" started.
+◇ Test "D-1: Bisheriges Aggregat ohne Händler-Fetch/-Verteilung" started.
+Leistungsmessung „D-1: bisheriges Aggregat (ohne Händler)“: Median 0.234335416 seconds, Minimum 0.232240958 seconds, Maximum 0.238931375 seconds
+✔ Test "D-1: Bisheriges Aggregat ohne Händler-Fetch/-Verteilung" passed after 1.571 seconds.
+◇ Test "D-2: Händler-Fetch allein auf dem K14-Fixture" started.
+Leistungsmessung „D-2: Händler-Fetch allein“: Median 0.0269615 seconds, Minimum 0.026692041 seconds, Maximum 0.027182166 seconds
+✔ Test "D-2: Händler-Fetch allein auf dem K14-Fixture" passed after 0.334 seconds.
+◇ Test "D-3: Händleraggregation allein (verteilungNachHaendler + topNMitRest)" started.
+Leistungsmessung „D-3: Händleraggregation allein“: Median 0.002530584 seconds, Minimum 0.0025275 seconds, Maximum 0.002536708 seconds
+✔ Test "D-3: Händleraggregation allein (verteilungNachHaendler + topNMitRest)" passed after 0.276 seconds.
+◇ Test "D-4: Kategorien-Fetch allein auf dem K14-Fixture" started.
+Leistungsmessung „D-4: Kategorien-Fetch allein“: Median 0.002628375 seconds, Minimum 0.002586333 seconds, Maximum 0.002746709 seconds
+✔ Test "D-4: Kategorien-Fetch allein auf dem K14-Fixture" passed after 0.048 seconds.
+◇ Test "D-5: Kategorien- und Händler-Fetch im heutigen Aufbau (zwei async let)" started.
+Leistungsmessung „D-5: Kategorien- + Händler-Fetch (heutiger Aufbau)“: Median 0.029522333 seconds, Minimum 0.029297 seconds, Maximum 0.029839667 seconds
+✔ Test "D-5: Kategorien- und Händler-Fetch im heutigen Aufbau (zwei async let)" passed after 0.208 seconds.
+✔ Suite "P9.1 Schritt 10 – Stopp-D-Diagnose (temporär)" passed after 2.439 seconds.
+✔ Test run with 5 tests in 1 suite passed after 2.439 seconds.
+
+---
+Kontext (nicht Teil der xcodebuild/swift-test-Ausgabe, ergänzt für die Auswertung):
+Befehl: swift test --filter "AuswertungsPerformanceDiagnoseTests" --no-parallel
+Datum: 2026-09-05 19:08 (lokal), ruhiges System, kein Simulator, keine parallele UI-Last
+Umgebung: macOS 26.6 (Build 25G72), Darwin 25.6.0 arm64, Swift 6.3.3
+Temporäre Testdatei: Tests/AusgabenPersistenzTests/AuswertungsPerformanceDiagnoseTests.swift
+(nach diesem Lauf wieder entfernt, siehe docs/reviews/p9-1-schritt-10-replan.md)
+
+Zum Vergleich, bereits zuvor belegt (nicht in diesem Lauf erzeugt):
+- T-34 (aktueller Schritt-10-Stand, inkl. Händler-Fetch + -Verteilung): Median 261,275 ms, Minimum 259,233 ms, Maximum 267,062 ms
+  (docs/reviews/p9-1-schritt-10-nachtrag-logs/t34-stopp-d-fehlschlag.log)
+- T-35 (HaendlerRepository.alle, 300 Händler, In-Memory-Store über neuerSpeicher()): Median 14,782 ms, Minimum 14,247 ms, Maximum 15,392 ms
+  (docs/reviews/p9-1-schritt-10-nachtrag-logs/t35-isoliert.log)
+- Historischer Schritt-9-Wert (Auswertungsaggregat ohne Händler, anderer Lauf/Zeitpunkt): Median 234,61 ms

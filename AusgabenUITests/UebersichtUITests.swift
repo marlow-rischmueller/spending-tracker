@@ -160,4 +160,63 @@ final class UebersichtUITests: XCTestCase {
         XCTAssertTrue(vergleich.label.contains("%"))
         XCTAssertTrue(vergleich.label.contains("+"), "Eine Steigerung muss mit einem Vorzeichen angezeigt werden.")
     }
+
+    // MARK: - T-42: „Jüngste Ausgaben“ zeigt Händlername primär (S-8, E-14, P9.1 Schritt 10)
+
+    /// Legt über das Detailformular eine Ausgabe mit einem per Freitext neu angelegten Händler an –
+    /// analog `ErfassungDetailUITests.testHaendlerVorschlagWirdBewusstUebernommen`.
+    @MainActor
+    private func erfasseMitHaendler(betrag: String, kategorie: String, haendler: String, in app: XCUIApplication) {
+        let erfassungTab = app.tabBars.buttons["Erfassung"]
+        XCTAssertTrue(erfassungTab.waitForExistence(timeout: 2))
+        erfassungTab.tap()
+
+        let betragFeld = app.textFields["erfassung.betrag"]
+        XCTAssertTrue(betragFeld.waitForExistence(timeout: 3))
+        betragFeld.tap()
+        betragFeld.typeText(betrag)
+        app.buttons["erfassung.weitere_details"].tap()
+        let kategoriePicker = app.descendants(matching: .any)["erfassung.detail.kategorie"]
+        XCTAssertTrue(kategoriePicker.waitForExistence(timeout: 3))
+        kategoriePicker.tap()
+        app.element(mitText: kategorie).tap()
+        let haendlerFeld = app.textFields["erfassung.detail.haendler"]
+        XCTAssertTrue(haendlerFeld.waitForExistence(timeout: 2))
+        haendlerFeld.tap()
+        haendlerFeld.typeText(haendler)
+        app.buttons["erfassung.detail.speichern"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["erfassung.rueckgaengig.hinweis"].waitForExistence(timeout: 2))
+    }
+
+    /// T-42: Eine Ausgabe mit auflösbarem Händler zeigt in „Jüngste Ausgaben“ den Händlernamen als
+    /// primären Text; eine Ausgabe ohne Händler (über die Schnellkategorie erfasst) zeigt stattdessen
+    /// den Kategorienamen als primären Fallback (E-14) – keine „Unbekannter Händler“-Anzeige, das gilt
+    /// nur für die Auswertungs-Verteilung (E-13), nicht für die Übersicht.
+    @MainActor
+    func testUebersichtJuengsteAusgabenZeigenHaendlernamePrimaerUndKategorieAlsFallback() throws {
+        let app = starteAppNachEinrichtung()
+
+        erfasseMitHaendler(betrag: "12,00", kategorie: "Sonstiges", haendler: "Edeka Nord", in: app)
+        erfasseSchnellAusgabe(betrag: "8,00", kategorie: "Lebensmittel", in: app)
+
+        oeffneUebersicht(app)
+
+        // `JuengsteAusgabeZeile` ist als `LabeledContent { Betrag } label: { Titel/Untertitel }`
+        // gebaut – Label und Value bilden dabei zwei getrennte Accessibility-Attribute, kein einzelnes
+        // kombiniertes `label`, das beide Texte gemeinsam enthält (anders als `AusgabenZeile`, ein
+        // reiner `HStack` ohne `LabeledContent`). Der Nachweis prüft deshalb Betrag und Name/Kategorie
+        // unabhängig voneinander, analog dem bereits bestehenden Muster in
+        // `testUebersichtZeigtGesamtsummeAnzahlUndJuengsteAusgaben` oben.
+        XCTAssertTrue(
+            app.element(dasEnthaelt: "Edeka Nord").waitForExistence(timeout: 3),
+            "Die Zeile der Ausgabe mit Händler muss „Edeka Nord“ als Text zeigen."
+        )
+        XCTAssertTrue(app.element(dasEnthaelt: "12,00").exists, "Der Betrag der Händler-Ausgabe muss sichtbar sein.")
+
+        XCTAssertTrue(
+            app.element(dasEnthaelt: "Lebensmittel").waitForExistence(timeout: 3),
+            "Die Zeile der Ausgabe ohne Händler muss den Kategorienamen „Lebensmittel“ als Fallback zeigen."
+        )
+        XCTAssertTrue(app.element(dasEnthaelt: "8,00").exists, "Der Betrag der Ausgabe ohne Händler muss sichtbar sein.")
+    }
 }

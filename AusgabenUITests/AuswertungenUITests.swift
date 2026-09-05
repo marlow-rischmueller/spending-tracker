@@ -721,4 +721,100 @@ final class AuswertungenUITests: XCTestCase {
         // Kein Absturz: Die App bleibt reaktionsfähig, die Tab-Leiste ist weiterhin bedienbar.
         XCTAssertTrue(app.tabBars.buttons["Auswertungen"].exists)
     }
+
+    // MARK: - T-41: Händlerverteilung (S-9, E-13, P9.1 Schritt 10)
+
+    /// Legt über das Detailformular („Weitere Details“) eine Ausgabe mit einem per Freitext neu
+    /// angelegten Händler an – analog `ErfassungDetailUITests.testHaendlerVorschlagWirdBewusstUebernommen`.
+    @MainActor
+    private func erfasseMitHaendler(betrag: String, kategorie: String, haendler: String, in app: XCUIApplication) {
+        let erfassungTab = app.tabBars.buttons["Erfassung"]
+        XCTAssertTrue(erfassungTab.waitForExistence(timeout: 2))
+        erfassungTab.tap()
+
+        let betragFeld = app.textFields["erfassung.betrag"]
+        XCTAssertTrue(betragFeld.waitForExistence(timeout: 3))
+        betragFeld.tap()
+        betragFeld.typeText(betrag)
+        app.buttons["erfassung.weitere_details"].tap()
+        let kategoriePicker = app.descendants(matching: .any)["erfassung.detail.kategorie"]
+        XCTAssertTrue(kategoriePicker.waitForExistence(timeout: 3))
+        kategoriePicker.tap()
+        app.element(mitText: kategorie).tap()
+        let haendlerFeld = app.textFields["erfassung.detail.haendler"]
+        XCTAssertTrue(haendlerFeld.waitForExistence(timeout: 2))
+        haendlerFeld.tap()
+        haendlerFeld.typeText(haendler)
+        app.buttons["erfassung.detail.speichern"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["erfassung.rueckgaengig.hinweis"].waitForExistence(timeout: 2))
+    }
+
+    /// T-41: Neun unterschiedliche Händler (Top 8 + ein Rest-Posten „Weitere“) und eine Ausgabe ohne
+    /// Händler. Prüft sichtbar: Umschaltung „Kategorien | Händler“, „Ohne Händler“ als eigener Posten,
+    /// „Weitere“ bei mehr als acht Händlern, identische Gesamtsumme und identischer Zeitraum vor/nach
+    /// der Umschaltung. Der Nachweis „keine neue Repository-Abfrage“ ist bereits durch T-28
+    /// (`AusgabenTests/AuswertungenLadezustandTests.swift`) erbracht, nicht Gegenstand dieses Tests.
+    @MainActor
+    func testAuswertungenHaendlerverteilungUmschaltungOhneHaendlerUndWeitere() throws {
+        let app = starteAppNachEinrichtung()
+
+        // Acht unterschiedliche Händler + der „Ohne Händler“-Posten ergeben zusammen neun Posten –
+        // genau einer mehr als die Top-8-Grenze, damit „Weitere“ tatsächlich erscheinen muss. Die
+        // Sortierung ist Summe absteigend (E-13): „Ohne Händler“ erhält bewusst den größten Betrag
+        // (50,00), damit es sicher unter den Top 8 bleibt und sichtbar bleibt, statt selbst – wegen
+        // eines zu kleinen Betrags – in „Weitere“ zu landen. Der kleinste Betrag (13,00,
+        // „Haendleracht“) ist dadurch eindeutig der neunte Posten, der in „Weitere“ zusammengefasst
+        // werden muss.
+        let haendlerNamen = [
+            "Haendlereins", "Haendlerzwei", "Haendlerdrei", "Haendlervier",
+            "Haendlerfuenf", "Haendlersechs", "Haendlersieben", "Haendleracht",
+        ]
+        for (index, name) in haendlerNamen.enumerated() {
+            erfasseMitHaendler(betrag: "\(20 - index),00", kategorie: "Sonstiges", haendler: name, in: app)
+        }
+        // Eine Ausgabe ohne Händler über die Schnellkategorie – größter Betrag, bleibt sicher sichtbar.
+        erfasseSchnellAusgabe(betrag: "50,00", kategorie: "Lebensmittel", in: app)
+
+        oeffneAuswertungen(app)
+
+        let gesamtsummeVorUmschaltung = app.descendants(matching: .any)["auswertungen.gesamtsumme"]
+        XCTAssertTrue(gesamtsummeVorUmschaltung.waitForExistence(timeout: 3))
+        let gesamtsummeText = gesamtsummeVorUmschaltung.label
+        let zeitraumTextVorUmschaltung = app.descendants(matching: .any)["auswertungen.zeitraum"].label
+
+        let modusUmschaltung = app.descendants(matching: .any)["auswertungen.verteilung.modus"]
+        XCTAssertTrue(modusUmschaltung.waitForExistence(timeout: 3))
+        let haendlerSegment = app.buttons["Händler"]
+        XCTAssertTrue(haendlerSegment.waitForExistence(timeout: 3), "Das Segment „Händler“ muss antippbar sein.")
+        haendlerSegment.tap()
+
+        XCTAssertTrue(
+            app.descendants(matching: .any)["auswertungen.haendler.diagramm"].waitForExistence(timeout: 3),
+            "Nach der Umschaltung muss das Händler-Diagramm sichtbar sein."
+        )
+        XCTAssertTrue(
+            app.element(dasEnthaelt: "Ohne Händler").waitForExistence(timeout: 3),
+            "„Ohne Händler“ muss als eigener Posten sichtbar sein."
+        )
+        XCTAssertTrue(
+            app.element(dasEnthaelt: "Weitere").waitForExistence(timeout: 3),
+            "Bei neun Posten (acht Händler + „Ohne Händler“) muss der neunte in „Weitere“ zusammengefasst werden."
+        )
+
+        XCTAssertEqual(
+            app.descendants(matching: .any)["auswertungen.gesamtsumme"].label, gesamtsummeText,
+            "Die Gesamtsumme darf sich durch die reine Anzeigeumschaltung nicht ändern."
+        )
+        XCTAssertEqual(
+            app.descendants(matching: .any)["auswertungen.zeitraum"].label, zeitraumTextVorUmschaltung,
+            "Der angezeigte Zeitraum darf sich durch die reine Anzeigeumschaltung nicht ändern."
+        )
+
+        // Rückschaltung: die Kategorien-Darstellung bleibt unverändert funktional.
+        app.buttons["Kategorien"].tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["auswertungen.kategorien.diagramm"].waitForExistence(timeout: 3),
+            "Nach der Rückschaltung muss das Kategorien-Diagramm wieder sichtbar sein."
+        )
+    }
 }
