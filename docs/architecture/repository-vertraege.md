@@ -146,6 +146,41 @@ wenn ein bereits gefiltertes Ergebnis leer ist (`AusgabenListeAnsicht.laden()`) 
 nichtleeren gefilterten Ergebnis ist bereits bewiesen, dass mindestens eine aktive Ausgabe existiert,
 eine zusätzliche Abfrage wäre reiner Mehraufwand.
 
+**Sortierungsfreier Lesepfad für reihenfolgeunabhängige Aggregate (P9.1 Schritt 11, K14-Gegenmaßnahme,
+`docs/reviews/p9-1-schritt-11-replan.md` Abschnitt 7.4, unabhängig Opus-geprüft).**
+`AusgabeRepository.ausgabenOhneReihenfolge(_ filter: AusgabenFilter) async throws -> [Ausgabe]` liefert
+dieselbe vollständige Filtersemantik wie `suchen(...)` – alle acht `AusgabenFilter`-Felder,
+einschließlich `nurPapierkorb` – aber **ohne** zugesicherte Ergebnisreihenfolge und **ohne**
+Sortierungs- oder Limitparameter. Präzedenzfall: `gibtEsAktiveAusgabe()` oben löste dieselbe
+Problemklasse (ein leistungskritischer Sonderfall von `suchen(...)`) bereits durch eine eigene, engere
+Methode statt eines optionalen Parameters.
+
+Grund für eine eigene Methode statt eines nullbaren `sortierung`-Parameters an `suchen(...)`: Ein
+nullbarer Parameter machte die fachlich sinnlose Kombination „unsortiert + `limit`" darstellbar – eine
+auf wenige Zeilen begrenzte, aber nicht sortierte Abfrage liefert beliebige, nicht die tatsächlich
+jüngsten/größten Treffer – und nur zur Laufzeit abfangbar. Die eigene Methode ohne `limit`-Parameter
+macht diese Kombination stattdessen strukturell nicht formulierbar.
+
+`SwiftDataSpeicher` implementiert `suchen(...)` und `ausgabenOhneReihenfolge(...)` über eine
+gemeinsame private Funktion (`gefilterteZeilen(_:)` in
+`AusgabeRepository+SwiftDataSpeicher.swift`), die ausschließlich das SQL-Prädikat und alle
+nachgelagerten Swift-`.filter`-Anwendungen kapselt. Zwei getrennte Filterimplementierungen wären die
+wahrscheinlichste Fehlerquelle einer solchen Änderung gewesen (stilles Auseinanderlaufen, Bruch von
+Invariante I-13/UC-09). Sortierschlüssel-Extraktion, Sortierung, Permutation und `limit`-Kürzung
+bleiben ausschließlich in `suchen(...)`.
+
+**Ausschließlich für Aufrufer, deren Ergebnis fachlich reihenfolgeunabhängig ist** – in P9.1 einzig
+`AuswertungenLadezustand.laden(...)` für `hauptErgebnis`/`vorperiodeErgebnis` (Summation, Zählung,
+Dictionary-Akkumulation in `Auswertung.swift`). `groessteErgebnis` (`.betragAbsteigend` + `limit`),
+„Jüngste Ausgaben" (`UebersichtAnsicht`), die Ausgabenliste, der Papierkorb, Import/Export und die
+Papierkorbbereinigung bleiben unverändert auf `suchen(...)`. Der Rückgabetyp `[Ausgabe]` bleibt
+indizierbar – `.first`, `.prefix` oder jede andere positionsabhängige Auswertung des Ergebnisses
+interpretiert eine zufällige Reihenfolge fachlich und ist ein Fehler, den diese Methode nicht
+verhindert; als Ausgleich liefern die Test-Doppelgänger (`SpeicherFake`, `ZaehlenderAusgabenFake`) für
+diese Methode bewusst eine von `.datumAbsteigend` abweichende, aber deterministische Reihenfolge
+(aufsteigend nach `id.uuidString`), damit eine versehentliche Reihenfolgeannahme eines künftigen
+Verbrauchers sofort einen Test rot macht.
+
 **Volltext-Normalisierung (P9-Akzeptanzmatrix Entscheidung 14, ergänzt als Opus-Review-Befund I-10).**
 `AusgabenFilter.volltext` wird von **beiden** `AusgabeRepository`-Implementierungen (`SpeicherFake`,
 `SwiftDataSpeicher`) ausschließlich über `AusgabenSuche.normalisierterVolltext(_ volltext: String?) ->

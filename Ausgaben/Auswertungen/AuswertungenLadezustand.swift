@@ -66,8 +66,14 @@ final class AuswertungenLadezustand {
         }
 
         do {
-            async let hauptErgebnis = ausgabenRepo.suchen(aktuellerFilter, sortierung: .datumAbsteigend)
-            async let vorperiodeErgebnis = ausgabenRepo.suchen(vorperiodeFilter, sortierung: .datumAbsteigend)
+            // Schritt-11-K14-Gegenmaßnahme (Akzeptanzmatrix-Replan Abschnitt 7.4): Haupt- und
+            // Vorperiodenausgaben werden hier ausschließlich summiert, gezählt oder in Dictionaries
+            // akkumuliert (`Auswertung.swift`) – die Ergebnisreihenfolge ist fachlich irrelevant.
+            // `ausgabenOhneReihenfolge(...)` spart deshalb die vollständige Sortiermaschinerie von
+            // `suchen(...)`. `groessteErgebnis` bleibt unverändert auf `suchen(...)`, weil „größte
+            // Ausgaben" `.betragAbsteigend` und `limit` tatsächlich braucht.
+            async let hauptErgebnis = ausgabenRepo.ausgabenOhneReihenfolge(aktuellerFilter)
+            async let vorperiodeErgebnis = ausgabenRepo.ausgabenOhneReihenfolge(vorperiodeFilter)
             async let groessteErgebnis = ausgabenRepo.suchen(
                 aktuellerFilter, sortierung: .betragAbsteigend, limit: anzahlGroessteAusgaben)
             async let kategorienErgebnis = kategorienRepo.alle(einschliesslichArchivierter: true)

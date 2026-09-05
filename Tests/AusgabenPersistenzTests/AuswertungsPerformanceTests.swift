@@ -93,12 +93,19 @@ struct AuswertungsPerformanceTests {
         #expect(median < .milliseconds(100))
     }
 
-    /// Stopp D (P9.1 Schritt 10, R-1): misst das Auswertungsaggregat jetzt **inklusive**
-    /// Händlerverteilung – dem in S-9 hinzugekommenen, zusätzlichen `haendler.alle(...)`-Fetch und der
-    /// zusätzlichen `verteilungNachHaendler`/`topNMitRest`-Berechnung. Strikt zwei Phasen: Phase 1
-    /// (Korrektheit, über den echten Repository-Pfad, unabhängig aus dem Referenzbestand berechnete
-    /// Erwartung) läuft vor der Messung; das `gemesseneDauern`-Closure enthält ausschließlich
-    /// Produktarbeit, keine `#expect`- oder Protokollierungs-Aufrufe (Kurzplan Abschnitt 9.1).
+    /// Stopp D (P9.1 Schritt 10, R-1), Schritt 11 K14-Gegenmaßnahme (Akzeptanzmatrix-Replan Abschnitt
+    /// 7.4, Punkt 7): misst das Auswertungsaggregat jetzt **inklusive** Händlerverteilung – dem in S-9
+    /// hinzugekommenen, zusätzlichen `haendler.alle(...)`-Fetch und der zusätzlichen
+    /// `verteilungNachHaendler`/`topNMitRest`-Berechnung – und über den tatsächlich im Produkt
+    /// verwendeten `ausgabenOhneReihenfolge(...)`-Pfad (`AuswertungenLadezustand.laden(...)`), nicht
+    /// mehr über `suchen(...)`. Strikt zwei Phasen: Phase 1 (Korrektheit, über den echten
+    /// Repository-Pfad, unabhängig aus dem Referenzbestand berechnete Erwartung, **mengenbasiert** statt
+    /// reihenfolgebasiert – `ausgabenOhneReihenfolge(...)` sichert keine Reihenfolge zu) läuft vor der
+    /// Messung; das `gemesseneDauern`-Closure enthält ausschließlich Produktarbeit, keine `#expect`-
+    /// oder Protokollierungs-Aufrufe (Kurzplan Abschnitt 9.1). Keine sonstige Strukturänderung: die
+    /// `tagesansicht`-Berechnung für Juni bleibt erhalten, obwohl das Produkt sie bei Jahreszeitraum
+    /// nicht ausführt (dokumentierte Messgrenze N-2, `docs/testing/README.md`) – ein Entfernen wäre
+    /// Testabschwächung, keine Gegenmaßnahme.
     @Test("Volles Auswertungsaggregat eines Kalenderjahres inklusive Händlerverteilung liegt im Median unter 250 ms")
     func testAuswertungsaggregat() async throws {
         let speicher = try fixtureSpeicher()
@@ -115,23 +122,27 @@ struct AuswertungsPerformanceTests {
         )
         let filter = AusgabenFilter(zeitraum: jahr)
 
-        // T-1 (Opus-Review-Befund, P9): erwartete Jahres-Trefferzahl unabhängig aus dem
-        // Referenzbestand vorausberechnet, analog den beiden Tests oben.
-        let erwarteteTrefferzahl = bestand.ausgaben.filter { jahr.enthaelt($0.datum) }.count
-        #expect(erwarteteTrefferzahl > 0, "Testaufbau: Das Jahr muss echte Treffer im Referenzbestand enthalten.")
-        let tatsaechlicheTreffer = try await repo.suchen(filter, sortierung: .datumAbsteigend)
-        #expect(tatsaechlicheTreffer.count == erwarteteTrefferzahl)
+        // T-1 (Opus-Review-Befund, P9), angepasst für den sortierungsfreien Pfad (Schritt 11):
+        // erwartete Jahres-Trefferzahl **und** ID-Menge unabhängig aus dem Referenzbestand
+        // vorausberechnet – keine Reihenfolgebehauptung, `ausgabenOhneReihenfolge(...)` sichert keine
+        // zu.
+        let erwarteteTreffer = bestand.ausgaben.filter { jahr.enthaelt($0.datum) }
+        #expect(!erwarteteTreffer.isEmpty, "Testaufbau: Das Jahr muss echte Treffer im Referenzbestand enthalten.")
+        let tatsaechlicheTreffer = try await repo.ausgabenOhneReihenfolge(filter)
+        #expect(tatsaechlicheTreffer.count == erwarteteTreffer.count)
+        #expect(Set(tatsaechlicheTreffer.map(\.metadaten.id)) == Set(erwarteteTreffer.map(\.metadaten.id)))
 
-        // MARK: Phase 1 – Korrektheitsprüfung der Händlerverteilung, vor der Messung, über den echten
-        // Repository-Pfad (Kurzplan Abschnitt 9.1).
+        // MARK: Phase 1 – Korrektheitsprüfung der Händlerverteilung, vor der Messung, über den echten,
+        // tatsächlich im Produkt verwendeten Repository-Pfad (Kurzplan Abschnitt 9.1, Schritt 11
+        // K14-Gegenmaßnahme).
 
-        let jahresausgaben = try await repo.suchen(filter, sortierung: .datumAbsteigend)
+        let jahresausgaben = try await repo.ausgabenOhneReihenfolge(filter)
         let haendlerVorab = try await haendlerRepo.alle(einschliesslichArchivierter: true)
         let haendlerVerteilungVorab = Auswertung.verteilungNachHaendler(jahresausgaben)
         let topNVorab = Auswertung.topNMitRest(haendlerVerteilungVorab, n: 8, summeCent: \.summeCent)
 
         // Unabhängige Erwartung direkt aus dem Referenzbestand, nicht aus dem geprüften Code selbst
-        // (dasselbe Prinzip wie `erwarteteTrefferzahl` oben).
+        // (dasselbe Prinzip wie `erwarteteTreffer` oben).
         let erwarteteHaendlerSummenNachID: [UUID?: Int64] = Dictionary(
             grouping: bestand.ausgaben.filter { jahr.enthaelt($0.datum) }, by: \.haendlerID
         ).mapValues { $0.reduce(Int64(0)) { $0 + $1.betrag.cent } }
@@ -155,10 +166,11 @@ struct AuswertungsPerformanceTests {
         #expect(summeAllerTopNPosten == Auswertung.gesamtsummeCent(jahresausgaben))
         #expect(haendlerVorab.count == bestand.haendler.count)
 
-        // MARK: Phase 2 – Zeitmessung, ausschließlich Produktarbeit.
+        // MARK: Phase 2 – Zeitmessung, ausschließlich Produktarbeit, über den tatsächlich im Produkt
+        // verwendeten Pfad.
 
         let (median, minimum, maximum) = try await gemesseneDauern {
-            let ausgaben = try await repo.suchen(filter, sortierung: .datumAbsteigend)
+            let ausgaben = try await repo.ausgabenOhneReihenfolge(filter)
             _ = Auswertung.gesamtsummeCent(ausgaben)
             _ = Auswertung.anzahl(ausgaben)
             _ = Auswertung.verteilungNachKategorie(ausgaben)

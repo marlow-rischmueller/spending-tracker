@@ -335,15 +335,11 @@ extension SpeicherFake: AusgabeRepository {
         return ergebnis
     }
 
-    func suchen(
-        _ filter: AusgabenFilter,
-        sortierung: AusgabenSortierung,
-        limit: Int?
-    ) async throws -> [Ausgabe] {
-        let limit = try AusgabenSuche.validiertesLimit(limit)
-
-        var treffer =
-            ausgaben.values
+    /// Gemeinsame Filterkette für `suchen(...)` und `ausgabenOhneReihenfolge(...)`
+    /// (Schritt-11-K14-Gegenmaßnahme, Opus-Review-Befund B-3) – dieselbe vollständige Filtersemantik
+    /// wie die SwiftData-Umsetzung, ohne jede Sortierung oder Kürzung.
+    private func gefilterteAusgaben(_ filter: AusgabenFilter) -> [Ausgabe] {
+        ausgaben.values
             .filter { ausgabe in
                 guard (ausgabe.geloeschtAm != nil) == filter.nurPapierkorb else { return false }
                 if let zeitraum = filter.zeitraum, !zeitraum.enthaelt(ausgabe.datum) { return false }
@@ -369,6 +365,25 @@ extension SpeicherFake: AusgabeRepository {
                 }
                 return true
             }
+    }
+
+    /// Bewusst **aufsteigend nach `id.uuidString`** – abweichend von `.datumAbsteigend`
+    /// (Opus-Review-Empfehlung 2.4, Schritt-11-K14-Gegenmaßnahme): Eine versehentliche
+    /// Reihenfolgeannahme eines Verbrauchers dieser Methode macht dadurch sofort einen Test rot,
+    /// statt zufällig durch eine zur Produktivsortierung zufällig passende Fake-Reihenfolge verdeckt
+    /// zu werden.
+    func ausgabenOhneReihenfolge(_ filter: AusgabenFilter) async throws -> [Ausgabe] {
+        gefilterteAusgaben(filter).sorted { $0.metadaten.id.uuidString < $1.metadaten.id.uuidString }
+    }
+
+    func suchen(
+        _ filter: AusgabenFilter,
+        sortierung: AusgabenSortierung,
+        limit: Int?
+    ) async throws -> [Ausgabe] {
+        let limit = try AusgabenSuche.validiertesLimit(limit)
+
+        var treffer = gefilterteAusgaben(filter)
 
         // Sekundäre Sortierung nach `metadaten.id.uuidString` aufsteigend bei Gleichstand im primären
         // Schlüssel (dokumentierter Vertrag von `AusgabenSortierung`) – ohne sie wäre die Reihenfolge

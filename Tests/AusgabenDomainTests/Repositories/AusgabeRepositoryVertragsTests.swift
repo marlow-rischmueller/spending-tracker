@@ -326,4 +326,248 @@ struct AusgabeRepositoryVertragsTests {
 
         #expect(try await speicher.gibtEsAktiveAusgabe() == false)
     }
+
+    // MARK: - ausgabenOhneReihenfolge (Schritt-11-K14-Gegenmaßnahme, D-1 bis D-7)
+    //
+    // Dieselbe vollständige Filtersemantik wie `suchen(...)` (alle acht `AusgabenFilter`-Felder), aber
+    // ohne zugesicherte Reihenfolge – geprüft als ID-Menge, nie als Reihenfolge.
+
+    @Test("D-1: ausgabenOhneReihenfolge filtert nach Zeitraum")
+    func testOhneReihenfolgeFiltertNachZeitraum() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        let imJanuar = try ausgabe(datum: try Kalendertag(jahr: 2026, monat: 1, tag: 15), heute: tag)
+        let imAugust = try ausgabe(datum: tag, heute: tag)
+        _ = try await speicher.speichern(imJanuar, heute: tag)
+        _ = try await speicher.speichern(imAugust, heute: tag)
+
+        let zeitraum = try Kalenderzeitraum(
+            start: try Kalendertag(jahr: 2026, monat: 8, tag: 1),
+            ende: try Kalendertag(jahr: 2026, monat: 8, tag: 31)
+        )
+        let treffer = try await speicher.ausgabenOhneReihenfolge(AusgabenFilter(zeitraum: zeitraum))
+        #expect(Set(treffer.map(\.metadaten.id)) == [imAugust.metadaten.id])
+    }
+
+    @Test("D-1: ausgabenOhneReihenfolge filtert nach Kategorie")
+    func testOhneReihenfolgeFiltertNachKategorie() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        let gesuchteKategorie = UUID()
+        let treffer1 = try ausgabe(datum: tag, heute: tag, kategorieID: gesuchteKategorie)
+        let keinTreffer = try ausgabe(datum: tag, heute: tag)
+        _ = try await speicher.speichern(treffer1, heute: tag)
+        _ = try await speicher.speichern(keinTreffer, heute: tag)
+
+        let ergebnis = try await speicher.ausgabenOhneReihenfolge(AusgabenFilter(kategorieID: gesuchteKategorie))
+        #expect(Set(ergebnis.map(\.metadaten.id)) == [treffer1.metadaten.id])
+    }
+
+    @Test("D-1: ausgabenOhneReihenfolge filtert nach Unterkategorie")
+    func testOhneReihenfolgeFiltertNachUnterkategorie() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        let gesuchteUnterkategorie = UUID()
+        let treffer = try ausgabe(datum: tag, heute: tag, unterkategorieID: gesuchteUnterkategorie)
+        let keinTreffer = try ausgabe(datum: tag, heute: tag)
+        _ = try await speicher.speichern(treffer, heute: tag)
+        _ = try await speicher.speichern(keinTreffer, heute: tag)
+
+        let ergebnis = try await speicher.ausgabenOhneReihenfolge(
+            AusgabenFilter(unterkategorieID: gesuchteUnterkategorie))
+        #expect(Set(ergebnis.map(\.metadaten.id)) == [treffer.metadaten.id])
+    }
+
+    @Test("D-1: ausgabenOhneReihenfolge filtert nach Händler")
+    func testOhneReihenfolgeFiltertNachHaendler() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        let gesuchterHaendler = UUID()
+        let treffer = try ausgabe(datum: tag, heute: tag, haendlerID: gesuchterHaendler)
+        let keinTreffer = try ausgabe(datum: tag, heute: tag)
+        _ = try await speicher.speichern(treffer, heute: tag)
+        _ = try await speicher.speichern(keinTreffer, heute: tag)
+
+        let ergebnis = try await speicher.ausgabenOhneReihenfolge(AusgabenFilter(haendlerID: gesuchterHaendler))
+        #expect(Set(ergebnis.map(\.metadaten.id)) == [treffer.metadaten.id])
+    }
+
+    @Test("D-1: ausgabenOhneReihenfolge filtert nach Zahlungsquelle")
+    func testOhneReihenfolgeFiltertNachZahlungsquelle() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        let gesuchteZahlungsquelle = UUID()
+        let treffer = try ausgabe(datum: tag, heute: tag, zahlungsquelleID: gesuchteZahlungsquelle)
+        let keinTreffer = try ausgabe(datum: tag, heute: tag)
+        _ = try await speicher.speichern(treffer, heute: tag)
+        _ = try await speicher.speichern(keinTreffer, heute: tag)
+
+        let ergebnis = try await speicher.ausgabenOhneReihenfolge(
+            AusgabenFilter(zahlungsquelleID: gesuchteZahlungsquelle))
+        #expect(Set(ergebnis.map(\.metadaten.id)) == [treffer.metadaten.id])
+    }
+
+    @Test("D-1: ausgabenOhneReihenfolge filtert nach Herkunft")
+    func testOhneReihenfolgeFiltertNachHerkunft() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        let manuell = try ausgabe(datum: tag, heute: tag, herkunft: .manuell)
+        let wiederkehrend = try ausgabe(datum: tag, heute: tag, herkunft: .wiederkehrend)
+        _ = try await speicher.speichern(manuell, heute: tag)
+        _ = try await speicher.speichern(wiederkehrend, heute: tag)
+
+        let ergebnis = try await speicher.ausgabenOhneReihenfolge(AusgabenFilter(herkunft: .wiederkehrend))
+        #expect(Set(ergebnis.map(\.metadaten.id)) == [wiederkehrend.metadaten.id])
+    }
+
+    @Test("D-1: ausgabenOhneReihenfolge findet Volltext-Treffer in Notiz und Händlername")
+    func testOhneReihenfolgeFiltertNachVolltext() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        let haendler = try await speicher.speichern(
+            Haendler(metadaten: try testMetadaten(), anzeigename: "Edeka Müller"),
+            heute: tag
+        )
+        let perNotiz = try ausgabe(datum: tag, heute: tag, notiz: "Wocheneinkauf im Supermarkt")
+        let perHaendler = try ausgabe(datum: tag, heute: tag, haendlerID: haendler.metadaten.id)
+        let keinTreffer = try ausgabe(datum: tag, heute: tag, notiz: "Tanken")
+        _ = try await speicher.speichern(perNotiz, heute: tag)
+        _ = try await speicher.speichern(perHaendler, heute: tag)
+        _ = try await speicher.speichern(keinTreffer, heute: tag)
+
+        let notizTreffer = try await speicher.ausgabenOhneReihenfolge(AusgabenFilter(volltext: "supermarkt"))
+        #expect(Set(notizTreffer.map(\.metadaten.id)) == [perNotiz.metadaten.id])
+
+        let haendlerTreffer = try await speicher.ausgabenOhneReihenfolge(AusgabenFilter(volltext: "edeka"))
+        #expect(Set(haendlerTreffer.map(\.metadaten.id)) == [perHaendler.metadaten.id])
+    }
+
+    @Test("D-2: ausgabenOhneReihenfolge kombiniert mehrere Filterfelder")
+    func testOhneReihenfolgeKombiniertMehrereFilterfelder() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        let gesuchteKategorie = UUID()
+        let gesuchterHaendler = UUID()
+        let treffer = try ausgabe(
+            datum: tag, heute: tag, kategorieID: gesuchteKategorie, haendlerID: gesuchterHaendler)
+        let nurKategorie = try ausgabe(datum: tag, heute: tag, kategorieID: gesuchteKategorie)
+        let nurHaendler = try ausgabe(datum: tag, heute: tag, haendlerID: gesuchterHaendler)
+        _ = try await speicher.speichern(treffer, heute: tag)
+        _ = try await speicher.speichern(nurKategorie, heute: tag)
+        _ = try await speicher.speichern(nurHaendler, heute: tag)
+
+        var filter = AusgabenFilter()
+        filter.kategorieID = gesuchteKategorie
+        filter.haendlerID = gesuchterHaendler
+        let ergebnis = try await speicher.ausgabenOhneReihenfolge(filter)
+        #expect(Set(ergebnis.map(\.metadaten.id)) == [treffer.metadaten.id])
+    }
+
+    @Test("D-3: ausgabenOhneReihenfolge respektiert nurPapierkorb in beiden Richtungen")
+    func testOhneReihenfolgeRespektiertNurPapierkorb() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        let aktiv = try ausgabe(datum: tag, heute: tag)
+        let imPapierkorb = try ausgabe(datum: tag, heute: tag, geloeschtAm: tag)
+        _ = try await speicher.speichern(aktiv, heute: tag)
+        _ = try await speicher.speichern(imPapierkorb, heute: tag)
+
+        let standard = try await speicher.ausgabenOhneReihenfolge(AusgabenFilter())
+        #expect(Set(standard.map(\.metadaten.id)) == [aktiv.metadaten.id])
+
+        let papierkorb = try await speicher.ausgabenOhneReihenfolge(AusgabenFilter(nurPapierkorb: true))
+        #expect(Set(papierkorb.map(\.metadaten.id)) == [imPapierkorb.metadaten.id])
+    }
+
+    @Test(
+        "D-4: ausgabenOhneReihenfolge mit ausschließlich Leerzeichen als Volltext liefert dasselbe Ergebnis wie ohne Volltextfilter"
+    )
+    func testOhneReihenfolgeMitNurLeerzeichenVolltextLiefertUngefiltert() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        let erste = try ausgabe(datum: tag, heute: tag, notiz: "Wocheneinkauf")
+        let zweite = try ausgabe(datum: tag, heute: tag, notiz: "Tanken")
+        _ = try await speicher.speichern(erste, heute: tag)
+        _ = try await speicher.speichern(zweite, heute: tag)
+
+        let ohneFilter = try await speicher.ausgabenOhneReihenfolge(AusgabenFilter())
+        let mitWhitespace = try await speicher.ausgabenOhneReihenfolge(AusgabenFilter(volltext: "   "))
+        #expect(Set(mitWhitespace.map(\.metadaten.id)) == Set(ohneFilter.map(\.metadaten.id)))
+    }
+
+    @Test("D-5: ausgabenOhneReihenfolge liefert ein leeres Ergebnis für einen leeren Bestand")
+    func testOhneReihenfolgeLeererBestand() async throws {
+        let speicher = SpeicherFake()
+        let ergebnis = try await speicher.ausgabenOhneReihenfolge(AusgabenFilter())
+        #expect(ergebnis.isEmpty)
+    }
+
+    @Test("D-5: ausgabenOhneReihenfolge liefert ein leeres Ergebnis, wenn kein Datensatz auf den Filter passt")
+    func testOhneReihenfolgeLeeresErgebnis() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        _ = try await speicher.speichern(ausgabe(datum: tag, heute: tag), heute: tag)
+
+        let ergebnis = try await speicher.ausgabenOhneReihenfolge(AusgabenFilter(haendlerID: UUID()))
+        #expect(ergebnis.isEmpty)
+    }
+
+    @Test("D-6: Die Gesamtsumme des neuen Pfads entspricht der Gesamtsumme von suchen(...)")
+    func testOhneReihenfolgeGesamtsummeEntsprichtSuchen() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        for cent: Int64 in [500, 999, 1_234, 42] {
+            _ = try await speicher.speichern(ausgabe(betrag: cent, datum: tag, heute: tag), heute: tag)
+        }
+
+        let ueberSuchen = try await speicher.suchen(AusgabenFilter())
+        let ueberNeuenPfad = try await speicher.ausgabenOhneReihenfolge(AusgabenFilter())
+
+        let summeSuchen = ueberSuchen.reduce(Int64(0)) { $0 + $1.betrag.cent }
+        let summeNeuerPfad = ueberNeuenPfad.reduce(Int64(0)) { $0 + $1.betrag.cent }
+        #expect(summeNeuerPfad == summeSuchen)
+        #expect(Set(ueberNeuenPfad.map(\.metadaten.id)) == Set(ueberSuchen.map(\.metadaten.id)))
+    }
+
+    @Test("D-7: ausgabenOhneReihenfolge liefert für den Fake bewusst eine andere Reihenfolge als .datumAbsteigend")
+    func testOhneReihenfolgeFakeWeichtVonDatumAbsteigendAb() async throws {
+        let speicher = SpeicherFake()
+        let tag = try heute()
+        // Feste UUIDs statt zufälliger: `spaet` erhält bewusst die lexikografisch **größere** ID,
+        // `frueh` die kleinere – `.datumAbsteigend` und die aufsteigende ID-Sortierung des Fakes
+        // liefern dadurch garantiert die exakt entgegengesetzte Reihenfolge, nicht nur zufällig meist.
+        let frueh = try ausgabeMitID(
+            feststehendeID("00000000-0000-0000-0000-0000000000A1"),
+            datum: try Kalendertag(jahr: 2026, monat: 1, tag: 1), heute: tag
+        )
+        let spaet = try ausgabeMitID(feststehendeID("00000000-0000-0000-0000-0000000000A2"), datum: tag, heute: tag)
+        _ = try await speicher.speichern(frueh, heute: tag)
+        _ = try await speicher.speichern(spaet, heute: tag)
+
+        let sortiert = try await speicher.suchen(AusgabenFilter(), sortierung: .datumAbsteigend)
+        #expect(sortiert.map(\.metadaten.id) == [spaet.metadaten.id, frueh.metadaten.id])
+
+        let unsortiert = try await speicher.ausgabenOhneReihenfolge(AusgabenFilter())
+        #expect(unsortiert.map(\.metadaten.id) == [frueh.metadaten.id, spaet.metadaten.id])
+        #expect(unsortiert.map(\.metadaten.id) != sortiert.map(\.metadaten.id))
+    }
+
+    private func feststehendeID(_ zeichenkette: String) -> UUID {
+        UUID(uuidString: zeichenkette) ?? UUID()
+    }
+
+    private func ausgabeMitID(_ id: UUID, betrag cent: Int64 = 100, datum: Kalendertag, heute: Kalendertag) throws
+        -> Ausgabe
+    {
+        try Ausgabe(
+            metadaten: try EntitaetsMetadaten(
+                id: id, erstelltAm: heute, geaendertAm: heute,
+                aenderungskennung: Aenderungskennung(revision: 1, geraeteID: UUID())
+            ),
+            betrag: try Geldbetrag(cent: cent),
+            datum: datum,
+            heute: heute,
+            kategorieID: UUID()
+        )
+    }
 }

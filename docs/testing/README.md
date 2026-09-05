@@ -1403,6 +1403,83 @@ nicht als erklärte Ursache.
 vollständig grün, keine Regression. Andere UI-Testklassen wurden nicht pauschal wiederholt, da Schritt 10
 weder deren Ansichten noch deren Datenpfade ändert.
 
+## Testgruppen in P9.1 Schritt 11 (Abschlussmessung)
+
+Schritt 11 setzt die in `docs/reviews/p9-1-schritt-11-replan.md` Abschnitt 7.4 festgelegte,
+unabhängig Opus-geprüfte K14-Gegenmaßnahme um: eine neue, eng benannte Repository-Methode
+`AusgabeRepository.ausgabenOhneReihenfolge(_ filter: AusgabenFilter) async throws -> [Ausgabe]` –
+dieselbe vollständige Filtersemantik wie `suchen(...)` (alle acht `AusgabenFilter`-Felder), aber ohne
+zugesicherte Reihenfolge und ohne Sortierungs-/Limitparameter. Implementiert über eine mit
+`suchen(...)` geteilte private Funktion `gefilterteZeilen(_:)`
+(`AusgabeRepository+SwiftDataSpeicher.swift`); `AuswertungenLadezustand.laden(...)` verwendet sie
+ausschließlich für `hauptErgebnis`/`vorperiodeErgebnis`. Vorausgegangen war ein fehlgeschlagener
+T-34-Lauf innerhalb der vollständigen Prüfkette (251,603 ms) und dessen kontrollierte Diagnose sowie
+eine gezielte, rein lesende Opus-Architekturprüfung – siehe „Fremdnachweis: unabhängige
+Opus-Architekturprüfung" unten.
+
+| Testgruppe | Prüft |
+|---|---|
+| `AusgabeRepositoryVertragsTests` (Domäne, gegen `SpeicherFake`, **D-1 bis D-7**) | `ausgabenOhneReihenfolge(...)`: jedes der sieben nicht-`nurPapierkorb`-Filterfelder einzeln als ID-Menge geprüft (D-1); mehrere Filterfelder kombiniert (D-2); `nurPapierkorb` in beiden Richtungen (D-3); Whitespace-Volltext liefert dasselbe Ergebnis wie kein Textfilter (D-4); leerer Bestand und leeres Ergebnis (D-5); Gesamtsumme des neuen Pfads entspricht exakt der Gesamtsumme von `suchen(...)` (D-6); der Fake liefert für den neuen Pfad bewusst eine von `.datumAbsteigend` abweichende, aber deterministische Reihenfolge (aufsteigend nach `id.uuidString`, feste UUIDs statt zufälliger, damit die abweichende Reihenfolge nicht zufällig zusammenfällt) (D-7). Keine dieser Prüfungen behauptet Reihenfolgegleichheit zu `suchen(...)`. |
+| `AusgabeRepositoryPersistenzTests` (Persistenz, echter `SwiftDataSpeicher`, **P-1 bis P-5**) | Dieselben sieben Filterfelder und ihre Kombination gegen einen echten Store, als ID-Menge (P-1/P-2); exakte Zeitraumgrenzen mit je einem Tag davor und danach außerhalb der Grenzen (P-2); Papierkorb in beiden Richtungen (P-3); Volltext über Notiz und Händlername (P-4); P-5 dokumentiert, dass die Extraktion von `gefilterteZeilen(_:)` alle bestehenden `suchen(...)`-Sortier-, Tie-Break-, Limit- und Volltextsuchtests dieser Suite unverändert grün lässt (Regressionsnachweis für die Extraktion selbst). |
+| `AuswertungenLadezustandTests` (`AusgabenTests`, **L-1 bis L-5**, erweitert T-28) | `ZaehlenderAusgabenFake` zählt jetzt `suchen`- und `ausgabenOhneReihenfolge`-Aufrufe getrennt: ein Ladezyklus ohne Drill-down ruft `ausgabenOhneReihenfolge` zweimal (Haupt-, Vorperiodenausgaben) und `suchen` einmal (größte Ausgaben) auf – vor Schritt 11 liefen alle drei über `suchen`; die Umschaltung „Kategorien \| Händler" ändert weiterhin keinen Zähler; ein zweiter Ladezyklus verdoppelt alle fünf Zähler (Ausgaben, Kategorien, Händler, Unterkategorien) exakt (L-1). `hauptErgebnis`/`vorperiodeErgebnis` stammen nachweislich aus dem neuen Pfad (eigenständiges Fake-Ergebnis), `groessteAusgaben` bleiben aus dem sortierten Pfad und behalten dessen Reihenfolge (L-2). Ein Fehler im neuen Pfad landet im selben `fehlermeldung`-Zustand, bereits geladene Daten bleiben sichtbar (L-3). Ein älterer, aber erst später abgeschlossener Durchlauf überschreibt keinen inzwischen erfolgreich abgeschlossenen neueren Durchlauf – deterministisch über einen manuell gesteuerten `Freigabepunkt`-Testhelfer statt `Task.sleep` nachgewiesen (L-4). `geladenerZeitraum` bleibt nach der Umstellung weiterhin exakt der Zeitraum des aktuellen Hauptfilters (L-5). |
+| `AuswertungsPerformanceTests.testAuswertungsaggregat` (Persistenz, **T-34**, angepasst) | Phase 1 (Korrektheit) und der Messblock verwenden jetzt `ausgabenOhneReihenfolge(...)` statt `suchen(...)` – der tatsächlich im Produkt verwendete Pfad. Die Korrektheitsprüfung ist mengenbasiert (Trefferzahl, `Set<UUID>`-Gleichheit, Gesamtsumme über die Händlerverteilung), keine Reihenfolgebehauptung. Keine sonstige Strukturänderung – insbesondere bleibt die `tagesansicht`-Berechnung für Juni erhalten (siehe „Bekannte Messgrenzen" unten). |
+
+### Isolierte Abschlussmessung T-34/T-35
+
+Nach dem in Kurzplan Abschnitt 1.1 festgelegten Verfahren: zuerst die vollständige Prüfkette einmal
+(Regressions-/Freigabegate, T-34/T-35 darin enthalten, aber nicht separat zitiert), danach je ein
+isolierter, vollständig mit `tee` protokollierter Lauf.
+
+| Test | Median | Minimum | Maximum | Ziel | Ergebnis |
+|---|---|---|---|---|---|
+| **T-34** – Auswertungsaggregat (Kalenderjahr, inkl. Händlerverteilung), über `ausgabenOhneReihenfolge(...)` | **210,277 ms** | 209,169 ms | 211,899 ms | < 250 ms | bestanden |
+| T-35 – `HaendlerRepository.alle` (300, mit Logo-Deskriptoren) | 12,796 ms | 12,744 ms | 12,889 ms | < 20 ms | bestanden |
+
+Rohlogs: `docs/reviews/p9-1-schritt-11-nachtrag-logs/pruefen-vollstaendig-schritt11-abschluss.log`
+(vollständige Prüfkette, 833 Tests in 98 Suiten, alle grün),
+`t34-abschlussmessung-schritt11.log`, `t35-abschlussmessung-schritt11.log` (isolierte Läufe). Beide
+Tests liefen dadurch **technisch mindestens zweimal** in dieser Sitzung (einmal innerhalb der
+Prüfkette, einmal isoliert protokolliert) – nur der isolierte Lauf wird hier zitiert, wie in Kurzplan
+Abschnitt 1.1 festgelegt. Zum Vergleich: derselbe isolierte T-34-Lauf gegen den zuvor noch
+unveränderten `suchen(...)`-Pfad (vor der Implementierung von `ausgabenOhneReihenfolge(...)` in dieser
+Sitzung) maß 233,516 ms – die beobachtete Differenz ist konsistent mit, aber kein separat isolierter
+Beweis für den in der Diagnose (Replan Abschnitt 3.2/6) gemessenen Kostenanteil der
+Sortiermaschinerie.
+
+### Fremdnachweis: unabhängige Opus-Architekturprüfung
+
+Vor der Implementierung wurde ein frischer, rein lesender Opus-Reviewer ausschließlich zur
+Architekturfrage der K14-Gegenmaßnahme konsultiert (kein Schreibzugriff, keine Testausführung, kein
+weiterer Agent) – vollständig dokumentiert in `docs/reviews/p9-1-schritt-11-replan.md` Abschnitt 7.3.
+Urteil: `APPROVED` für die gewählte Architektur (eigene, eng benannte, sortierungsfreie Methode ohne
+`sortierung`-/`limit`-Parameter, über eine mit `suchen(...)` geteilte Filterfunktion), mit fünf
+benannten Bedingungen, die diese Implementierung erfüllt (gemeinsame Filterfunktion; kein `limit`-/
+`sortierung`-Parameter; T-28/L-1 zählt beide Methoden; T-34 misst und prüft den neuen Pfad ohne
+sonstige Strukturänderung; alle übrigen Aufrufer bleiben auf `suchen(...)`). Dies ist ein
+**Fremdnachweis** – eine dokumentierte Beratungsleistung, kein durch den Hauptagenten selbst
+ausgeführter Test.
+
+### Bekannte Messgrenzen (dokumentiert, keine Kausalitätsbehauptung)
+
+- **N-2 (Opus-Review-Befund, Replan Abschnitt 7.3):** T-34 berechnet weiterhin eine `tagesansicht` für
+  Juni, obwohl das Produkt diese bei einem Jahres-Auswertungszeitraum gar nicht aufruft (T-34 misst
+  in diesem Punkt etwas mehr als der reale Bildschirmaufbau). Umgekehrt setzt
+  `AuswertungenLadezustand.laden(...)` drei serialisierte Lesezugriffe ab (`SwiftDataSpeicher` ist ein
+  `actor`, keine echte Parallelität), T-34 misst nur einen davon (misst insofern weniger). Beide
+  Abweichungen sind bekannte, bewusst nicht behobene Grenzen – ein Entfernen der `tagesansicht`-Messung
+  wäre Testabschwächung, keine Gegenmaßnahme.
+- **N-5 (Replan Abschnitt 7.3):** Fetch und Domain-Mapping bleiben nach dieser Gegenmaßnahme mit rund
+  182 von rund 213 ms (Diagnosewerte) der weit überwiegende Kostenanteil des Jahresabrufs – der
+  K14-Zielwert bleibt dauerhaft knapp. Eine weitere Zerlegung dieser beiden Blöcke ist die
+  naheliegende nächste Diagnose, ausdrücklich nicht Teil dieses Pakets.
+- **Kontextunterschied zwischen isoliertem Lauf und vollständiger Prüfkette:** wie bereits in Schritt
+  10 beobachtet, liegt ein isoliert gemessener T-34-Wert typischerweise unter dem innerhalb der
+  vollständigen Prüfkette gemessenen Wert (Systemhintergrundlast durch die übrigen 832 Tests). Diese
+  Differenz ist dokumentiert, nicht ursächlich erklärt.
+- **Zwei dauerhaft zu pflegende Lesepfade:** `suchen(...)` und `ausgabenOhneReihenfolge(...)` teilen
+  sich `gefilterteZeilen(_:)`, begrenzen damit das Drift-Risiko einer künftigen Änderung, beseitigen es
+  aber nicht vollständig (Opus-Review, „Verbleibendes Risiko" Punkt 3).
+
 ## Prüfkette stellt sicher
 
 Die lokale Prüfkette `scripts/pruefen.sh` erzwingt:

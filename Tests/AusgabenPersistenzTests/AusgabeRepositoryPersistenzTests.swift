@@ -555,4 +555,192 @@ struct AusgabeRepositoryPersistenzTests {
 
         #expect(try await repo.gibtEsAktiveAusgabe() == true)
     }
+
+    // MARK: - ausgabenOhneReihenfolge (Schritt-11-K14-Gegenmaßnahme, P-1 bis P-5)
+    //
+    // Dieselbe vollständige Filtersemantik wie `suchen(...)`, geprüft gegen einen echten
+    // `SwiftDataSpeicher` – als ID-Menge, nie als Reihenfolge (die Methode sichert keine zu).
+
+    @Test(
+        "P-1: ausgabenOhneReihenfolge filtert nach Zeitraum, Kategorie, Unterkategorie, Händler, Zahlungsquelle und Herkunft"
+    )
+    func testOhneReihenfolgeFilterFelder() async throws {
+        let speicher = try neuerSpeicher()
+        let ausgabeRepo: any AusgabeRepository = speicher
+        let tag = try heute()
+        let kategorieA = UUID()
+        let kategorieB = UUID()
+        let unterkategorie = UUID()
+        let haendler = UUID()
+        let zahlungsquelle = UUID()
+
+        let treffer = try await ausgabeRepo.speichern(
+            ausgabe(
+                datum: tag,
+                heute: tag,
+                kategorieID: kategorieA,
+                unterkategorieID: unterkategorie,
+                haendlerID: haendler,
+                zahlungsquelleID: zahlungsquelle,
+                herkunft: .wiederkehrend
+            ),
+            heute: tag
+        )
+        try await ausgabeRepo.speichern(
+            ausgabe(datum: tag.plus(tage: -1), heute: tag, kategorieID: kategorieB),
+            heute: tag
+        )
+
+        var filter = AusgabenFilter()
+        filter.kategorieID = kategorieA
+        var ergebnis = try await ausgabeRepo.ausgabenOhneReihenfolge(filter)
+        #expect(Set(ergebnis.map(\.metadaten.id)) == [treffer.metadaten.id])
+
+        filter = AusgabenFilter()
+        filter.unterkategorieID = unterkategorie
+        ergebnis = try await ausgabeRepo.ausgabenOhneReihenfolge(filter)
+        #expect(Set(ergebnis.map(\.metadaten.id)) == [treffer.metadaten.id])
+
+        filter = AusgabenFilter()
+        filter.haendlerID = haendler
+        ergebnis = try await ausgabeRepo.ausgabenOhneReihenfolge(filter)
+        #expect(Set(ergebnis.map(\.metadaten.id)) == [treffer.metadaten.id])
+
+        filter = AusgabenFilter()
+        filter.zahlungsquelleID = zahlungsquelle
+        ergebnis = try await ausgabeRepo.ausgabenOhneReihenfolge(filter)
+        #expect(Set(ergebnis.map(\.metadaten.id)) == [treffer.metadaten.id])
+
+        filter = AusgabenFilter()
+        filter.herkunft = .wiederkehrend
+        ergebnis = try await ausgabeRepo.ausgabenOhneReihenfolge(filter)
+        #expect(Set(ergebnis.map(\.metadaten.id)) == [treffer.metadaten.id])
+
+        filter = AusgabenFilter()
+        filter.zeitraum = try Kalenderzeitraum(start: tag, ende: tag)
+        ergebnis = try await ausgabeRepo.ausgabenOhneReihenfolge(filter)
+        #expect(Set(ergebnis.map(\.metadaten.id)) == [treffer.metadaten.id])
+    }
+
+    @Test("P-2: ausgabenOhneReihenfolge kombiniert mehrere Filterfelder gegen den echten Store")
+    func testOhneReihenfolgeKombinierteFilter() async throws {
+        let speicher = try neuerSpeicher()
+        let ausgabeRepo: any AusgabeRepository = speicher
+        let tag = try heute()
+        let gesuchteKategorie = UUID()
+        let gesuchterHaendler = UUID()
+
+        let treffer = try await ausgabeRepo.speichern(
+            ausgabe(datum: tag, heute: tag, kategorieID: gesuchteKategorie, haendlerID: gesuchterHaendler),
+            heute: tag
+        )
+        try await ausgabeRepo.speichern(ausgabe(datum: tag, heute: tag, kategorieID: gesuchteKategorie), heute: tag)
+        try await ausgabeRepo.speichern(ausgabe(datum: tag, heute: tag, haendlerID: gesuchterHaendler), heute: tag)
+
+        var filter = AusgabenFilter()
+        filter.kategorieID = gesuchteKategorie
+        filter.haendlerID = gesuchterHaendler
+        let ergebnis = try await ausgabeRepo.ausgabenOhneReihenfolge(filter)
+        #expect(Set(ergebnis.map(\.metadaten.id)) == [treffer.metadaten.id])
+    }
+
+    @Test("P-2: exakte Zeitraumgrenzen – je ein Tag davor und danach bleibt außen vor")
+    func testOhneReihenfolgeExakteZeitraumgrenzen() async throws {
+        let speicher = try neuerSpeicher()
+        let ausgabeRepo: any AusgabeRepository = speicher
+        let heute = try heute()
+        // Zeitraum vollständig in der Vergangenheit relativ zu `heute`, damit auch „ein Tag nach dem
+        // Ende" noch kein Zukunftsdatum ist (F-02: `Ausgabe.datum <= heute`).
+        let zeitraum = try Kalenderzeitraum(start: heute.plus(tage: -6), ende: heute.plus(tage: -2))
+
+        let vorStart = try await ausgabeRepo.speichern(
+            ausgabe(datum: heute.plus(tage: -7), heute: heute), heute: heute)
+        let amStart = try await ausgabeRepo.speichern(
+            ausgabe(datum: heute.plus(tage: -6), heute: heute), heute: heute)
+        let amEnde = try await ausgabeRepo.speichern(
+            ausgabe(datum: heute.plus(tage: -2), heute: heute), heute: heute)
+        let nachEnde = try await ausgabeRepo.speichern(
+            ausgabe(datum: heute.plus(tage: -1), heute: heute), heute: heute)
+
+        let ergebnis = try await ausgabeRepo.ausgabenOhneReihenfolge(AusgabenFilter(zeitraum: zeitraum))
+        #expect(Set(ergebnis.map(\.metadaten.id)) == Set([amStart, amEnde].map(\.metadaten.id)))
+        #expect(!ergebnis.contains { $0.metadaten.id == vorStart.metadaten.id })
+        #expect(!ergebnis.contains { $0.metadaten.id == nachEnde.metadaten.id })
+    }
+
+    @Test("P-3: ausgabenOhneReihenfolge respektiert nurPapierkorb in beiden Richtungen gegen den echten Store")
+    func testOhneReihenfolgePapierkorbBeideRichtungen() async throws {
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let tag = try heute()
+        let aktive = try await repo.speichern(ausgabe(datum: tag, heute: tag), heute: tag)
+        let geloeschte = try await repo.speichern(
+            ausgabe(datum: tag, heute: tag).geloescht(am: tag),
+            heute: tag
+        )
+
+        let standard = try await repo.ausgabenOhneReihenfolge(AusgabenFilter())
+        #expect(Set(standard.map(\.metadaten.id)) == [aktive.metadaten.id])
+
+        var papierkorbFilter = AusgabenFilter()
+        papierkorbFilter.nurPapierkorb = true
+        let papierkorb = try await repo.ausgabenOhneReihenfolge(papierkorbFilter)
+        #expect(Set(papierkorb.map(\.metadaten.id)) == [geloeschte.metadaten.id])
+    }
+
+    @Test(
+        "P-4: ausgabenOhneReihenfolge findet Volltext-Treffer sowohl in der Notiz als auch im referenzierten Händlernamen"
+    )
+    func testOhneReihenfolgeVolltextsuche() async throws {
+        let speicher = try neuerSpeicher()
+        let ausgabeRepo: any AusgabeRepository = speicher
+        let haendlerRepo: any HaendlerRepository = speicher
+        let tag = try heute()
+
+        let edeka = try await haendlerRepo.speichern(
+            Haendler(metadaten: try testMetadaten(tag: tag), anzeigename: "Edeka"),
+            heute: tag
+        )
+        let perNotiz = try await ausgabeRepo.speichern(
+            ausgabe(datum: tag, heute: tag, notiz: "Wocheneinkauf Getränke"),
+            heute: tag
+        )
+        let perHaendler = try await ausgabeRepo.speichern(
+            ausgabe(datum: tag, heute: tag, haendlerID: edeka.metadaten.id),
+            heute: tag
+        )
+        try await ausgabeRepo.speichern(ausgabe(datum: tag, heute: tag, notiz: "unbeteiligt"), heute: tag)
+
+        var filter = AusgabenFilter()
+        filter.volltext = "getränke"
+        let notizTreffer = try await ausgabeRepo.ausgabenOhneReihenfolge(filter)
+        #expect(Set(notizTreffer.map(\.metadaten.id)) == [perNotiz.metadaten.id])
+
+        filter = AusgabenFilter()
+        filter.volltext = "EDEKA"
+        let haendlerTreffer = try await ausgabeRepo.ausgabenOhneReihenfolge(filter)
+        #expect(Set(haendlerTreffer.map(\.metadaten.id)) == [perHaendler.metadaten.id])
+    }
+
+    @Test(
+        "P-5: Regression – bestehende suchen(...)-Sortier-, Tie-Break-, Limit- und Volltextsuchtests bleiben unverändert grün"
+    )
+    func testSuchenRegressionNachExtraktion() async throws {
+        // Kein eigenständiger neuer Testfall: Dieser Test dokumentiert ausdrücklich, dass P-5 durch
+        // die bereits bestehenden, unveränderten Tests dieser Suite erbracht wird (u. a.
+        // `testFilterFelder`, `testVolltextsuche`, `testPapierkorbFilter`,
+        // `testSortierungDatumMitTieBreak`, `testSortierungBetragMitTieBreak`,
+        // `testZeitraumPraedikatGegenUnabhaengigeReferenzmenge`, `testEntscheidung16*`,
+        // `testLimitNegativWirft`, `testLimitNullLiefertLeer`, `testLimitStabilBeiGleichstand`) –
+        // die Extraktion von `gefilterteZeilen(_:)` in `AusgabeRepository+SwiftDataSpeicher.swift`
+        // darf an `suchen(...)`s Verhalten nichts ändern, und genau das belegt ihr unveränderter
+        // grüner Ausgang nach der Extraktion.
+        let speicher = try neuerSpeicher()
+        let repo: any AusgabeRepository = speicher
+        let tag = try heute()
+        let a = try await repo.speichern(ausgabe(datum: tag, heute: tag), heute: tag)
+        let b = try await repo.speichern(ausgabe(datum: tag.plus(tage: -1), heute: tag), heute: tag)
+        let ergebnis = try await repo.suchen(AusgabenFilter(), sortierung: .datumAbsteigend)
+        #expect(ergebnis.map(\.metadaten.id) == [a.metadaten.id, b.metadaten.id])
+    }
 }

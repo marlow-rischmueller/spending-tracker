@@ -53,6 +53,21 @@ public protocol AusgabeRepository: Sendable {
         limit: Int?
     ) async throws -> [Ausgabe]
 
+    /// Liefert die Ausgaben, die auf `filter` passen – **dieselbe vollständige Filtersemantik** wie
+    /// `suchen(...)` (alle acht Felder von `AusgabenFilter`, einschließlich `nurPapierkorb`), aber
+    /// **ohne zugesicherte Ergebnisreihenfolge**. Es gibt bewusst weder einen Sortierungs- noch einen
+    /// Limitparameter – die Kombination „unsortiert + `limit`" wäre fachlich bedeutungslos (eine auf
+    /// wenige Zeilen begrenzte, aber nicht sortierte Anfrage liefert beliebige, nicht die
+    /// tatsächlich jüngsten/größten Treffer) und ist mit dieser Signatur strukturell nicht
+    /// formulierbar, statt nur zur Laufzeit abgelehnt zu werden.
+    ///
+    /// **Ausschließlich für Aufrufer, deren Ergebnis fachlich reihenfolgeunabhängig ist** – etwa eine
+    /// Summe, eine Zählung oder eine Dictionary-Akkumulation. Der Rückgabetyp `[Ausgabe]` bleibt
+    /// indizierbar; `.first`, `.prefix` oder jede andere positionsabhängige Auswertung des Ergebnisses
+    /// interpretiert eine **zufällige** Reihenfolge fachlich und ist damit ein Fehler, den diese
+    /// Methode nicht verhindert – siehe `docs/architecture/repository-vertraege.md`.
+    func ausgabenOhneReihenfolge(_ filter: AusgabenFilter) async throws -> [Ausgabe]
+
     /// Liefert `true`, sobald irgendeine nicht im Papierkorb befindliche Ausgabe existiert –
     /// unabhängig von jedem `AusgabenFilter` (F-20, Opus-Review-Befund N-1/I-1, P9-Nachbesserung
     /// Runde 2). Eine reine, vom Filter losgelöste Existenzfrage für den gefilterten-vs-echten

@@ -106,6 +106,32 @@ extension SwiftDataSpeicher: AusgabeRepository {
         let geprueftesLimit = try AusgabenSuche.validiertesLimit(limit)
         guard geprueftesLimit != 0 else { return [] }
 
+        var treffer = try gefilterteZeilen(filter)
+        sortiereMitTieBreak(&treffer, nach: sortierung)
+
+        if let geprueftesLimit {
+            treffer = Array(treffer.prefix(geprueftesLimit))
+        }
+        return try domaene(treffer)
+    }
+
+    /// Schritt-11-K14-Gegenmaßnahme (Variante A, `docs/reviews/p9-1-schritt-11-replan.md` Abschnitt
+    /// 7.4): sortierungs- und limitfreier Lesepfad für reihenfolgeunabhängige Aggregatsverbraucher
+    /// (`AuswertungenLadezustand`). Ruft dieselbe `gefilterteZeilen(_:)` wie `suchen(...)` auf – siehe
+    /// dort für die Begründung der gemeinsamen Extraktion – lässt aber die gesamte Sortiermaschinerie
+    /// (Schlüssel-Extraktion, Sortierung, Permutation) und die `limit`-Kürzung bewusst aus.
+    public func ausgabenOhneReihenfolge(_ filter: AusgabenFilter) async throws -> [Ausgabe] {
+        try domaene(try gefilterteZeilen(filter))
+    }
+
+    /// Gemeinsame Fetch- und Filterkette für `suchen(...)` und `ausgabenOhneReihenfolge(...)`
+    /// (Schritt-11-K14-Gegenmaßnahme, Opus-Review-Befund B-3): Zwei getrennte Filterimplementierungen
+    /// wären die wahrscheinlichste Fehlerquelle einer solchen Änderung – ein stilles Auseinanderlaufen
+    /// bräche Invariante I-13/UC-09 (ein Posten könnte z. B. in „Größte Ausgaben" erscheinen, der in
+    /// der Gesamtsumme der Auswertung fehlt). Enthält ausschließlich das SQL-Prädikat und alle
+    /// nachgelagerten Swift-`.filter`-Anwendungen; weder Sortierung noch `limit` gehören hierher – die
+    /// bleiben ausschließlich in `suchen(...)`.
+    private func gefilterteZeilen(_ filter: AusgabenFilter) throws -> [SDAusgabe] {
         // Papierkorb- und Zeitraum-Filter werden gemeinsam als ein SQL-Prädikat formuliert (P9,
         // K14-Nachbesserung): Der Papierkorb-Filter ist immer aktiv, der Zeitraum ist bei einer
         // typischen Auswertungs-/Listenabfrage (ein Monat oder Jahr von mehreren Jahren Bestand) die
@@ -175,12 +201,7 @@ extension SwiftDataSpeicher: AusgabeRepository {
             }
         }
 
-        sortiereMitTieBreak(&treffer, nach: sortierung)
-
-        if let geprueftesLimit {
-            treffer = Array(treffer.prefix(geprueftesLimit))
-        }
-        return try domaene(treffer)
+        return treffer
     }
 
     // MARK: - Existenzprüfung (F-20, Opus-Review-Befund N-1/I-1, P9-Nachbesserung Runde 2)

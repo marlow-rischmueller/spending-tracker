@@ -1,0 +1,18 @@
+Building for debugging...
+[0/2] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.13s)
+Test Suite 'Selected tests' started at 2026-09-05 23:06:34.383.
+Test Suite 'AusgabenPackageTests.xctest' started at 2026-09-05 23:06:34.384.
+Test Suite 'AusgabenPackageTests.xctest' passed at 2026-09-05 23:06:34.384.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-09-05 23:06:34.384.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite "K14 – Ende-zu-Ende-Performance gegen den 25.000-Ausgaben-Referenzbestand" started.
+◇ Test "HaendlerRepository.alle(einschliesslichArchivierter: true) mit 300 Logo-Deskriptoren liegt im Median unter 20 ms" started.
+Leistungsmessung „HaendlerRepository.alle (300, mit Logo-Deskriptoren)“: Median 0.012796292 seconds, Minimum 0.012744333 seconds, Maximum 0.012888666 seconds
+✔ Test "HaendlerRepository.alle(einschliesslichArchivierter: true) mit 300 Logo-Deskriptoren liegt im Median unter 20 ms" passed after 0.278 seconds.
+✔ Suite "K14 – Ende-zu-Ende-Performance gegen den 25.000-Ausgaben-Referenzbestand" passed after 0.278 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.278 seconds.
