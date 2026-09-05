@@ -14,10 +14,29 @@ struct SicherungenAnsicht: View {
     @State private var zeigtImport = false
     @State private var exportDokument: SicherungsDateiDokument?
     @State private var zeigtExporter = false
+    /// Händler, deren Logo beim letzten Sichern nicht mitgesichert werden konnte (E-4, I-10) – samt
+    /// des dazugehörigen Händlerbestands zum Auflösen der Namen.
+    @State private var logoFehler: [LogoDateiFehler] = []
+    @State private var haendler: [Haendler] = []
 
     var body: some View {
         Group {
-            if eintraege.isEmpty {
+            if !logoFehler.isEmpty {
+                List {
+                    LogoFehlerBericht(
+                        titel: "sicherung.logos.unvollstaendig",
+                        fehler: logoFehler,
+                        haendler: haendler
+                    )
+                    Section {
+                        Button("allgemein.ok") { logoFehler = [] }
+                            .accessibilityIdentifier("sicherung.logo_bericht.ok.schaltflaeche")
+                    } footer: {
+                        Text("sicherung.logos.unvollstaendig.hinweis")
+                    }
+                }
+                .accessibilityIdentifier("sicherung.logo_bericht.liste")
+            } else if eintraege.isEmpty {
                 ContentUnavailableView {
                     Label("sicherung.titel", systemImage: "externaldrive")
                 } description: {
@@ -25,28 +44,16 @@ struct SicherungenAnsicht: View {
                 }
                 .accessibilityIdentifier("sicherung.leer")
             } else {
-                List(eintraege, id: \.id) { eintrag in
-                    HStack {
-                        VStack(alignment: .leading) {
-                            Text(eintrag.erstelltAm.formatiertFuerAnzeige())
-                            Text(anlassText(eintrag.grund))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                List {
+                    Section {
+                        ForEach(eintraege, id: \.id) { eintrag in
+                            sicherungsZeile(eintrag)
                         }
-                        if eintrag.angeheftet {
-                            Image(systemName: "pin.fill")
-                                .foregroundStyle(.secondary)
-                                .accessibilityIdentifier("sicherung.angeheftet.symbol")
-                        }
-                        Spacer()
-                        Button {
-                            Task { await teilen(eintrag) }
-                        } label: {
-                            Image(systemName: "square.and.arrow.up")
-                        }
-                        .accessibilityIdentifier("sicherung.teilen.schaltflaeche")
+                    } footer: {
+                        // Datenschutz- und Größenhinweis (Matrix §8, E-4, R-4): Seit Formatversion 2
+                        // enthält die Sicherung auch die Händlerlogos im Klartext.
+                        Text("sicherung.logos.groessenhinweis")
                     }
-                    .accessibilityIdentifier("sicherung.zeile")
                 }
                 .accessibilityIdentifier("sicherung.liste")
             }
@@ -96,6 +103,30 @@ struct SicherungenAnsicht: View {
         }
     }
 
+    private func sicherungsZeile(_ eintrag: SicherungsEintrag) -> some View {
+        HStack {
+            VStack(alignment: .leading) {
+                Text(eintrag.erstelltAm.formatiertFuerAnzeige())
+                Text(anlassText(eintrag.grund))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            if eintrag.angeheftet {
+                Image(systemName: "pin.fill")
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("sicherung.angeheftet.symbol")
+            }
+            Spacer()
+            Button {
+                Task { await teilen(eintrag) }
+            } label: {
+                Image(systemName: "square.and.arrow.up")
+            }
+            .accessibilityIdentifier("sicherung.teilen.schaltflaeche")
+        }
+        .accessibilityIdentifier("sicherung.zeile")
+    }
+
     private func anlassText(_ grund: SicherungsGrund) -> LocalizedStringKey {
         switch grund {
         case .manuell: return "sicherung.anlass.manuell"
@@ -110,6 +141,7 @@ struct SicherungenAnsicht: View {
     private func laden() async {
         do {
             eintraege = try await repositories.sicherungsVerwaltung.alle()
+            haendler = try await repositories.haendler.alle(einschliesslichArchivierter: true)
         } catch {
             fehlermeldung = error.localizedDescription
         }
@@ -122,7 +154,7 @@ struct SicherungenAnsicht: View {
         defer { wirdGesichert = false }
         do {
             let heute = uhr.heute()
-            let datei = try await ExportErzeugung().erzeugen(
+            let ergebnis = try await ExportErzeugung().erzeugen(
                 kategorieRepository: repositories.kategorien,
                 unterkategorieRepository: repositories.unterkategorien,
                 haendlerRepository: repositories.haendler,
@@ -130,14 +162,18 @@ struct SicherungenAnsicht: View {
                 ausgabeRepository: repositories.ausgaben,
                 grabsteinRepository: repositories.grabsteine,
                 installationszustandSpeicher: repositories.installationszustand,
+                haendlerLogoSpeicher: repositories.haendlerLogos,
                 appVersion: appVersion(),
                 heute: heute
             )
-            let daten = try JSONEncoder().encode(datei)
+            let daten = try JSONEncoder().encode(ergebnis.datei)
             _ = try await repositories.sicherungsVerwaltung.anlegen(
-                daten: daten, grund: .manuell, formatVersion: datei.formatVersion, heute: heute
+                daten: daten, grund: .manuell, formatVersion: ergebnis.datei.formatVersion, heute: heute
             )
             await laden()
+            // Der Bestand ist gesichert; unlesbare Logos werden danach vollständig und namentlich
+            // gemeldet, statt still zu fehlen (E-4, I-10).
+            logoFehler = ergebnis.logoFehler
         } catch {
             fehlermeldung = error.localizedDescription
         }

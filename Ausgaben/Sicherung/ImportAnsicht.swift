@@ -34,6 +34,20 @@ struct ImportAnsicht: View {
     @State private var entscheidungen = KonfliktEntscheidungen()
     @State private var fehlermeldung: String?
     @State private var wirdImportiert = false
+    /// Das Ergebnis des Vier-Phasen-Ablaufs für die Logodateien (E-9 Phase 4). `nil`, solange kein
+    /// Import gelaufen ist.
+    @State private var logoBericht: HaendlerLogoImportAblauf.Bericht?
+    /// Logos, die schon die Vorab-Sicherung nicht mitsichern konnte – sie fehlen damit auch auf dem
+    /// Rückweg und werden deshalb getrennt ausgewiesen.
+    @State private var vorabSicherungFehler: [LogoDateiFehler] = []
+    /// Händlerbestand **vor** dem Import, ausschließlich zum Auflösen der Namen im Bericht über die
+    /// Vorab-Sicherung.
+    ///
+    /// Bewusst der Vorbestand (Opus-Review-Befund B-7): Nach einer vollständigen Wiederherstellung
+    /// existieren die betroffenen IDs im Nachbestand in der Regel nicht mehr, und der Bericht zeigte
+    /// dann rohe UUIDs – ausgerechnet in dem Fall, in dem er zählt, weil er einen lückenhaften
+    /// Rückweg benennt.
+    @State private var haendlerVorImport: [Haendler] = []
 
     var body: some View {
         NavigationStack {
@@ -428,6 +442,14 @@ struct ImportAnsicht: View {
     /// Reihenfolge verbindlich (Invariante 2/3): Schreibplan (inkl. finaler `ReferentielleValidierung`
     /// bei „zusammenführen") → Vorab-Sicherung (angeheftet) → genau ein Schreibvorgang. Schlägt
     /// irgendein Schritt fehl, werden die nachfolgenden Schritte nicht ausgeführt.
+    ///
+    /// **Seit Formatversion 2 legt sich der Vier-Phasen-Ablauf für die Logodateien (E-9) um genau
+    /// diesen Schreibvorgang.** Der Datenbankimport bleibt dabei unverändert: Er ist weiterhin genau
+    /// ein `sichernMitRollback()` und wird `HaendlerLogoImportAblauf` als Closure übergeben, damit die
+    /// Reihenfolge „Dateien bereitstellen → Datenbank → Dateien übernehmen → abgleichen" strukturell
+    /// gilt und nicht nur durch die Anordnung hier. Ein Abbruch vor dem Commit lässt Datenbank,
+    /// Live-Dateien und Deskriptoren unverändert; ein Dateifehler nach dem Commit rollt den
+    /// Finanzbestand nicht zurück, sondern erscheint im Bericht.
     private func importDurchfuehren() async {
         guard let orchestrierung, let datei else { return }
         wirdImportiert = true
@@ -449,20 +471,43 @@ struct ImportAnsicht: View {
                 ausgabeRepository: repositories.ausgaben,
                 grabsteinRepository: repositories.grabsteine,
                 installationszustandSpeicher: repositories.installationszustand,
+                haendlerLogoSpeicher: repositories.haendlerLogos,
                 appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0",
                 heute: heute
             )
-            let sicherungsDaten = try JSONEncoder().encode(sicherungVorImport)
+            let sicherungsDaten = try JSONEncoder().encode(sicherungVorImport.datei)
             _ = try await repositories.sicherungsVerwaltung.anlegen(
-                daten: sicherungsDaten, grund: .vorImport, formatVersion: sicherungVorImport.formatVersion, heute: heute
+                daten: sicherungsDaten,
+                grund: .vorImport,
+                formatVersion: sicherungVorImport.datei.formatVersion,
+                heute: heute
+            )
+            // Konnte die Vorab-Sicherung ein Logo nicht mitsichern, fehlt es auch auf dem Rückweg –
+            // das gehört in den Bericht, nicht in ein Protokoll.
+            vorabSicherungFehler = sicherungVorImport.logoFehler
+            haendlerVorImport = sicherungVorImport.datei.haendler
+
+            let logoBericht = try await HaendlerLogoImportAblauf().ausfuehren(
+                modus: modus == .zusammenfuehren ? .zusammenfuehren : .vollstaendigWiederherstellen,
+                logos: datei.haendlerLogos,
+                bekannteHaendlerIDs: Set(datei.haendler.map(\.metadaten.id)),
+                logoSpeicher: repositories.haendlerLogos,
+                datenbankSchreiben: {
+                    if let schreibplan {
+                        try await repositories.importSchreiber.zusammenfuehrenSchreiben(schreibplan, heute: heute)
+                    } else {
+                        try await repositories.importSchreiber.vollstaendigWiederherstellen(datei, heute: heute)
+                    }
+                },
+                endbestandHaendler: {
+                    try await repositories.haendler.alle(einschliesslichArchivierter: true)
+                }
             )
 
-            if let schreibplan {
-                try await repositories.importSchreiber.zusammenfuehrenSchreiben(schreibplan, heute: heute)
-            } else {
-                try await repositories.importSchreiber.vollstaendigWiederherstellen(datei, heute: heute)
-            }
-
+            // Der Endbestand kommt aus dem Ablauf selbst – ein zweiter Lesevorgang hier könnte nach
+            // dem bereits erfolgten, nicht mehr rücknehmbaren Commit scheitern und den Import
+            // fälschlich als gescheitert darstellen (Opus-Review-Befund B-2).
+            self.logoBericht = logoBericht
             schritt = .ergebnis
             await onAbschluss()
         } catch {
@@ -472,7 +517,67 @@ struct ImportAnsicht: View {
 
     // MARK: - Schritt 3: Ergebnis
 
+    /// Der Datenbestand ist an dieser Stelle **immer** vollständig importiert – die Anzeige
+    /// unterscheidet nur, ob auch jede Logodatei angekommen ist (E-9 Phase 4). Ein Logo-Teilfehler
+    /// wird als eigener, benannter Zustand gezeigt, nicht als gescheiterter Import: Er ist durch einen
+    /// erneuten Import derselben Sicherung vollständig behebbar (I-10).
+    @ViewBuilder
     private var ergebnisAnsicht: some View {
+        if let logoBericht, berichtIstZuZeigen(logoBericht) {
+            List {
+                Section {
+                    Label("import.ergebnis.erfolg", systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                } footer: {
+                    Text("import.ergebnis.logos.reparaturhinweis")
+                }
+                if logoBericht.abgleichNichtMoeglich {
+                    Section {
+                        Text("import.ergebnis.logos.abgleich_nicht_moeglich")
+                            .accessibilityIdentifier("import.ergebnis.logos.abgleich_nicht_moeglich")
+                    }
+                }
+                if logoBericht.zurueckstellenFehlgeschlagen {
+                    Section {
+                        Text("import.ergebnis.logos.zurueckstellen_fehlgeschlagen")
+                            .accessibilityIdentifier("import.ergebnis.logos.zurueckstellen_fehlgeschlagen")
+                    }
+                }
+                LogoFehlerBericht(
+                    titel: "import.ergebnis.logos.nicht_wiederhergestellt",
+                    fehler: logoBericht.alleFehler,
+                    haendler: logoBericht.beteiligteHaendler
+                )
+                LogoFehlerBericht(
+                    titel: "import.ergebnis.logos.vorab_sicherung",
+                    fehler: vorabSicherungFehler,
+                    haendler: haendlerVorImport
+                )
+                if logoBericht.rueckstellbestandErhalten {
+                    Section {
+                        Text("import.ergebnis.logos.vorheriger_bestand")
+                            .accessibilityIdentifier("import.ergebnis.logos.vorheriger_bestand")
+                    }
+                }
+                Section {
+                    Button("allgemein.ok") { dismiss() }
+                        .accessibilityIdentifier("import.ergebnis.ok.schaltflaeche")
+                }
+            }
+            .accessibilityIdentifier("import.ergebnis")
+        } else {
+            erfolgsAnsicht
+        }
+    }
+
+    /// Der ausführliche Bericht erscheint auch dann, wenn ein zurückgestellter Bestand liegen blieb,
+    /// obwohl sonst alles gelang (Opus-Review-Befund B-11): Ein fehlgeschlagenes Aufräumen von
+    /// `Haendlerlogos.vorherig/` legt sonst still die Verwaisten-Bereinigung lahm.
+    private func berichtIstZuZeigen(_ bericht: HaendlerLogoImportAblauf.Bericht) -> Bool {
+        !bericht.istVollstaendig || !vorabSicherungFehler.isEmpty || bericht.rueckstellbestandErhalten
+    }
+
+    private var erfolgsAnsicht: some View {
         VStack(spacing: 16) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.largeTitle)

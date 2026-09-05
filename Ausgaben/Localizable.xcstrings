@@ -1451,6 +1451,66 @@
         }
       }
     },
+    "import.ergebnis.logos.abgleich_nicht_moeglich": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Datenbestand wurde vollständig importiert. Der abschließende Abgleich der Logodateien war nicht möglich; ein erneuter Import derselben Sicherung holt ihn nach."
+          }
+        }
+      }
+    },
+    "import.ergebnis.logos.nicht_wiederhergestellt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Logos wurden nicht wiederhergestellt"
+          }
+        }
+      }
+    },
+    "import.ergebnis.logos.reparaturhinweis": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Datenbestand wurde vollständig importiert. Nur einzelne Logodateien fehlen; ein erneuter Import derselben Sicherung stellt sie wieder her."
+          }
+        }
+      }
+    },
+    "import.ergebnis.logos.vorab_sicherung": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Sicherung vor dem Import fehlen diese Logos"
+          }
+        }
+      }
+    },
+    "import.ergebnis.logos.vorheriger_bestand": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die bisherigen Logodateien wurden vorsichtshalber aufbewahrt und nicht gelöscht."
+          }
+        }
+      }
+    },
+    "import.ergebnis.logos.zurueckstellen_fehlgeschlagen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die bisherigen Logodateien konnten vor dem Übernehmen nicht beiseitegelegt werden. Der Datenbestand ist davon nicht betroffen."
+          }
+        }
+      }
+    },
     "import.fortfahren": {
       "extractionState": "manual",
       "localizations": {
@@ -2954,6 +3014,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch keine Sicherung vorhanden."
+          }
+        }
+      }
+    },
+    "sicherung.logos.groessenhinweis": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sicherungen enthalten seit Formatversion 2 auch die Händlerlogos im Klartext. Die Datei kann dadurch deutlich größer werden – bitte sicher ablegen."
+          }
+        }
+      }
+    },
+    "sicherung.logos.unvollstaendig": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Logos konnten nicht mitgesichert werden"
+          }
+        }
+      }
+    },
+    "sicherung.logos.unvollstaendig.hinweis": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der übrige Bestand wurde vollständig gesichert. Die genannten Händler zeigen ihr Logo derzeit auch in der Verwaltung nicht."
           }
         }
       }

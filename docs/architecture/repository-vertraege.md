@@ -415,6 +415,16 @@ Die Verwaisten-Bereinigung (`HaendlerLogoBereinigung`, Domäne, analog `Papierko
 ausschließlich beim App-Start und entfernt nur Live-Dateien ohne zugehörige Händlerzeile. Sie setzt
 aus, solange ein zurückgestellter Bestand aus einem unvollständig gebliebenen Import existiert.
 
+**Beim Import (P9.1 Schritt 8, ADR-007 §4.6a) bleibt `ImportSchreiber` unverändert.** Er kennt keine
+Logodateien und führt weiterhin genau ein `sichernMitRollback()` aus; `HaendlerLogoImportAblauf`
+legt sich als Vier-Phasen-Ablauf **um** ihn herum und erhält ihn als Closure. Dadurch gilt die
+Reihenfolge „bereitstellen → Datenbank → übernehmen → abgleichen" strukturell und nicht nur durch die
+Anordnung in der Oberfläche. Welche Datei übernommen wird, entscheidet der **tatsächliche**
+Händlerbestand nach dem Commit: Phase 3 vergleicht die Prüfsummen der bereitgestellten Bytes mit den
+Deskriptoren der real geschriebenen Zeilen. Die Merge-Regeln aus ADR-009 werden dabei bewusst nicht
+ein zweites Mal nachgebaut – eine zweite Kopie könnte von der ersten abweichen, und dann läge die
+Datei einer verlierenden Fassung live (E-8).
+
 ## Nicht Teil dieses Pakets
 
 - UI, Fachdaten-Attrappen, konkrete P4–P9-Features.

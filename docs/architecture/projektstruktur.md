@@ -363,6 +363,14 @@ Datei: `.swift-format` (JSON). Die Konfiguration wird mit `xcrun swift-format du
   Verwaltungsliste). `AppRepositories` erhält `haendlerLogos`. Die Bilddateien liegen unter
   `Application Support/Haendlerlogos/` samt den Arbeitsverzeichnissen `.eingehend/` und `.vorherig/`
   – Details in [`persistenz-schema.md`](persistenz-schema.md).
+  **P9.1 Schritt 8 (Sicherung mit Händlerlogos, Formatversion 2, ADR-007 §4.6a):** Neu unter
+  `Sources/AusgabenDomain/Sicherung/`: `HaendlerLogoFassung.swift` (ein Logo in der Sicherungsdatei),
+  `HaendlerLogoImportPruefung.swift` (reine Eingangsprüfung je Eintrag) und
+  `HaendlerLogoImportAblauf.swift` (der Vier-Phasen-Ablauf; der Datenbankschreibvorgang wird ihm als
+  Closure übergeben, damit die Phasenreihenfolge strukturell gilt). `SicherungsDatei` erhält
+  `haendlerLogos` und die Formatversion 2, `ExportErzeugung` liefert nun ein `ExportErgebnis` aus
+  Datei **und** Logo-Befunden. Neu im App-Ziel: `Ausgaben/Sicherung/LogoFehlerBericht.swift` – die
+  namentliche, vollständige Darstellung der Befunde in Sicherungs- und Importansicht.
 - **P5 (abgeschlossen):** Zwei-Schritt-Erfassung einmaliger Ausgaben (F-02, F-04, F-09) unter
   `Ausgaben/Erfassung/` (`ErfassungAnsicht`, `ErfassungDetailAnsicht`, `RueckgaengigZustand`/
   `RueckgaengigBanner`) sowie eine einfache, chronologische Ausgabenliste mit Bearbeiten-Einstieg

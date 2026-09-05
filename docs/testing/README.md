@@ -1215,6 +1215,65 @@ kein Eintrag unter Einstellungen → Datenschutz → Fotos entsteht (G-1) sowie 
 Gestenbedienung des Zuschnitts (G-2) sind Geräteprüfungen. Sie wurden **nicht** ausgeführt und
 bleiben offen; kein Testnachweis dieses Schritts behauptet etwas anderes.
 
+## Testgruppen in P9.1 Schritt 8 (Sicherung mit Händlerlogos)
+
+Schritt 8 verbindet zwei Bereiche mit unterschiedlichen Garantien: die atomare Datenbanktransaktion
+und das Dateisystem. Der Prüfschwerpunkt liegt deshalb auf den **Abbruchpunkten** – was gilt vor dem
+Commit, was danach, und was ein erneuter Import daraus macht.
+
+| Testgruppe | Prüft |
+|---|---|
+| `SicherungsDateiFormatVersion2Tests` (neu, Domäne, **T-22**, **T-29**) | `aktuelleFormatVersion == 2`; Codable-Rundlauf mit mehreren Logos (Bytes bit-genau) und mit leerer Logoliste. **T-22 gegen echten JSON-Text**, nicht gegen den heutigen Encoder: eine Formatversion-1-Datei **ohne** das Feld `haendlerLogos` bleibt vollständig lesbar (ein Rundlauf könnte das gar nicht belegen, weil er das Feld immer mitschreibt), ebenso eine Format-1-Datei mit Händlern – diese werden ohne Standardkategorie, Symbol und Logo gelesen. Eine Format-2-Datei mit ausdrücklich leerer Liste ist gültig; Formatversion 3 wird sowohl vom Decoder als auch von `ImportOrchestrierung` eigenständig abgelehnt. |
+| `HaendlerLogoImportPruefungTests` (neu, Domäne) | Die Eingangsprüfung je Eintrag, jeweils mit **beiden** Aussagen (nicht bereitgestellt **und** richtig gemeldet): leere Liste; gültiger Eintrag; doppelter Eintrag je Händler-ID (beide verworfen, einmal gemeldet); Logo zu einem der Datei unbekannten Händler; ungültiges Base64; falsches Format; falsche Kantenlänge; Dateigrenze (ein Byte darüber abgelehnt, exakt an der Grenze angenommen); falscher SHA-256 bei passender Länge; mehrere fehlerhafte Einträge blockieren die gültigen nicht. |
+| `HaendlerLogoImportPersistenzTests` (neu, Persistenz, **T-23**, **T-24**, **T-24a**, **T-24b**, **T-32**) | Der Vier-Phasen-Ablauf gegen **echte** Datenbank (`SwiftDataSpeicher`, echter `ImportSchreiber`) und **echtes** Dateisystem, je Fall getrennt geprüft für Dateisystemzustand, Datenbankzustand, Bericht und Reparaturwirkung. Siehe Tabelle unten. |
+
+### Die Abbruchpunkte im Einzelnen
+
+| Fall | Nachweis |
+|---|---|
+| **T-23** Rundlauf in leere Installation | Quelle mit Logo-Händler **und** Symbol-Händler; Export über echtes JSON eingelesen; danach Deskriptor identisch, Logodatei **bit-identisch**, Befund `.gueltig`, Symbol-Händler ohne Datei. Zusätzlich: eine Sicherung ganz ohne Logos erzeugt keine Datei. |
+| **T-24** nicht schreibbares Logoverzeichnis | Basisverzeichnis des Ziels auf `0555`: Der Datenbestand ist danach **vollständig** (beide Händler samt Deskriptor), und **beide** Händler erscheinen im Bericht – nicht nur der erste. |
+| **T-24** einzelner beschädigter Eintrag | Ein Base64-Feld der Datei zerstört: Der übrige Logo-Bestand wird live, der beschädigte Eintrag erscheint als `.ungueltigeDaten` **und** als Lücke `.dateiFehlt`, und `.vorherig/` bleibt mit dem alten Bild tatsächlich erhalten (Dateiinhalt verglichen). |
+| Vollerfolg | `.vorherig/` wird erst dann entfernt – vorher geprüft, dass das Verzeichnis nicht mehr existiert. |
+| **T-24a** Reparatur | Erster Import unter Schreibschutz scheitert für alle Logos; nach Aufheben des Schutzes stellt **derselbe** Import alle Dateien vollständig her. Zweiter Fall: eine gelöschte und eine (bei gleicher Länge) beschädigte Live-Datei – der Zwischenzustand `.pruefsummeAbweichend` wird ausdrücklich festgestellt – werden durch den erneuten Import wiederhergestellt. |
+| **T-24b** Abbruch vor dem Commit | Datenbankschreiben wirft: Der Fehler wird durchgereicht, die Zielinstallation behält Händlerzahl, Deskriptor und Live-Datei bit-genau, `.eingehend/` existiert nicht mehr und `.vorherig/` wurde nie angelegt. |
+| **T-32** Merge, eingehender Gewinner | Übernommene Revision und Logo-Prüfsumme stammen von der eingehenden Fassung, die Live-Datei trägt deren Bytes, Befund `.gueltig`. |
+| **T-32** Merge, lokaler Gewinner | Deskriptor und Datei bleiben lokal unverändert; `uebernommen == 0`; die Verliererbytes hinterlassen **keine** Live-Datei und kein Arbeitsverzeichnis. |
+| Merge allgemein | Das Live-Verzeichnis wird beim Zusammenführen **nicht** zurückgestellt; unbeteiligte lokale Logos bleiben unangetastet. |
+| Unbekannter Händler / doppelter Eintrag | Beide werden gemeldet und erzeugen **keine** Live-Datei. |
+| Export-Bericht | Eine fehlende und eine prüfsummenfalsche Logodatei werden je namentlich gemeldet, während der übrige Bestand vollständig gesichert wird. |
+
+**Warum die Merge-Tests die Revision der eingehenden Fassung selbst setzen:**
+`HaendlerRepository.speichern(...)` vergibt die Änderungskennung nach ADR-009 §4.3 selbst, eine im
+Test vorgegebene Revision überlebt das Speichern also nicht. Die eingehende Fassung wird deshalb
+nach dem Export gezielt auf eine höhere bzw. niedrigere Revision **derselben** `geraeteID` gesetzt –
+so entscheidet `vorrang(lokal:eingehend:)` ausschließlich über die Revision, und es entsteht kein
+Konflikt, der eine Entscheidung verlangte.
+
+**Fehlerinjektion ohne Produktionsschalter:** Die erzwungenen Fehler sind echte
+Dateisystemzustände (`chmod 0555` auf das Basisverzeichnis, gelöschte oder überschriebene
+Live-Dateien) bzw. eine tatsächlich beschädigte Sicherungsdatei. Der einzige Test-Sonderweg ist der
+über eine Closure eingeschleuste Datenbankfehler in T-24b – genau die Stelle, deren Verhalten geprüft
+werden soll.
+
+**Dokumentierte Folgearbeit aus dem Opus-Review (nicht in dieser Paketphase behoben).** Ein
+`Haendlerlogos.vorherig/` aus einem gescheiterten Wiederherstellungsimport wird nur von einem
+vollständig erfolgreichen Wiederherstellungsimport geräumt – ein Merge-Import räumt es nie, und
+solange es liegt, setzt die Verwaisten-Bereinigung dauerhaft aus (B-8). Der Zweig
+„`.vorherig/` existiert bereits" von `liveVerzeichnisZurueckstellen()` verwirft bewusst den jüngeren
+Zwischenstand zugunsten des älteren Rückwegs; das ist begründet, aber ungetestet (B-10). Und die
+Matrix nennt in Abschnitt 6 für den Abbruch nach dem Datenbank-Commit einen erneuten P4-Abgleich
+beim nächsten App-Start – **einen solchen Startlauf gibt es nicht**. Die Zusicherung I-10 („in der
+Verwaltung sichtbar, durch erneuten Import reparierbar") ist über die E-7-Anzeige „Logo nicht
+lesbar" und den wiederholbaren Import erfüllt, der Matrix-Wortlaut aber nicht; die Abweichung ist
+hier ausdrücklich benannt statt beiläufig gelassen (B-13). Vollständige Liste mit Begründung:
+`docs/reviews/p9-1-schritt-8-review.md`, Abschnitt 2.3.
+
+**Ausdrücklich offen: G-7 und damit Stopp C.** Der vollständige Sicherungs- und
+Wiederherstellungsweg am echten Gerät (Sicherung erzeugen, App löschen, neu installieren,
+wiederherstellen, alle Logos zurück) wurde **nicht** ausgeführt. Stopp C ist damit **nicht
+bestanden**; kein Nachweis dieses Schritts behauptet etwas anderes.
+
 ## Prüfkette stellt sicher
 
 Die lokale Prüfkette `scripts/pruefen.sh` erzwingt:

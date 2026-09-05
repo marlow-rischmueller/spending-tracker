@@ -7,7 +7,15 @@ import Foundation
 /// Installation muss den Zustand exakt rekonstruieren").
 public struct SicherungsDatei: Equatable, Sendable {
     /// Die aktuell von dieser App erzeugte und unterstützte Formatversion.
-    public static let aktuelleFormatVersion = 1
+    ///
+    /// **1 → 2 mit P9.1 Schritt 8** (E-4): Die Datei führt zusätzlich die Top-Level-Liste
+    /// `haendlerLogos`. Formatversion 1 bleibt vollständig importierbar (T-22), eine
+    /// Formatversion-2-Datei ohne Logos ist gültig, und eine unbekannte höhere Version wird
+    /// weiterhin vor jeder anderen Verarbeitung abgelehnt (ADR-007 §4.2, Invariante 10).
+    ///
+    /// Dass eine Formatversion-2-Datei von einer älteren App-Fassung **nicht** lesbar ist, ist
+    /// bewusst akzeptiert (Risiko R-3, ADR-007 §4.2).
+    public static let aktuelleFormatVersion = 2
 
     // MARK: Kopf
 
@@ -27,6 +35,15 @@ public struct SicherungsDatei: Equatable, Sendable {
     /// Inklusive Papierkorb-Einträgen (`geloeschtAm != nil`).
     public let ausgaben: [Ausgabe]
     public let ausgabenGrabsteine: [Grabstein]
+    /// Die Logobytes der Händler (Formatversion 2, E-4) – **außerhalb** der Händlerzeilen, damit
+    /// `HaendlerRepository.alle(...)` auch weiterhin keine Bilddaten materialisiert. Leer, wenn kein
+    /// Händler ein Logo trägt, und leer bei einer Formatversion-1-Datei, die das Feld nicht führt.
+    ///
+    /// Das Feld wird versionsunabhängig gelesen: Führt eine als Formatversion 1 gekennzeichnete Datei
+    /// dennoch Logo-Einträge, werden sie nicht verworfen, sondern durchlaufen dieselbe vollständige
+    /// Prüfung wie jeder andere Eintrag (`HaendlerLogoImportPruefung`). Eine Sonderbehandlung nach
+    /// Version wäre eine zweite, abweichende Regel für dieselben Daten.
+    public let haendlerLogos: [HaendlerLogoFassung]
 
     public init(
         formatVersion: Int = SicherungsDatei.aktuelleFormatVersion,
@@ -38,7 +55,8 @@ public struct SicherungsDatei: Equatable, Sendable {
         haendler: [Haendler],
         zahlungsquellen: [Zahlungsquelle],
         ausgaben: [Ausgabe],
-        ausgabenGrabsteine: [Grabstein]
+        ausgabenGrabsteine: [Grabstein],
+        haendlerLogos: [HaendlerLogoFassung] = []
     ) {
         self.formatVersion = formatVersion
         self.erstelltAm = erstelltAm
@@ -50,6 +68,7 @@ public struct SicherungsDatei: Equatable, Sendable {
         self.zahlungsquellen = zahlungsquellen
         self.ausgaben = ausgaben
         self.ausgabenGrabsteine = ausgabenGrabsteine
+        self.haendlerLogos = haendlerLogos
     }
 
     /// Die höchste Änderungskennungs-Revision über alle sechs Listen, oder `0` bei einer leeren
@@ -70,7 +89,7 @@ public struct SicherungsDatei: Equatable, Sendable {
 extension SicherungsDatei: Codable {
     private enum CodingKeys: String, CodingKey {
         case formatVersion, erstelltAm, appVersion, geraeteID, kategorien, unterkategorien, haendler,
-            zahlungsquellen, ausgaben, ausgabenGrabsteine
+            zahlungsquellen, ausgaben, ausgabenGrabsteine, haendlerLogos
     }
 
     /// Liest `formatVersion` als **erstes** Feld und lehnt eine unbekannte (neuere) Version sofort ab
@@ -99,6 +118,9 @@ extension SicherungsDatei: Codable {
         self.zahlungsquellen = try container.decode([Zahlungsquelle].self, forKey: .zahlungsquellen)
         self.ausgaben = try container.decode([Ausgabe].self, forKey: .ausgaben)
         self.ausgabenGrabsteine = try container.decode([Grabstein].self, forKey: .ausgabenGrabsteine)
+        // `decodeIfPresent(...) ?? []`: Eine Formatversion-1-Datei kennt das Feld nicht und bleibt
+        // dadurch vollständig lesbar (E-4, T-22); eine Formatversion-2-Datei ohne Logos ebenso.
+        self.haendlerLogos = try container.decodeIfPresent([HaendlerLogoFassung].self, forKey: .haendlerLogos) ?? []
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -113,5 +135,6 @@ extension SicherungsDatei: Codable {
         try container.encode(zahlungsquellen, forKey: .zahlungsquellen)
         try container.encode(ausgaben, forKey: .ausgaben)
         try container.encode(ausgabenGrabsteine, forKey: .ausgabenGrabsteine)
+        try container.encode(haendlerLogos, forKey: .haendlerLogos)
     }
 }

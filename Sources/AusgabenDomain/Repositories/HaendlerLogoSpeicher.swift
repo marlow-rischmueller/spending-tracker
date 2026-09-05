@@ -31,6 +31,13 @@ public enum LogoDateiFehlerArt: Equatable, Sendable {
     case zuGross(byteGroesse: Int)
     case formatUngueltig(format: String)
     case kantenlaengeUngueltig(kantenlaenge: Int)
+    /// Import (P9.1 Schritt 8): Die Sicherungsdatei enthält mehrere Logo-Einträge für denselben
+    /// Händler. Welcher gälte, wäre reine Reihenfolgenfrage – deshalb wird keiner übernommen.
+    case doppelterEintrag
+    /// Import: Der Logo-Eintrag verweist auf eine Händler-ID, die die Sicherungsdatei nicht kennt.
+    case unbekannterHaendler
+    /// Import: Das Base64-Feld ließ sich nicht dekodieren.
+    case ungueltigeDaten
 }
 
 /// Ein Dateifehler, immer einem Händler zugeordnet.
@@ -63,6 +70,12 @@ extension LogoDateiFehler: LocalizedError {
         case .kantenlaengeUngueltig(let kantenlaenge):
             return "Das Logo hat eine Kantenlänge von \(kantenlaenge) Pixeln statt der erwarteten "
                 + "\(HaendlerLogo.standardKantenlaenge) Pixel."
+        case .doppelterEintrag:
+            return "Die Sicherung enthält für diesen Händler mehrere Logos; es wurde keines übernommen."
+        case .unbekannterHaendler:
+            return "Die Sicherung enthält ein Logo zu einem Händler, den sie selbst nicht enthält."
+        case .ungueltigeDaten:
+            return "Die Logodaten in der Sicherung sind beschädigt und konnten nicht gelesen werden."
         }
     }
 }
