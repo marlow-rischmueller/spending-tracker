@@ -6,13 +6,14 @@ import Testing
 struct AusgabenNutzungszaehlerTests {
     private func kategorieID() -> UUID { UUID() }
 
-    private func ausgabe(kategorieID: UUID, heute: Kalendertag) throws -> Ausgabe {
+    private func ausgabe(kategorieID: UUID, heute: Kalendertag, haendlerID: UUID? = nil) throws -> Ausgabe {
         try Ausgabe(
             metadaten: .neuAngelegt(heute: heute),
             betrag: Geldbetrag(cent: 100),
             datum: heute,
             heute: heute,
-            kategorieID: kategorieID
+            kategorieID: kategorieID,
+            haendlerID: haendlerID
         )
     }
 
@@ -49,5 +50,47 @@ struct AusgabenNutzungszaehlerTests {
             try ausgabe(kategorieID: referenziert, heute: heute)
         ])
         #expect(zaehlung[nichtReferenziert] == nil)
+    }
+
+    // MARK: - zaehleHaendlerNutzung (T-07)
+
+    @Test("Zählt Treffer je Händler-ID korrekt")
+    func testZaehltJeHaendler() throws {
+        let heute = try Kalendertag(jahr: 2026, monat: 8, tag: 14)
+        let a = kategorieID()
+        let haendlerA = UUID()
+        let haendlerB = UUID()
+
+        let ausgaben = [
+            try ausgabe(kategorieID: a, heute: heute, haendlerID: haendlerA),
+            try ausgabe(kategorieID: a, heute: heute, haendlerID: haendlerA),
+            try ausgabe(kategorieID: a, heute: heute, haendlerID: haendlerB),
+        ]
+
+        let zaehlung = AusgabenNutzungszaehler.zaehleHaendlerNutzung(ausgaben)
+        #expect(zaehlung[haendlerA] == 2)
+        #expect(zaehlung[haendlerB] == 1)
+    }
+
+    @Test("T-07: Ausgaben ohne Händler zählen für keinen Händler mit")
+    func testAusgabenOhneHaendlerZaehlenNirgends() throws {
+        let heute = try Kalendertag(jahr: 2026, monat: 8, tag: 14)
+        let a = kategorieID()
+        let haendlerA = UUID()
+
+        let ausgaben = [
+            try ausgabe(kategorieID: a, heute: heute, haendlerID: nil),
+            try ausgabe(kategorieID: a, heute: heute, haendlerID: nil),
+            try ausgabe(kategorieID: a, heute: heute, haendlerID: haendlerA),
+        ]
+
+        let zaehlung = AusgabenNutzungszaehler.zaehleHaendlerNutzung(ausgaben)
+        #expect(zaehlung.count == 1, "Ausgaben ohne Händler dürfen keinen Eintrag erzeugen, auch nicht unter `nil`.")
+        #expect(zaehlung[haendlerA] == 1)
+    }
+
+    @Test("Eine leere Ausgabenliste liefert eine leere Händlerzählung")
+    func testLeereListeHaendler() {
+        #expect(AusgabenNutzungszaehler.zaehleHaendlerNutzung([]).isEmpty)
     }
 }

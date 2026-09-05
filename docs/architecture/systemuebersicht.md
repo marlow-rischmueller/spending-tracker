@@ -225,9 +225,13 @@ Mit P5 verlassen zwei der fünf F-24-Bereiche den `ContentUnavailableView`-Platz
   filterbare Liste (F-20) bleibt P9 vorbehalten, das denselben Filterkontext auch für Kennzahlen und
   Diagramme braucht (K11/UC-09) – siehe `projektstruktur.md`.
 - **`Sources/AusgabenDomain/Erfassung/`** – `Schnellkategorien` (reine, deterministische
-  Priorisierung: angeheftete Kategorien vor Nutzungshäufigkeit, F-04) und `AusgabenNutzungszaehler`
-  (reine Zählfunktion über bereits geladene Ausgaben). Beide ohne Persistenzzugriff, wie alle
-  übrigen Basistypen/Entitäten dieser Schicht.
+  Priorisierung: angeheftete Kategorien vor Nutzungshäufigkeit, F-04), `Schnellhaendler` (P9.1
+  Schritt 9, E-12: dieselbe Priorisierung nach Nutzungshäufigkeit, aber mit eigener, engerer
+  Kandidatenregel – nicht archiviert, gesetzte, vorhandene und nicht archivierte Standardkategorie –
+  und ohne Anheften, höchstens vier Plätze in einer eigenen Zeile, konkurriert nicht mit den bis zu
+  acht Kategorieplätzen) und `AusgabenNutzungszaehler` (reine Zählfunktion über bereits geladene
+  Ausgaben, seit Schritt 9 auch je Händler). Alle drei ohne Persistenzzugriff, wie alle übrigen
+  Basistypen/Entitäten dieser Schicht.
 - **`Kategorie.istAngeheftet`** (F-04 „angeheftete Favoriten") mit `SchemaV3`-Migration in
   `AusgabenPersistenz` sowie Anheften/Lösen in der bestehenden Stammdatenverwaltung
   (`KategorieDetailAnsicht`). Details in [`persistenz-schema.md`](persistenz-schema.md).

@@ -282,4 +282,176 @@ final class ErfassungUITests: XCTestCase {
                 + "zuvor ausgewählten „Rewe“ – sonst zeigt die Liste den falschen, alten Händlernamen an."
         )
     }
+
+    // MARK: - P9.1 Schritt 9: Händler-Schnellzugriffe (E-12, S-3)
+
+    /// Legt über die Verwaltung einen Händler mit gesetzter Standardkategorie an – die
+    /// Voraussetzung, um als Schnellzugriffs-Kandidat zu gelten (I-2) – und kehrt anschließend zum
+    /// Erfassungsreiter zurück.
+    @MainActor
+    private func legeHaendlerMitStandardkategorieAn(name: String, standardkategorie: String, in app: XCUIApplication) {
+        let verwaltungTab = app.tabBars.buttons["Verwaltung"]
+        XCTAssertTrue(verwaltungTab.waitForExistence(timeout: 3))
+        verwaltungTab.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["verwaltung.liste"].waitForExistence(timeout: 3))
+
+        let neuButton = app.buttons["verwaltung.haendler.neu.schaltflaeche"]
+        for _ in 0..<4 {
+            if neuButton.waitForExistence(timeout: 1) { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(neuButton.waitForExistence(timeout: 1))
+        neuButton.tap()
+
+        let nameFeld = app.textFields["stammdaten.formular.name"]
+        XCTAssertTrue(nameFeld.waitForExistence(timeout: 2))
+        nameFeld.tap()
+        nameFeld.typeText(name)
+
+        let kategorieEintrag = app.element(mitText: standardkategorie)
+        XCTAssertTrue(kategorieEintrag.waitForExistence(timeout: 5), "Die Standardkategorie muss auswählbar sein.")
+        kategorieEintrag.tap()
+
+        app.buttons["stammdaten.formular.speichern"].tap()
+        XCTAssertTrue(app.element(mitText: name).waitForExistence(timeout: 3))
+
+        let erfassungTab = app.tabBars.buttons["Erfassung"]
+        XCTAssertTrue(erfassungTab.waitForExistence(timeout: 3))
+        erfassungTab.tap()
+    }
+
+    @MainActor
+    private func schnellkategorieButtonAnzahl(_ app: XCUIApplication) -> Int {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "erfassung.schnellkategorie.")).count
+    }
+
+    /// T-37: Ein Händler mit Standardkategorie erscheint als Schnellzugriff; ein bewusster Tap
+    /// speichert in genau einer Ausgabe den eingegebenen Betrag, das heutige Datum, den angetippten
+    /// Händler, dessen aktuelle Standardkategorie und die wirksame Standard-Zahlungsquelle
+    /// („Bar“ auf einer frischen Installation, E-10).
+    @MainActor
+    func testHaendlerSchnellzugriffErscheintUndSpeichertHaendlerKategorieUndStandardquelle() throws {
+        let app = starteAppNachEinrichtung()
+        legeHaendlerMitStandardkategorieAn(name: "Rewe", standardkategorie: "Lebensmittel", in: app)
+
+        let betragFeld = app.textFields["erfassung.betrag"]
+        XCTAssertTrue(betragFeld.waitForExistence(timeout: 3))
+        betragFeld.tap()
+        betragFeld.typeText("15,50")
+
+        XCTAssertTrue(
+            app.descendants(matching: .any)["erfassung.haendler.titel"].waitForExistence(timeout: 3),
+            "Die Händlerzeile muss mit eigener Beschriftung erscheinen, sobald ein Kandidat existiert."
+        )
+        let reweSchnellzugriff = app.element(mitText: "Rewe")
+        XCTAssertTrue(reweSchnellzugriff.waitForExistence(timeout: 2))
+        reweSchnellzugriff.tap()
+
+        XCTAssertTrue(
+            app.descendants(matching: .any)["erfassung.rueckgaengig.hinweis"].waitForExistence(timeout: 2),
+            "Nach dem Speichern muss kurzzeitig eine Rückgängig-Möglichkeit erscheinen."
+        )
+
+        let ausgabenTab = app.tabBars.buttons["Ausgaben"]
+        XCTAssertTrue(ausgabenTab.waitForExistence(timeout: 2))
+        ausgabenTab.tap()
+
+        let zeilen = app.descendants(matching: .any).matching(identifier: "ausgabenliste.zeile")
+        XCTAssertTrue(zeilen.firstMatch.waitForExistence(timeout: 3))
+        XCTAssertEqual(
+            zeilen.count, 1,
+            "Ein einziger Tap auf den Händler-Schnellzugriff darf genau eine Ausgabe anlegen, keine zweite."
+        )
+        zeilen.firstMatch.tap()
+
+        let kategoriePicker = app.descendants(matching: .any)["erfassung.detail.kategorie"]
+        XCTAssertTrue(kategoriePicker.waitForExistence(timeout: 3))
+        XCTAssertTrue(
+            kategoriePicker.staticTexts["Lebensmittel"].waitForExistence(timeout: 2),
+            "Die Ausgabe muss die Standardkategorie des angetippten Händlers tragen."
+        )
+
+        let haendlerFeld = app.textFields["erfassung.detail.haendler"]
+        XCTAssertTrue(haendlerFeld.waitForExistence(timeout: 2))
+        XCTAssertEqual(
+            haendlerFeld.value as? String, "Rewe",
+            "Die Ausgabe muss dem angetippten Händler zugeordnet sein."
+        )
+
+        let zahlungsquellePicker = app.descendants(matching: .any)["erfassung.detail.zahlungsquelle"]
+        XCTAssertTrue(zahlungsquellePicker.waitForExistence(timeout: 2))
+        XCTAssertTrue(
+            zahlungsquellePicker.label.contains("Bar") || zahlungsquellePicker.value as? String == "Bar",
+            "Die wirksame Standard-Zahlungsquelle „Bar“ muss vorbelegt sein, gefunden: "
+                + "\(zahlungsquellePicker.label) / \(String(describing: zahlungsquellePicker.value))"
+        )
+    }
+
+    /// E-12: Die bis zu acht Kategorie-Schnellaktionen bleiben unverändert, auch wenn zusätzlich eine
+    /// Händlerzeile mit eigenen Plätzen erscheint – beide Abschnitte konkurrieren nicht um Platz.
+    /// Vergleicht die Trefferzahl relativ (mit/ohne Händlerzeile) statt gegen eine hartkodierte
+    /// absolute Zahl (siehe `SicherungImportUITests` zur Begründung dieses Musters).
+    @MainActor
+    func testHaendlerzeileVerdraengtKategorieSchnellaktionenNicht() throws {
+        let baseline = starteAppNachEinrichtung()
+        let betragBaseline = baseline.textFields["erfassung.betrag"]
+        XCTAssertTrue(betragBaseline.waitForExistence(timeout: 3))
+        betragBaseline.tap()
+        betragBaseline.typeText("5,00")
+        XCTAssertTrue(baseline.element(mitText: "Lebensmittel").waitForExistence(timeout: 2))
+        let anzahlOhneHaendler = schnellkategorieButtonAnzahl(baseline)
+        XCTAssertGreaterThan(anzahlOhneHaendler, 0, "Ohne Händler müssen weiterhin Kategorie-Schnellaktionen erscheinen.")
+        baseline.terminate()
+
+        let app = starteAppNachEinrichtung()
+        legeHaendlerMitStandardkategorieAn(name: "Rewe", standardkategorie: "Lebensmittel", in: app)
+
+        let betragFeld = app.textFields["erfassung.betrag"]
+        XCTAssertTrue(betragFeld.waitForExistence(timeout: 3))
+        betragFeld.tap()
+        betragFeld.typeText("5,00")
+
+        XCTAssertTrue(app.descendants(matching: .any)["erfassung.haendler.titel"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.element(mitText: "Rewe").waitForExistence(timeout: 2))
+
+        let anzahlMitHaendler = schnellkategorieButtonAnzahl(app)
+        XCTAssertEqual(
+            anzahlMitHaendler, anzahlOhneHaendler,
+            "Die Händlerzeile darf die Anzahl der Kategorie-Schnellaktionen weder verringern noch mit ihr "
+                + "um Plätze konkurrieren (E-12)."
+        )
+    }
+
+    /// K12-Regressionsschutz für die neue Händlerzeile: Ein Tap auf eine Kategorie-Schnellaktion darf
+    /// trotz sichtbarer Händlerzeile keinen Händler zuordnen – nur ein bewusster Tap auf den
+    /// Händler-Schnellzugriff selbst tut das (I-3).
+    @MainActor
+    func testKategorieSchnellaktionSetztKeinenHaendlerTrotzSichtbarerHaendlerzeile() throws {
+        let app = starteAppNachEinrichtung()
+        legeHaendlerMitStandardkategorieAn(name: "Rewe", standardkategorie: "Lebensmittel", in: app)
+
+        let betragFeld = app.textFields["erfassung.betrag"]
+        XCTAssertTrue(betragFeld.waitForExistence(timeout: 3))
+        betragFeld.tap()
+        betragFeld.typeText("3,50")
+        XCTAssertTrue(app.descendants(matching: .any)["erfassung.haendler.titel"].waitForExistence(timeout: 3))
+
+        app.element(mitText: "Lebensmittel").tap()
+        XCTAssertTrue(app.descendants(matching: .any)["erfassung.rueckgaengig.hinweis"].waitForExistence(timeout: 2))
+
+        let ausgabenTab = app.tabBars.buttons["Ausgaben"]
+        XCTAssertTrue(ausgabenTab.waitForExistence(timeout: 2))
+        ausgabenTab.tap()
+        let zeile = app.descendants(matching: .any)["ausgabenliste.zeile"]
+        XCTAssertTrue(zeile.waitForExistence(timeout: 3))
+        zeile.tap()
+
+        let haendlerFeld = app.textFields["erfassung.detail.haendler"]
+        XCTAssertTrue(haendlerFeld.waitForExistence(timeout: 2))
+        XCTAssertNotEqual(
+            haendlerFeld.value as? String, "Rewe",
+            "Eine Kategorie-Schnellaktion darf keinen Händler zuordnen, selbst wenn eine Händlerzeile "
+                + "sichtbar ist – nur ein Tap auf den Händler-Schnellzugriff selbst darf das."
+        )
+    }
 }

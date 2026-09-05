@@ -1300,6 +1300,36 @@ Wiederherstellungsweg am echten Gerät (Sicherung erzeugen, App löschen, neu in
 wiederherstellen, alle Logos zurück) wurde **nicht** ausgeführt. Stopp C ist damit **nicht
 bestanden**; kein Nachweis dieses Schritts behauptet etwas anderes.
 
+## Testgruppen in P9.1 Schritt 9 (Händler-Schnellzugriffe)
+
+Schritt 9 ergänzt die Erfassung um eine zweite, eigene Schnellzugriffszeile für Händler (E-12, S-3).
+Der Prüfschwerpunkt liegt auf der Kandidatenregel (I-2), dem deterministischen Tie-Break und dem
+Nachweis, dass die neue Zeile weder die bestehenden Kategorie-Schnellaktionen verdrängt noch einen
+Händler ohne bewussten Tap zuordnet (I-3, K12).
+
+| Testgruppe | Prüft |
+|---|---|
+| `SchnellhaendlerTests` (neu, Domäne, **T-01** bis **T-05**) | `Schnellhaendler.auswahl(...)`: leere Menge, ein Kandidat, mehr Kandidaten als die vier Plätze (`standardMaxAnzahl`); ein Händler ohne Standardkategorie, mit archivierter Standardkategorie, mit einer in `kategorienNachID` fehlenden (z. B. gelöschten) Standardkategorie sowie ein archivierter Händler sind je für sich nie Kandidat; deterministischer Tie-Break über Nutzung → `Haendler.normalisiert(anzeigename)` (inkl. Groß-/Kleinschreibung und Diakritika) → `metadaten.id.uuidString`, zusätzlich über 20 wiederholte Auswertungen derselben Eingabe als Nachweis, dass keine Zufallsreihenfolge einfließt. |
+| `AusgabenNutzungszaehlerTests` (erweitert, **T-07**) | `zaehleHaendlerNutzung(_:)`: zählt Treffer je Händler-ID korrekt; eine leere Ausgabenliste liefert eine leere Zählung; Ausgaben ohne Händler (`haendlerID == nil`) erzeugen **keinen** Eintrag, auch nicht unter einem `nil`-Schlüssel. |
+| `ErfassungUITests` (erweitert, **T-37**) | `testHaendlerSchnellzugriffErscheintUndSpeichertHaendlerKategorieUndStandardquelle`: Händler mit Standardkategorie anlegen, Schnellzugriff erscheint mit eigener Beschriftung, ein Tap speichert **genau eine** Ausgabe (Listenzeilenzahl geprüft) mit dem eingegebenen Betrag, dem angetippten Händler, dessen Standardkategorie und der wirksamen Standard-Zahlungsquelle („Bar“). `testHaendlerzeileVerdraengtKategorieSchnellaktionenNicht`: die Trefferzahl der Kategorie-Schnellaktionen (`erfassung.schnellkategorie.*`) ist mit und ohne sichtbare Händlerzeile identisch (E-12) – relativ verglichen, nicht gegen eine hartkodierte absolute Zahl. `testKategorieSchnellaktionSetztKeinenHaendlerTrotzSichtbarerHaendlerzeile`: ein Tap auf eine Kategorie-Schnellaktion ordnet trotz sichtbarer Händlerzeile keinen Händler zu (K12-Regressionsschutz zu I-3). |
+
+**T-16 nicht dupliziert.** Der Kandidatenfilter gegen echte Persistenz (archivierte Kategorie/Händler)
+ist bereits durch `HaendlerRepositoryPersistenzTests.testSchnellzugriffsKandidatenfilterGegenPersistenz`
+(Schritt 6) abgedeckt – Schritt 9 verwendet dieselbe Regel (`Haendler.istSchnellzugriffsKandidat`)
+unverändert und eröffnet dafür keinen neuen, ungeprüften Pfad.
+
+**T-17 strukturell belegt.** Der bestehende `schnellkategorieAntippen`-Pfad (`ErfassungAnsicht`)
+konstruiert weiterhin keine Händlerreferenz; `schnellhaendlerAntippen(_:)` ist der einzige neue
+Schreibpfad mit Händlerbezug und wird ausschließlich durch einen Tap auf den jeweiligen
+Schnellzugriff selbst ausgelöst. `testKategorieSchnellaktionSetztKeinenHaendlerTrotzSichtbarerHaendlerzeile`
+belegt das zusätzlich am UI-Verhalten.
+
+**Risikobasierte Regressionsprüfung.** Neben den neuen Tests wurden gezielt `ErfassungUITests`
+(vollständig, direkt betroffen), `ErfassungDetailUITests` (unmittelbarer Nachbar desselben
+Formularpfads) und `HaendlerUITests` (unmittelbar berührte Händlerverwaltung) erneut ausgeführt.
+Andere UI-Testklassen wurden nicht pauschal wiederholt, da Schritt 9 weder deren Ansichten noch
+deren Datenpfade ändert.
+
 ## Prüfkette stellt sicher
 
 Die lokale Prüfkette `scripts/pruefen.sh` erzwingt:

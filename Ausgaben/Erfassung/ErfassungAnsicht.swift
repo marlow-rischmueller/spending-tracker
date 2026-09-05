@@ -34,6 +34,9 @@ private struct ErfassungInhaltAnsicht: View {
     @State private var betragEingabe = ""
     @State private var kategorien: [Kategorie] = []
     @State private var schnellkategorien: [Kategorie] = []
+    /// Händler-Schnellzugriffe (P9.1, E-12, S-3) – eigene Zeile unterhalb der Kategorien, konkurriert
+    /// nicht um deren bis zu acht Plätze.
+    @State private var schnellhaendler: [Haendler] = []
     @State private var zeigtDetails = false
     @State private var fehlermeldung: String?
     @State private var rueckgaengig = RueckgaengigZustand()
@@ -82,6 +85,9 @@ private struct ErfassungInhaltAnsicht: View {
                         .accessibilityIdentifier("erfassung.betrag.fehlermeldung")
                 }
                 schnellkategorienRaster
+                if !schnellhaendler.isEmpty {
+                    schnellhaendlerAbschnitt
+                }
                 Button("erfassung.weitere_details") {
                     betragFokussiert = false
                     zeigtDetails = true
@@ -173,16 +179,65 @@ private struct ErfassungInhaltAnsicht: View {
         }
     }
 
-    /// Lädt aktive Kategorien und die Nutzungshäufigkeit aktiver Ausgaben neu und berechnet daraus die
-    /// Schnellkategorien (F-04, `Schnellkategorien.auswahl(...)`). Nach jeder Erfassung/Rückgängig
-    /// erneut aufgerufen, damit sich häufig genutzte Kategorien unmittelbar in der Reihenfolge
-    /// niederschlagen.
+    /// Eigene, klar bezeichnete Zeile unterhalb der Kategorie-Schnellaktionen (E-12): Händler und
+    /// Kategorien konkurrieren nicht um Plätze, die bis zu acht Kategorieplätze bleiben unverändert.
+    /// Jede Kachel zeigt Name **und** die vorhandene Darstellung aus Symbol, Logo oder
+    /// `storefront`-Fallback (`HaendlerDarstellung`, E-7) – das Bild ist dabei nie alleiniger
+    /// Bedeutungsträger, weil kein `kennungPraefix` übergeben wird und der Name als Text daneben
+    /// steht (wie `HaendlerZeile` in der Verwaltung).
+    private var schnellhaendlerAbschnitt: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("erfassung.haendler.titel")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("erfassung.haendler.titel")
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 90))], spacing: 12) {
+                ForEach(schnellhaendler, id: \.metadaten.id) { haendler in
+                    Button {
+                        schnellhaendlerAntippen(haendler)
+                    } label: {
+                        VStack {
+                            HaendlerDarstellung(haendler: haendler, logoSpeicher: repositories.haendlerLogos)
+                            Text(haendler.anzeigename)
+                                .font(.caption)
+                                .lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(!betragIstGueltig || wirdGespeichert)
+                    .accessibilityIdentifier("erfassung.schnellhaendler.\(haendler.metadaten.id.uuidString)")
+                }
+            }
+        }
+    }
+
+    /// Lädt aktive Kategorien und Händler sowie die Nutzungshäufigkeit aktiver Ausgaben neu und
+    /// berechnet daraus sowohl die Schnellkategorien (F-04, `Schnellkategorien.auswahl(...)`) als auch
+    /// die Händler-Schnellzugriffe (P9.1, `Schnellhaendler.auswahl(...)`). Nach jeder
+    /// Erfassung/Rückgängig und beim initialen Laden erneut aufgerufen (I-3), damit sich häufig
+    /// genutzte Kategorien/Händler unmittelbar in der Reihenfolge niederschlagen und eine
+    /// Archivierung oder eine geänderte Standardkategorie beim nächsten Durchlauf wirkt.
+    ///
+    /// Beide Zählungen laufen über dieselbe, einmalig geladene `aktiveAusgaben`-Menge (E-12: „kein
+    /// zusätzlicher Fetch" für die Händlernutzung).
     private func schnellkategorienNeuBerechnen() async {
         do {
             kategorien = try await repositories.kategorien.alle(einschliesslichArchivierter: false)
+            let aktiveHaendler = try await repositories.haendler.alle(einschliesslichArchivierter: false)
             let aktiveAusgaben = try await repositories.ausgaben.suchen(AusgabenFilter())
-            let nutzung = AusgabenNutzungszaehler.zaehleKategorieNutzung(aktiveAusgaben)
-            schnellkategorien = Schnellkategorien.auswahl(kategorien: kategorien, nutzungAnzahl: nutzung)
+
+            let kategorieNutzung = AusgabenNutzungszaehler.zaehleKategorieNutzung(aktiveAusgaben)
+            schnellkategorien = Schnellkategorien.auswahl(kategorien: kategorien, nutzungAnzahl: kategorieNutzung)
+
+            let kategorienNachID = Dictionary(uniqueKeysWithValues: kategorien.map { ($0.metadaten.id, $0) })
+            let haendlerNutzung = AusgabenNutzungszaehler.zaehleHaendlerNutzung(aktiveAusgaben)
+            schnellhaendler = Schnellhaendler.auswahl(
+                haendler: aktiveHaendler,
+                kategorienNachID: kategorienNachID,
+                nutzungAnzahl: haendlerNutzung
+            )
         } catch {
             fehlermeldung = error.localizedDescription
         }
@@ -210,6 +265,47 @@ private struct ErfassungInhaltAnsicht: View {
                     zahlungsquelleID: StandardZahlungsquelle.ermitteln(aktiveQuellen)?.metadaten.id
                 )
                 let gespeichert = try await repositories.ausgaben.speichern(ausgabe, heute: heute)
+                betragEingabe = ""
+                betragFokussiert = false
+                wirdGespeichert = false
+                rueckgaengig.zeigen { await rueckgaengigMachen(gespeichert) }
+                await schnellkategorienNeuBerechnen()
+            } catch {
+                wirdGespeichert = false
+                fehlermeldung = error.localizedDescription
+            }
+        }
+    }
+
+    /// Ein Tap setzt Händler **und** dessen verwaltete Standardkategorie gemeinsam (E-12) – es gibt
+    /// keine automatische Händlerwahl ohne diesen bewussten Tap (I-3, K12). Genau ein vorhandener
+    /// `AusgabeErfassung`-Aufruf mit `neuerHaendler: nil`, da hier stets ein bereits bestehender,
+    /// gerade als Kandidat geladener Händler angetippt wird – keine zweite Transaktion.
+    private func schnellhaendlerAntippen(_ haendler: Haendler) {
+        // `Schnellhaendler.auswahl(...)` liefert ausschließlich Händler mit gesetzter, vorhandener und
+        // nicht archivierter Standardkategorie (I-2); `standardKategorieID` ist an dieser Stelle also
+        // strukturell gesetzt. Der `guard` bleibt dennoch defensiv, statt einen Force-Unwrap zu wagen.
+        guard let standardKategorieID = haendler.standardKategorieID else { return }
+        wirdGespeichert = true
+        Task {
+            do {
+                let betrag = try Geldbetrag.auswerten(betragEingabe)
+                let heute = uhr.heute()
+                let aktiveQuellen = try await repositories.zahlungsquellen.alle(einschliesslichArchivierter: false)
+                let ausgabe = try Ausgabe(
+                    metadaten: .neuAngelegt(heute: heute),
+                    betrag: betrag,
+                    datum: heute,
+                    heute: heute,
+                    kategorieID: standardKategorieID,
+                    haendlerID: haendler.metadaten.id,
+                    zahlungsquelleID: StandardZahlungsquelle.ermitteln(aktiveQuellen)?.metadaten.id
+                )
+                let gespeichert = try await repositories.ausgabeErfassung.speichern(
+                    ausgabe,
+                    neuerHaendler: nil,
+                    heute: heute
+                )
                 betragEingabe = ""
                 betragFokussiert = false
                 wirdGespeichert = false
