@@ -96,6 +96,56 @@ final class ErfassungDetailUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["erfassung.rueckgaengig.hinweis"].waitForExistence(timeout: 2))
     }
 
+    /// Öffnet das Detailformular aus der Schnellerfassung heraus und schließt dafür zuvor die
+    /// Betragstastatur über den B-5-Ausstieg (`erfassung.betrag.tastatur_fertig`).
+    ///
+    /// Grund (belegt im `.xcresult` der Stopp-E-Nachbesserung): Sobald unterhalb der
+    /// Kategorie-Schnellaktionen zusätzlich die Händlerzeile (E-12) erscheint, überschreitet der Inhalt
+    /// der Erfassung die bei eingeblendeter Tastatur verbleibende Höhe – „Weitere Details" liegt dann
+    /// hinter der Tastatur, und ein Tipp darauf trifft die Tastatur statt der Schaltfläche. Das ist
+    /// eine bestehende Layoutgrenze dieses Bildschirms (Folgearbeit, siehe
+    /// `docs/reviews/p9-1-stopp-e-codex-nachbesserung.md`) und keine Abschwächung: Der reale Bedienweg
+    /// ist genau dieser – Tastatur schließen, dann „Weitere Details". Tests, die das Detailformular bei
+    /// noch leerem Händlerbestand (also ohne Händlerzeile) öffnen, tippen weiterhin unverändert direkt.
+    @MainActor
+    private func oeffneWeitereDetails(in app: XCUIApplication) {
+        let tastaturFertig = app.buttons["erfassung.betrag.tastatur_fertig"]
+        XCTAssertTrue(
+            tastaturFertig.waitForExistence(timeout: 2),
+            "Bei fokussiertem Betragsfeld muss der Tastaturausstieg „Fertig“ verfügbar sein (B-5)."
+        )
+        tastaturFertig.tap()
+        app.buttons["erfassung.weitere_details"].tap()
+    }
+
+    /// Erfasst über „Weitere Details" eine Ausgabe mit gewähltem Händler-Freitext, ohne einen Vorschlag
+    /// anzutippen – analog `ErfassungUITests.erfasseMitHaendlerFreitext(...)` (eigene, dateiprivate
+    /// Kopie statt gemeinsamer Datei, da `private` Testhelfer nicht dateiübergreifend sichtbar sind).
+    @MainActor
+    private func erfasseHaendlerFreitext(betrag: String, haendlerName: String, in app: XCUIApplication) {
+        let betragFeld = app.textFields["erfassung.betrag"]
+        XCTAssertTrue(betragFeld.waitForExistence(timeout: 3))
+        betragFeld.tap()
+        betragFeld.typeText(betrag)
+
+        oeffneWeitereDetails(in: app)
+
+        let kategoriePicker = app.descendants(matching: .any)["erfassung.detail.kategorie"]
+        XCTAssertTrue(kategoriePicker.waitForExistence(timeout: 3))
+        kategoriePicker.tap()
+        let sonstiges = app.element(mitText: "Sonstiges")
+        XCTAssertTrue(sonstiges.waitForExistence(timeout: 2))
+        sonstiges.tap()
+
+        let haendlerFeld = app.textFields["erfassung.detail.haendler"]
+        XCTAssertTrue(haendlerFeld.waitForExistence(timeout: 2))
+        haendlerFeld.tap()
+        haendlerFeld.typeText(haendlerName)
+
+        app.buttons["erfassung.detail.speichern"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["erfassung.rueckgaengig.hinweis"].waitForExistence(timeout: 2))
+    }
+
     /// - Parameter ausserhalbDesAktuellenMonats: Seit P9 filtert `AusgabenListeAnsicht` standardmäßig
     ///   auf den aktuellen Monat (F-20). Ein Eintrag, dessen Datum zuvor auf den Vormonat verschoben
     ///   wurde (`waehleTag15DesVormonats`), fällt aus diesem Standardfilter heraus – `true` weitet den
@@ -246,7 +296,7 @@ final class ErfassungDetailUITests: XCTestCase {
         XCTAssertTrue(betragFeld1.waitForExistence(timeout: 3))
         betragFeld1.tap()
         betragFeld1.typeText("12,00")
-        app.buttons["erfassung.weitere_details"].tap()
+        oeffneWeitereDetails(in: app)
         var kategoriePicker = app.descendants(matching: .any)["erfassung.detail.kategorie"]
         XCTAssertTrue(kategoriePicker.waitForExistence(timeout: 3))
         kategoriePicker.tap()
@@ -263,7 +313,7 @@ final class ErfassungDetailUITests: XCTestCase {
         XCTAssertTrue(betragFeld2.waitForExistence(timeout: 3))
         betragFeld2.tap()
         betragFeld2.typeText("7,50")
-        app.buttons["erfassung.weitere_details"].tap()
+        oeffneWeitereDetails(in: app)
         kategoriePicker = app.descendants(matching: .any)["erfassung.detail.kategorie"]
         XCTAssertTrue(kategoriePicker.waitForExistence(timeout: 3))
         kategoriePicker.tap()
@@ -274,7 +324,21 @@ final class ErfassungDetailUITests: XCTestCase {
         haendlerFeld.tap()
         haendlerFeld.typeText("Aldi")
 
-        let vorschlag = app.buttons["Aldi Süd"]
+        // Die frühere Abfrage `app.buttons["Aldi Süd"]` ist seit E-2 (Befund B-1) nicht mehr eindeutig:
+        // „Aldi Süd" erhält beim ersten Beleg eine Standardkategorie und erscheint damit zusätzlich als
+        // Händler-Schnellzugriff (`erfassung.schnellhaendler.…`) auf dem Erfassungsbildschirm hinter dem
+        // geöffneten Sheet – XCUITest fand zwei Treffer mit demselben Label (belegt in
+        // `docs/reviews/p9-1-stopp-e-nachtrag-logs/04-gezielte-nachpruefung-b5-und-sheet.log`:
+        // „Multiple matching elements found"). Die Abfrage grenzt deshalb **strukturell** auf die
+        // Vorschlagselemente des Detailformulars ein (`erfassung.detail.haendler.vorschlag`) und
+        // innerhalb dieser zusätzlich über das Label – bewusst kein `firstMatch` auf der globalen
+        // Label-Abfrage, der Test muss Schnellzugriff und Vorschlag unterscheiden können. Beide Aussagen
+        // bleiben damit belegt: Elementrolle (ein Vorschlag des Formulars) und der fachlich erwartete
+        // Händlername.
+        let vorschlag = app.buttons
+            .matching(identifier: "erfassung.detail.haendler.vorschlag")
+            .matching(NSPredicate(format: "label == %@", "Aldi Süd"))
+            .element
         XCTAssertTrue(
             vorschlag.waitForExistence(timeout: 3), "Der bestehende Händler „Aldi Süd“ muss vorgeschlagen werden.")
         vorschlag.tap()
@@ -319,6 +383,70 @@ final class ErfassungDetailUITests: XCTestCase {
         // strengere Prüfung, dass dabei kein zweiter, gleichnamiger Händler entsteht (K12,
         // unterscheidbar nur über einen anschließend abweichenden Namen), deckt
         // `ErfassungUITests.testHaendlerVorschlagMitExaktemNamenGefolgtVonWeitererEingabeLegtNeuenHaendlerAn` ab.
+    }
+
+    // MARK: - B-4 (P9.1 Stopp E, Gerätebefund): Formularstabilität bei wechselnder Vorschlagszahl
+
+    /// Regressionstest zu Befund B-4: Der zuvor mit der Trefferzahl mitwachsende
+    /// `ForEach(haendlerVorschlaege, ...)` war die am Gerät bestätigte Ursache dafür, dass Händler- und
+    /// Notizfeld hinter der Tastatur verschwanden. Behoben durch einen festen Höhenrahmen
+    /// (`haendlerVorschlaegeHoehe`), der bei fokussiertem Händlerfeld unabhängig von der Trefferzahl
+    /// gleich groß bleibt. Ein Simulator kann die eigentliche Sichtbarkeit über der echten
+    /// Gerätetastatur strukturell nicht beweisen (R-5, kein reales Tastatur-Layout) – dieser Test prüft
+    /// stattdessen strukturell und ohne Sleeps oder Retry-Schleifen, dass das Formular trotz mehrfach
+    /// wechselnder Vorschlagszahl während desselben Tippvorgangs (null bis drei gleichzeitige Treffer)
+    /// weiterhin zuverlässig bedienbar bleibt: Fokuswechsel zum Notizfeld, Eingabe dort und Speichern.
+    @MainActor
+    func testFormularBleibtBeiWechselnderVorschlagszahlBedienbar() throws {
+        let app = starteAppNachEinrichtung()
+
+        // Drei Händler mit gemeinsamem Namensbestandteil anlegen – ergibt später mehr gleichzeitige
+        // Vorschläge, als der feste Rahmen ohne Scrollen auf einmal zeigen würde.
+        erfasseHaendlerFreitext(betrag: "1,00", haendlerName: "Kiosk Nord", in: app)
+        erfasseHaendlerFreitext(betrag: "1,00", haendlerName: "Kiosk Süd", in: app)
+        erfasseHaendlerFreitext(betrag: "1,00", haendlerName: "Kiosk Mitte", in: app)
+
+        let betragFeld = app.textFields["erfassung.betrag"]
+        XCTAssertTrue(betragFeld.waitForExistence(timeout: 3))
+        betragFeld.tap()
+        betragFeld.typeText("4,20")
+        oeffneWeitereDetails(in: app)
+
+        let kategoriePicker = app.descendants(matching: .any)["erfassung.detail.kategorie"]
+        XCTAssertTrue(kategoriePicker.waitForExistence(timeout: 3))
+        kategoriePicker.tap()
+        app.element(mitText: "Sonstiges").tap()
+
+        let haendlerFeld = app.textFields["erfassung.detail.haendler"]
+        XCTAssertTrue(haendlerFeld.waitForExistence(timeout: 2))
+        haendlerFeld.tap()
+
+        // Zeichenweise Eingabe: `haendlerVorschlaege` wechselt dabei mehrfach zwischen leer und
+        // mehreren Treffern, während das Feld fokussiert bleibt – genau der zuvor destabilisierende
+        // Ablauf.
+        for zeichen in "Kiosk" {
+            haendlerFeld.typeText(String(zeichen))
+        }
+        XCTAssertTrue(
+            app.buttons["Kiosk Nord"].waitForExistence(timeout: 3),
+            "Bei mehreren Treffern müssen weiterhin alle passenden Vorschläge angeboten werden."
+        )
+        XCTAssertTrue(app.buttons["Kiosk Süd"].exists)
+        XCTAssertTrue(app.buttons["Kiosk Mitte"].exists)
+
+        // Trotz der zwischenzeitlich wechselnden Vorschlagszahl muss das Formular strukturell bedienbar
+        // bleiben: Fokuswechsel zum Notizfeld, Eingabe dort, und Speichern funktionieren unverändert.
+        let notizFeld = app.textFields["erfassung.detail.notiz"]
+        XCTAssertTrue(notizFeld.waitForExistence(timeout: 2))
+        notizFeld.tap()
+        notizFeld.typeText("Testnotiz")
+        XCTAssertEqual(notizFeld.value as? String, "Testnotiz")
+
+        let speichern = app.buttons["erfassung.detail.speichern"]
+        XCTAssertTrue(speichern.waitForExistence(timeout: 2))
+        XCTAssertTrue(speichern.isEnabled)
+        speichern.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["erfassung.rueckgaengig.hinweis"].waitForExistence(timeout: 2))
     }
 
     // MARK: - Ungültige Betrags-/Datumszustände
@@ -565,6 +693,93 @@ final class ErfassungDetailUITests: XCTestCase {
         XCTAssertFalse(
             naechsterMonat.isEnabled,
             "Im aktuellen Kalendermonat darf kein zukünftiger Monat anwählbar sein (F-02)."
+        )
+    }
+
+    // MARK: - E-2 (P9.1 Stopp E, Befund B-1): Standardkategorie eines im Formular neu angelegten Händlers
+
+    /// Regressionstest zu Befund B-1: `ErfassungDetailAnsicht.speichern()` hatte den freitextlich neu
+    /// angelegten Händler bislang ohne `standardKategorieID` konstruiert, obwohl E-2 verlangt, dass er
+    /// die im Formular gewählte Kategorie als Vorbelegung übernimmt. Ein Test, der einen bereits fertig
+    /// vorbereiteten `Haendler` (inklusive gesetzter `standardKategorieID`) direkt an das Repository
+    /// übergibt, hätte diesen Fehler nicht gefunden – er prüft nie, *was* das Formular beim
+    /// Konstruieren tatsächlich setzt. Dieser Test durchläuft deshalb den echten, produktiv genutzten
+    /// Konstruktionspfad über die Oberfläche: Betrag eingeben, „Weitere Details“ öffnen, Kategorie
+    /// wählen, einen bislang unbekannten Händlernamen frei eintippen (kein Vorschlag wird angetippt)
+    /// und speichern.
+    ///
+    /// Geprüft wird an zwei unabhängigen Stellen, beide über den echten Speicherpfad:
+    /// 1. Die Händlerverwaltung zeigt für den neu angelegten Händler exakt die im Formular gewählte
+    ///    Kategorie als Standardkategorie (`haendler.detail.standardkategorie`) – nicht „Keine“.
+    /// 2. Da Kategorie und Händler beide aktiv sind, erfüllt der neue Händler damit unmittelbar die
+    ///    Voraussetzung für einen Schnellzugriff (I-2) und erscheint als solcher in der Erfassung –
+    ///    derselbe Nachweis wie in `ErfassungUITests.testHaendlerSchnellzugriffErscheintUnd...`, hier
+    ///    aber für einen über das Detailformular (nicht über die Verwaltung) angelegten Händler.
+    @MainActor
+    func testNeuerHaendlerAusDetailformularUebernimmtGewaehlteKategorieAlsStandard() throws {
+        let app = starteAppNachEinrichtung()
+        let haendlerName = "Frischmarkt Nord"
+
+        let betragFeld = app.textFields["erfassung.betrag"]
+        XCTAssertTrue(betragFeld.waitForExistence(timeout: 3))
+        betragFeld.tap()
+        betragFeld.typeText("7,50")
+        app.buttons["erfassung.weitere_details"].tap()
+
+        let kategoriePicker = app.descendants(matching: .any)["erfassung.detail.kategorie"]
+        XCTAssertTrue(kategoriePicker.waitForExistence(timeout: 3))
+        kategoriePicker.tap()
+        let lebensmittel = app.element(mitText: "Lebensmittel")
+        XCTAssertTrue(lebensmittel.waitForExistence(timeout: 2))
+        lebensmittel.tap()
+
+        let haendlerFeld = app.textFields["erfassung.detail.haendler"]
+        XCTAssertTrue(haendlerFeld.waitForExistence(timeout: 2))
+        haendlerFeld.tap()
+        haendlerFeld.typeText(haendlerName)
+        // Bewusst kein Antippen eines Vorschlags – reiner Freitext, wie beim allerersten Beleg eines
+        // neuen Händlers. `haendlerVorschlaege` bleibt für diesen bislang unbekannten Namen ohnehin leer.
+
+        app.buttons["erfassung.detail.speichern"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["erfassung.rueckgaengig.hinweis"].waitForExistence(timeout: 2))
+
+        // Nachweis 1: Händlerverwaltung zeigt die im Formular gewählte Kategorie als Standardkategorie.
+        let verwaltungTab = app.tabBars.buttons["Verwaltung"]
+        XCTAssertTrue(verwaltungTab.waitForExistence(timeout: 3))
+        verwaltungTab.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["verwaltung.liste"].waitForExistence(timeout: 3))
+
+        let haendlerZeile = app.element(mitText: haendlerName)
+        XCTAssertTrue(scrolleBisSichtbar(haendlerZeile, in: app))
+        haendlerZeile.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["haendler.detail"].waitForExistence(timeout: 3))
+
+        let standardkategorieAnzeige = app.descendants(matching: .any)["haendler.detail.standardkategorie"]
+        XCTAssertTrue(standardkategorieAnzeige.waitForExistence(timeout: 3))
+        XCTAssertTrue(
+            standardkategorieAnzeige.label.contains("Lebensmittel"),
+            "Ein im Detailformular neu angelegter Händler muss die dort gewählte Kategorie als "
+                + "Standardkategorie übernehmen (E-2), gefunden: \(standardkategorieAnzeige.label)"
+        )
+
+        // Nachweis 2: Als aktiver Händler mit aktiver Standardkategorie ist er sofort ein
+        // Schnellzugriffs-Kandidat (I-2) und erscheint in der Erfassung als solcher.
+        let erfassungTab = app.tabBars.buttons["Erfassung"]
+        XCTAssertTrue(erfassungTab.waitForExistence(timeout: 3))
+        erfassungTab.tap()
+
+        let zweitesBetragFeld = app.textFields["erfassung.betrag"]
+        XCTAssertTrue(zweitesBetragFeld.waitForExistence(timeout: 3))
+        zweitesBetragFeld.tap()
+        zweitesBetragFeld.typeText("3,20")
+
+        XCTAssertTrue(
+            app.descendants(matching: .any)["erfassung.haendler.titel"].waitForExistence(timeout: 3),
+            "Die Händlerzeile muss erscheinen, sobald ein Schnellzugriffs-Kandidat existiert."
+        )
+        XCTAssertTrue(
+            app.element(mitText: haendlerName).waitForExistence(timeout: 2),
+            "Der neu angelegte Händler muss als Schnellzugriff erscheinen, da Kategorie und Händler aktiv sind."
         )
     }
 }

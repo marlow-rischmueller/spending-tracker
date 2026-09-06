@@ -1,0 +1,59 @@
+Building for debugging...
+[0/2] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.12s)
+Test Suite 'Selected tests' started at 2026-09-06 18:13:44.039.
+Test Suite 'AusgabenPackageTests.xctest' started at 2026-09-06 18:13:44.041.
+Test Suite 'AusgabenPackageTests.xctest' passed at 2026-09-06 18:13:44.041.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-09-06 18:13:44.041.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite "Händlerlogos – Import und Sicherung" started.
+◇ Test "T-23: Export/Wiederherstellung rekonstruieren Kategorie, Standardkategorie, Symbol und Logodatei bitgleich" started.
+✔ Test "T-23: Export/Wiederherstellung rekonstruieren Kategorie, Standardkategorie, Symbol und Logodatei bitgleich" passed after 0.027 seconds.
+◇ Test "Eine Sicherung ohne Logos bleibt gültig und erzeugt keine Dateien" started.
+✔ Test "Eine Sicherung ohne Logos bleibt gültig und erzeugt keine Dateien" passed after 0.009 seconds.
+◇ Test "T-24: Ein nicht schreibbares Logoverzeichnis lässt den Datenbestand vollständig und meldet jeden Händler" started.
+✔ Test "T-24: Ein nicht schreibbares Logoverzeichnis lässt den Datenbestand vollständig und meldet jeden Händler" passed after 0.011 seconds.
+◇ Test "T-24: Ein beschädigter Eintrag wird gemeldet, während die übrigen Logos live werden" started.
+✔ Test "T-24: Ein beschädigter Eintrag wird gemeldet, während die übrigen Logos live werden" passed after 0.012 seconds.
+◇ Test "Bei vollständigem Erfolg wird der zurückgestellte Bestand entfernt" started.
+✔ Test "Bei vollständigem Erfolg wird der zurückgestellte Bestand entfernt" passed after 0.010 seconds.
+◇ Test "T-24a: Ein erneuter Import derselben Sicherung repariert jeden erzwungenen Teilfehler" started.
+✔ Test "T-24a: Ein erneuter Import derselben Sicherung repariert jeden erzwungenen Teilfehler" passed after 0.013 seconds.
+◇ Test "T-24a: Ein erneuter Import stellt eine gelöschte und eine beschädigte Live-Datei wieder her" started.
+✔ Test "T-24a: Ein erneuter Import stellt eine gelöschte und eine beschädigte Live-Datei wieder her" passed after 0.015 seconds.
+◇ Test "T-24b: Ein Fehler beim Datenbankschreiben lässt Deskriptoren und Live-Dateien exakt unverändert" started.
+✔ Test "T-24b: Ein Fehler beim Datenbankschreiben lässt Deskriptoren und Live-Dateien exakt unverändert" passed after 0.010 seconds.
+◇ Test "T-32: Gewinnt die eingehende Händlerfassung, wird ihre Logodatei live" started.
+✔ Test "T-32: Gewinnt die eingehende Händlerfassung, wird ihre Logodatei live" passed after 0.014 seconds.
+◇ Test "T-32: Gewinnt die lokale Fassung, bleibt ihre Datei unangetastet und die eingehende hinterlässt keine Spur" started.
+✔ Test "T-32: Gewinnt die lokale Fassung, bleibt ihre Datei unangetastet und die eingehende hinterlässt keine Spur" passed after 0.011 seconds.
+◇ Test "T-32: Beim Zusammenführen wird das Live-Verzeichnis nicht zurückgestellt" started.
+✔ Test "T-32: Beim Zusammenführen wird das Live-Verzeichnis nicht zurückgestellt" passed after 0.011 seconds.
+◇ Test "B-1: Ein „beide behalten"-Duplikat erhält die eingehenden Logobytes unter seiner neuen ID" started.
+✔ Test "B-1: Ein „beide behalten"-Duplikat erhält die eingehenden Logobytes unter seiner neuen ID" passed after 0.012 seconds.
+◇ Test "B-2: Scheitert das Lesen des Endbestands nach dem Commit, ist das ein Berichtszustand, kein Fehler" started.
+✔ Test "B-2: Scheitert das Lesen des Endbestands nach dem Commit, ist das ein Berichtszustand, kein Fehler" passed after 0.009 seconds.
+◇ Test "B-3: Ein gescheiterter Eintrag wird genau einmal gemeldet, nicht mehrfach" started.
+✔ Test "B-3: Ein gescheiterter Eintrag wird genau einmal gemeldet, nicht mehrfach" passed after 0.010 seconds.
+◇ Test "B-5: Ein gescheitertes Zurückstellen ist ein eigener Zustand, kein Fehler je Händler" started.
+✔ Test "B-5: Ein gescheitertes Zurückstellen ist ein eigener Zustand, kein Fehler je Händler" passed after 0.010 seconds.
+◇ Test "Ein Logo zu einem Händler, den die Datei nicht kennt, wird gemeldet und erzeugt keine Datei" started.
+✔ Test "Ein Logo zu einem Händler, den die Datei nicht kennt, wird gemeldet und erzeugt keine Datei" passed after 0.010 seconds.
+◇ Test "Zwei Einträge für denselben Händler erzeugen keine Live-Datei und werden gemeldet" started.
+✔ Test "Zwei Einträge für denselben Händler erzeugen keine Live-Datei und werden gemeldet" passed after 0.009 seconds.
+◇ Test "Der Export meldet eine fehlende Logodatei namentlich, sichert den übrigen Bestand aber vollständig" started.
+✔ Test "Der Export meldet eine fehlende Logodatei namentlich, sichert den übrigen Bestand aber vollständig" passed after 0.006 seconds.
+◇ Test "Der Export meldet eine prüfsummenfalsche Logodatei, statt sie mitzusichern" started.
+✔ Test "Der Export meldet eine prüfsummenfalsche Logodatei, statt sie mitzusichern" passed after 0.005 seconds.
+✔ Suite "Händlerlogos – Import und Sicherung" passed after 0.224 seconds.
+◇ Suite "T-45/T-46 – Update-Fähigkeit nach Wegfall der Ersteinrichtung" started.
+◇ Test "T-45: Zweiter Start auf befülltem SchemaV6-Bestand erhält den vollständigen Bestand unverändert" started.
+✔ Test "T-45: Zweiter Start auf befülltem SchemaV6-Bestand erhält den vollständigen Bestand unverändert" passed after 0.034 seconds.
+◇ Test "T-46: Drei aufeinanderfolgende Öffnungszyklen verändern den vollständigen Bestand nicht" started.
+✔ Test "T-46: Drei aufeinanderfolgende Öffnungszyklen verändern den vollständigen Bestand nicht" passed after 0.031 seconds.
+✔ Suite "T-45/T-46 – Update-Fähigkeit nach Wegfall der Ersteinrichtung" passed after 0.065 seconds.
+✔ Test run with 21 tests in 2 suites passed after 0.290 seconds.

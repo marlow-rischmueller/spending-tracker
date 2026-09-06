@@ -1,0 +1,271 @@
+[0/1] Planning build
+Building for debugging...
+[0/3] Write swift-version--58304C5D6DBC2206.txt
+[2/87] Compiling AusgabenDomain PapierkorbFehler.swift
+[3/87] Compiling AusgabenDomain StammdatenLoeschFehler.swift
+[4/87] Compiling AusgabenDomain UnterkategorieRepository.swift
+[5/87] Compiling AusgabenDomain ZahlungsquelleRepository.swift
+[6/87] Compiling AusgabenDomain Aenderungsfassung.swift
+[7/87] Compiling AusgabenDomain AusgabeFassung.swift
+[8/87] Compiling AusgabenDomain EindeutigkeitsValidierung.swift
+[9/87] Compiling AusgabenDomain ExportErzeugung.swift
+[10/87] Compiling AusgabenDomain HaendlerLogoAbgleich.swift
+[11/96] Compiling AusgabenDomain AusgabenSuchfehler.swift
+[12/96] Compiling AusgabenDomain DateibasierterHaendlerLogoSpeicher.swift
+[13/96] Compiling AusgabenDomain EntitaetMitMetadaten.swift
+[14/96] Compiling AusgabenDomain GrabsteinRepository.swift
+[15/96] Compiling AusgabenDomain HaendlerLogoSpeicher.swift
+[16/96] Compiling AusgabenDomain HaendlerRepository.swift
+[17/96] Compiling AusgabenDomain Installationszustand.swift
+[18/96] Compiling AusgabenDomain InstallationszustandSpeicher.swift
+[19/96] Compiling AusgabenDomain KategorieRepository.swift
+[20/96] Emitting module AusgabenDomain
+[21/96] Compiling AusgabenDomain AusgabenNutzungszaehler.swift
+[22/96] Compiling AusgabenDomain LogoKompression.swift
+[23/96] Compiling AusgabenDomain LogoZuschnitt.swift
+[24/96] Compiling AusgabenDomain Schnellhaendler.swift
+[25/96] Compiling AusgabenDomain Schnellkategorien.swift
+[26/96] Compiling AusgabenDomain Aenderungskennungsvergabe.swift
+[27/96] Compiling AusgabenDomain AusgabeRepository.swift
+[28/96] Compiling AusgabenDomain AusgabenFilter.swift
+[29/96] Compiling AusgabenDomain AusgabenSortierung.swift
+[30/96] Compiling AusgabenDomain WiederholungsErzeugung.swift
+[31/96] Compiling AusgabenDomain WiederholungsErzeugungsLauf.swift
+[32/96] Compiling AusgabenDomain WiederholungsFaelligkeitsberechnung.swift
+[33/96] Compiling AusgabenDomain WiederholungsNichtNacherzeugt.swift
+[34/96] Compiling AusgabenDomain WiederholungsRegelAenderung.swift
+[35/96] Compiling AusgabenDomain WiederholungsRegelAnlage.swift
+[36/96] Compiling AusgabenDomain WiederholungsRegelVersion.swift
+[37/96] Compiling AusgabenDomain WiederholungsRegelVersionRepository.swift
+[38/96] Compiling AusgabenDomain WiederholungsRegelverwaltung.swift
+[39/96] Compiling AusgabenDomain ErsteinrichtungAbschluss.swift
+[40/96] Compiling AusgabenDomain HaendlerLogoBereinigung.swift
+[41/96] Compiling AusgabenDomain HaendlerLogoStartpruefung.swift
+[42/96] Compiling AusgabenDomain PapierkorbBereinigung.swift
+[43/96] Compiling AusgabenDomain StammdatenEinrichtung.swift
+[44/96] Compiling AusgabenDomain StandardKategorien.swift
+[45/96] Compiling AusgabenDomain StandardZahlungsquelle.swift
+[46/96] Compiling AusgabenDomain Aenderungskennung.swift
+[47/96] Compiling AusgabenDomain Ausgabe.swift
+[48/96] Compiling AusgabenDomain EntitaetsMetadaten.swift
+[49/96] Compiling AusgabenDomain EntitaetsTyp.swift
+[50/96] Compiling AusgabenDomain Grabstein.swift
+[51/96] Compiling AusgabenDomain Haendler.swift
+[52/96] Compiling AusgabenDomain HaendlerAnzeige.swift
+[53/96] Compiling AusgabenDomain HaendlerLogo.swift
+[54/96] Compiling AusgabenDomain Kategorie.swift
+[55/96] Compiling AusgabenDomain Unterkategorie.swift
+[56/96] Compiling AusgabenDomain Zahlungsquelle.swift
+[57/96] Compiling AusgabenDomain AusgabeErfassung.swift
+[58/96] Compiling AusgabenDomain HaendlerLogoFassung.swift
+[59/96] Compiling AusgabenDomain HaendlerLogoImportAblauf.swift
+[60/96] Compiling AusgabenDomain HaendlerLogoImportPruefung.swift
+[61/96] Compiling AusgabenDomain ImportFehler.swift
+[62/96] Compiling AusgabenDomain ImportKonfliktAnwendung.swift
+[63/96] Compiling AusgabenDomain ImportOrchestrierung.swift
+[64/96] Compiling AusgabenDomain ImportWirkungsUebersicht.swift
+[65/96] Compiling AusgabenDomain KonfliktEntscheidung.swift
+[66/96] Compiling AusgabenDomain ReferentielleValidierung.swift
+[67/96] Compiling AusgabenDomain WiederholungsSerie.swift
+[68/96] Compiling AusgabenDomain WiederholungsSerieRepository.swift
+[69/96] Compiling AusgabenDomain WiederholungsSerieStatus.swift
+[70/96] Compiling AusgabenDomain WiederholungsVorkommnis.swift
+[71/96] Compiling AusgabenDomain WiederholungsVorkommnisRepository.swift
+[72/96] Compiling AusgabenDomain WiederholungsVorlage.swift
+[73/96] Compiling AusgabenDomain WiederholungsVorschau.swift
+[74/96] Compiling AusgabenDomain Wiederholungspause.swift
+[75/96] Compiling AusgabenDomain WiederholungspauseRepository.swift
+[76/96] Compiling AusgabenDomain AusgabenDomainInfo.swift
+[77/96] Compiling AusgabenDomain Auswertung.swift
+[78/96] Compiling AusgabenDomain AuswertungsFilterkontext.swift
+[79/96] Compiling AusgabenDomain Auswertungszeitraum.swift
+[80/96] Compiling AusgabenDomain Geldbetrag.swift
+[81/96] Compiling AusgabenDomain KalenderProvider.swift
+[82/96] Compiling AusgabenDomain Kalendertag.swift
+[83/96] Compiling AusgabenDomain Kalenderzeitraum.swift
+[84/96] Compiling AusgabenDomain Uhr.swift
+[85/96] Compiling AusgabenDomain Wiederholungsintervall.swift
+[86/96] Compiling AusgabenDomain SicherungsDatei.swift
+[87/96] Compiling AusgabenDomain SicherungsEintrag.swift
+[88/96] Compiling AusgabenDomain SicherungsGrund.swift
+[89/96] Compiling AusgabenDomain SicherungsVerwaltung.swift
+[90/96] Compiling AusgabenDomain Vorrang.swift
+[91/96] Compiling AusgabenDomain Zusammenfuehrung.swift
+[92/96] Compiling AusgabenDomain ZusammenfuehrungsSchreibplan.swift
+[93/96] Compiling AusgabenDomain TerminankerAbleitung.swift
+[94/96] Compiling AusgabenDomain WiederholungsAusnahmeBearbeitung.swift
+[95/133] Emitting module AusgabenTestunterstuetzung
+[96/133] Compiling AusgabenTestunterstuetzung ReferenzbestandGenerator.swift
+[97/133] Compiling AusgabenPersistenz WiederholungspauseMapping.swift
+[98/133] Compiling AusgabenPersistenz ZahlungsquelleMapping.swift
+[99/133] Compiling AusgabenPersistenz AktuellesSchema.swift
+[100/133] Compiling AusgabenPersistenz AusgabenMigrationPlan.swift
+[101/136] Compiling AusgabenPersistenz UnterkategorieMapping.swift
+[102/136] Compiling AusgabenPersistenz WiederholungsRegelVersionMapping.swift
+[103/136] Compiling AusgabenPersistenz WiederholungsSerieMapping.swift
+[104/136] Compiling AusgabenPersistenz WiederholungsVorkommnisMapping.swift
+[105/196] Compiling AusgabenDomainTests SicherungTesthilfen.swift
+[106/196] Compiling AusgabenDomainTests SicherungsDateiFormatVersion2Tests.swift
+[107/196] Compiling AusgabenDomainTests SicherungsDateiTests.swift
+[108/196] Compiling AusgabenDomainTests ModulinfrastrukturTests.swift
+[109/196] Compiling AusgabenDomainTests PapierkorbBereinigungTests.swift
+[110/196] Compiling AusgabenDomainTests AenderungskennungsvergabeTests.swift
+[111/196] Compiling AusgabenDomainTests AuswertungTests.swift
+[112/196] Compiling AusgabenDomainTests AuswertungVorschauInvarianteTests.swift
+[113/196] Compiling AusgabenDomainTests AuswertungsFilterkontextTests.swift
+[114/196] Compiling AusgabenDomainTests ReferenzbestandGeneratorTests.swift
+[115/196] Compiling AusgabenDomainTests AuswertungszeitraumTests.swift
+[116/196] Compiling AusgabenDomainTests WiederholungsFaelligkeitsberechnungTests.swift
+[117/196] Compiling AusgabenDomainTests WiederholungsNichtNacherzeugtTests.swift
+[118/196] Compiling AusgabenDomainTests WiederholungsRegelAenderungTests.swift
+[119/196] Compiling AusgabenDomainTests WiederholungsErzeugungsLaufTests.swift
+[123/196] Compiling AusgabenDomainTests WiederholungsRegelAnlageTests.swift
+[124/196] Compiling AusgabenDomainTests WiederholungsRegelVersionTests.swift
+[125/202] Compiling AusgabenDomainTests ImportOrchestrierungTests.swift
+[126/202] Compiling AusgabenDomainTests ReferentielleValidierungTests.swift
+[130/202] Compiling AusgabenDomainTests SicherungsVerwaltungTests.swift
+[131/202] Compiling AusgabenDomainTests ZusammenfuehrungTests.swift
+[132/202] Compiling AusgabenDomainTests TerminankerAbleitungTests.swift
+[133/202] Compiling AusgabenDomainTests WiederholungsSpeicherFake.swift
+[134/202] Compiling AusgabenDomainTests WiederholungTesthilfen.swift
+[135/202] Compiling AusgabenDomainTests WiederholungsAusnahmeBearbeitungTests.swift
+[136/202] Compiling AusgabenDomainTests WiederholungsErzeugungTests.swift
+[137/202] Compiling AusgabenDomainTests HaendlerAnzeigeTests.swift
+[138/202] Compiling AusgabenDomainTests HaendlerTests.swift
+[139/202] Compiling AusgabenDomainTests KategorieTests.swift
+[140/202] Compiling AusgabenDomainTests Testhilfen.swift
+[141/202] Compiling AusgabenDomainTests UnterkategorieTests.swift
+[142/202] Compiling AusgabenDomainTests ZahlungsquelleTests.swift
+[143/202] Compiling AusgabenDomainTests AusgabenNutzungszaehlerTests.swift
+[144/202] Compiling AusgabenDomainTests UnterkategorieRepositoryVertragsTests.swift
+[145/202] Compiling AusgabenDomainTests ZahlungsquelleRepositoryVertragsTests.swift
+[146/202] Compiling AusgabenDomainTests AusgabeFassungGrabsteinTests.swift
+[147/202] Compiling AusgabenDomainTests EindeutigkeitsValidierungTests.swift
+[148/202] Compiling AusgabenDomainTests HaendlerLogoImportPruefungTests.swift
+[149/202] Compiling AusgabenDomainTests ImportKonfliktAnwendungTests.swift
+[154/202] Compiling AusgabenDomainTests LogoZuschnittTests.swift
+[155/202] Compiling AusgabenDomainTests SchnellhaendlerTests.swift
+[156/202] Compiling AusgabenDomainTests SchnellkategorienTests.swift
+[157/202] Compiling AusgabenDomainTests KalendertagTests.swift
+[158/202] Compiling AusgabenDomainTests KalenderzeitraumTests.swift
+[159/202] Compiling AusgabenDomainTests UhrUndKalenderProviderTests.swift
+[160/202] Compiling AusgabenDomainTests WiederholungsintervallTests.swift
+[161/202] Compiling AusgabenDomainTests StandardZahlungsquelleTests.swift
+[162/202] Compiling AusgabenDomainTests AusgabeTests.swift
+[163/202] Compiling AusgabenDomainTests EntitaetsMetadatenTests.swift
+[164/202] Compiling AusgabenDomainTests LogoKompressionTests.swift
+[165/202] Emitting module AusgabenPersistenz
+[173/202] Emitting module AusgabenDomainTests
+[174/203] Compiling AusgabenDomainTests WiederholungsRegelverwaltungTests.swift
+[175/203] Compiling AusgabenDomainTests WiederholungsSerieStatusTests.swift
+[176/203] Compiling AusgabenDomainTests WiederholungsSerieTests.swift
+[177/203] Compiling AusgabenDomainTests WiederholungsVorkommnisTests.swift
+[178/203] Compiling AusgabenDomainTests WiederholungsVorschauTests.swift
+[179/203] Compiling AusgabenDomainTests WiederholungspauseTests.swift
+[180/240] Compiling AusgabenPersistenzTests GrabsteinRepositoryPersistenzTests.swift
+[181/240] Compiling AusgabenPersistenzTests HaendlerLogoBereinigungPersistenzTests.swift
+[182/240] Compiling AusgabenPersistenzTests HaendlerLogoImportPersistenzTests.swift
+[183/240] Compiling AusgabenPersistenzTests HaendlerLogoStartpruefungTests.swift
+[184/240] Compiling AusgabenPersistenzTests Testkontext.swift
+[185/240] Compiling AusgabenPersistenzTests TransaktionsFehlerinjektionTests.swift
+[186/240] Compiling AusgabenPersistenzTests UnterkategorieRepositoryPersistenzTests.swift
+[187/240] Compiling AusgabenPersistenzTests SchemaV3FixtureDaten.swift
+[188/240] Compiling AusgabenPersistenzTests SchemaV4FixtureDaten.swift
+[189/240] Compiling AusgabenPersistenzTests SchemaV5FixtureDaten.swift
+[190/240] Compiling AusgabenPersistenzTests SicherungTesthilfen.swift
+[191/244] Compiling AusgabenPersistenzTests LeistungsMessung.swift
+[192/244] Compiling AusgabenPersistenzTests ReferenzbestandFixtureDaten.swift
+[193/244] Compiling AusgabenPersistenzTests SchemaV1FixtureDaten.swift
+[194/244] Compiling AusgabenPersistenzTests SchemaV2FixtureDaten.swift
+[195/244] Compiling AusgabenPersistenzTests ZahlungsquelleRepositoryPersistenzTests.swift
+[196/244] Compiling AusgabenPersistenzTests resource_bundle_accessor.swift
+[197/244] Compiling AusgabenDomainTests HaendlerLogoSpeicherTests.swift
+[198/244] Compiling AusgabenDomainTests HaendlerRepositoryVertragsTests.swift
+[199/244] Compiling AusgabenDomainTests KategorieRepositoryVertragsTests.swift
+[200/244] Compiling AusgabenDomainTests StammdatenEinrichtungTests.swift
+[201/244] Compiling AusgabenDomainTests SpeicherFake.swift
+[202/244] Compiling AusgabenPersistenzTests WiederholungsRegelAenderungPersistenzTests.swift
+[203/244] Compiling AusgabenPersistenzTests WiederholungsRegelAnlagePersistenzTests.swift
+[208/244] Compiling AusgabenPersistenzTests HaendlerRepositoryPersistenzTests.swift
+[209/244] Compiling AusgabenPersistenzTests HaendlerStandardkategorieUndLogoPersistenzTests.swift
+[210/244] Compiling AusgabenPersistenzTests ImportSchreiberPersistenzTests.swift
+[211/244] Compiling AusgabenPersistenzTests InstallationszustandSpeicherPersistenzTests.swift
+[213/244] Emitting module AusgabenPersistenzTests
+[218/244] Compiling AusgabenPersistenzTests AusgabenModelContainerMigrationssicherungTests.swift
+[219/244] Compiling AusgabenPersistenzTests AuswertungsPerformanceTests.swift
+[220/244] Compiling AusgabenPersistenzTests DurabilitaetUndNebenlaeufigkeitTests.swift
+[221/244] Compiling AusgabenPersistenzTests ErsteinrichtungAbschlussPersistenzTests.swift
+[222/244] Compiling AusgabenPersistenzTests WiederholungRepositoriesPersistenzTests.swift
+[223/244] Compiling AusgabenPersistenzTests WiederholungsAusnahmeBearbeitungPersistenzTests.swift
+[224/244] Compiling AusgabenPersistenzTests WiederholungsErzeugungPersistenzTests.swift
+[225/244] Compiling AusgabenPersistenzTests WiederholungsErzeugungsLaufPersistenzTests.swift
+[226/244] Compiling AusgabenPersistenzTests AtomaritaetTests.swift
+[227/244] Compiling AusgabenPersistenzTests AusgabeErfassungPersistenzTests.swift
+[228/244] Compiling AusgabenPersistenzTests AusgabeMappingFehlerTests.swift
+[229/244] Compiling AusgabenPersistenzTests AusgabeRepositoryPersistenzTests.swift
+[230/244] Compiling AusgabenPersistenzTests AusgabenListeExistenzpruefungPerformanceTests.swift
+[238/244] Compiling AusgabenPersistenzTests UpdateFaehigkeitTests.swift
+[239/244] Compiling AusgabenPersistenzTests KategorieRepositoryPersistenzTests.swift
+[240/244] Compiling AusgabenPersistenzTests MigrationTests.swift
+[241/244] Compiling AusgabenPersistenzTests StandardZahlungsquelleImportPersistenzTests.swift
+[242/244] Compiling AusgabenPersistenzTests StandardZahlungsquellePersistenzTests.swift
+[243/246] Compiling AusgabenPackageTests runner.swift
+[244/246] Emitting module AusgabenPackageTests
+[244/245] Linking AusgabenPackageTests
+Build complete! (11.18s)
+Test Suite 'Selected tests' started at 2026-09-06 20:46:50.829.
+Test Suite 'AusgabenPackageTests.xctest' started at 2026-09-06 20:46:50.831.
+Test Suite 'AusgabenPackageTests.xctest' passed at 2026-09-06 20:46:50.831.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-09-06 20:46:50.831.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.003) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite "Händlerlogos – Import und Sicherung" started.
+◇ Test "T-23: Export/Wiederherstellung rekonstruieren Kategorie, Standardkategorie, Symbol und Logodatei bitgleich" started.
+✔ Test "T-23: Export/Wiederherstellung rekonstruieren Kategorie, Standardkategorie, Symbol und Logodatei bitgleich" passed after 0.035 seconds.
+◇ Test "Eine Sicherung ohne Logos bleibt gültig und erzeugt keine Dateien" started.
+✔ Test "Eine Sicherung ohne Logos bleibt gültig und erzeugt keine Dateien" passed after 0.010 seconds.
+◇ Test "T-24: Ein nicht schreibbares Logoverzeichnis lässt den Datenbestand vollständig und meldet jeden Händler" started.
+✔ Test "T-24: Ein nicht schreibbares Logoverzeichnis lässt den Datenbestand vollständig und meldet jeden Händler" passed after 0.011 seconds.
+◇ Test "T-24: Ein beschädigter Eintrag wird gemeldet, während die übrigen Logos live werden" started.
+✔ Test "T-24: Ein beschädigter Eintrag wird gemeldet, während die übrigen Logos live werden" passed after 0.012 seconds.
+◇ Test "Bei vollständigem Erfolg wird der zurückgestellte Bestand entfernt" started.
+✔ Test "Bei vollständigem Erfolg wird der zurückgestellte Bestand entfernt" passed after 0.011 seconds.
+◇ Test "T-24a: Ein erneuter Import derselben Sicherung repariert jeden erzwungenen Teilfehler" started.
+✔ Test "T-24a: Ein erneuter Import derselben Sicherung repariert jeden erzwungenen Teilfehler" passed after 0.013 seconds.
+◇ Test "T-24a: Ein erneuter Import stellt eine gelöschte und eine beschädigte Live-Datei wieder her" started.
+✔ Test "T-24a: Ein erneuter Import stellt eine gelöschte und eine beschädigte Live-Datei wieder her" passed after 0.015 seconds.
+◇ Test "T-24b: Ein Fehler beim Datenbankschreiben lässt Deskriptoren und Live-Dateien exakt unverändert" started.
+✔ Test "T-24b: Ein Fehler beim Datenbankschreiben lässt Deskriptoren und Live-Dateien exakt unverändert" passed after 0.010 seconds.
+◇ Test "T-32: Gewinnt die eingehende Händlerfassung, wird ihre Logodatei live" started.
+✔ Test "T-32: Gewinnt die eingehende Händlerfassung, wird ihre Logodatei live" passed after 0.014 seconds.
+◇ Test "T-32: Gewinnt die lokale Fassung, bleibt ihre Datei unangetastet und die eingehende hinterlässt keine Spur" started.
+✔ Test "T-32: Gewinnt die lokale Fassung, bleibt ihre Datei unangetastet und die eingehende hinterlässt keine Spur" passed after 0.011 seconds.
+◇ Test "T-32: Beim Zusammenführen wird das Live-Verzeichnis nicht zurückgestellt" started.
+✔ Test "T-32: Beim Zusammenführen wird das Live-Verzeichnis nicht zurückgestellt" passed after 0.011 seconds.
+◇ Test "B-1: Ein „beide behalten"-Duplikat erhält die eingehenden Logobytes unter seiner neuen ID" started.
+✔ Test "B-1: Ein „beide behalten"-Duplikat erhält die eingehenden Logobytes unter seiner neuen ID" passed after 0.012 seconds.
+◇ Test "B-2: Scheitert das Lesen des Endbestands nach dem Commit, ist das ein Berichtszustand, kein Fehler" started.
+✔ Test "B-2: Scheitert das Lesen des Endbestands nach dem Commit, ist das ein Berichtszustand, kein Fehler" passed after 0.009 seconds.
+◇ Test "B-3: Ein gescheiterter Eintrag wird genau einmal gemeldet, nicht mehrfach" started.
+✔ Test "B-3: Ein gescheiterter Eintrag wird genau einmal gemeldet, nicht mehrfach" passed after 0.010 seconds.
+◇ Test "B-5: Ein gescheitertes Zurückstellen ist ein eigener Zustand, kein Fehler je Händler" started.
+✔ Test "B-5: Ein gescheitertes Zurückstellen ist ein eigener Zustand, kein Fehler je Händler" passed after 0.011 seconds.
+◇ Test "Ein Logo zu einem Händler, den die Datei nicht kennt, wird gemeldet und erzeugt keine Datei" started.
+✔ Test "Ein Logo zu einem Händler, den die Datei nicht kennt, wird gemeldet und erzeugt keine Datei" passed after 0.010 seconds.
+◇ Test "Zwei Einträge für denselben Händler erzeugen keine Live-Datei und werden gemeldet" started.
+✔ Test "Zwei Einträge für denselben Händler erzeugen keine Live-Datei und werden gemeldet" passed after 0.009 seconds.
+◇ Test "Der Export meldet eine fehlende Logodatei namentlich, sichert den übrigen Bestand aber vollständig" started.
+✔ Test "Der Export meldet eine fehlende Logodatei namentlich, sichert den übrigen Bestand aber vollständig" passed after 0.006 seconds.
+◇ Test "Der Export meldet eine prüfsummenfalsche Logodatei, statt sie mitzusichern" started.
+✔ Test "Der Export meldet eine prüfsummenfalsche Logodatei, statt sie mitzusichern" passed after 0.005 seconds.
+✔ Suite "Händlerlogos – Import und Sicherung" passed after 0.235 seconds.
+◇ Suite "T-45/T-46 – Update-Fähigkeit nach Wegfall der Ersteinrichtung" started.
+◇ Test "T-45: Zweiter Start auf befülltem SchemaV6-Bestand erhält den vollständigen Bestand unverändert" started.
+✔ Test "T-45: Zweiter Start auf befülltem SchemaV6-Bestand erhält den vollständigen Bestand unverändert" passed after 0.073 seconds.
+◇ Test "T-46: Drei aufeinanderfolgende Öffnungszyklen verändern den vollständigen Bestand nicht" started.
+✔ Test "T-46: Drei aufeinanderfolgende Öffnungszyklen verändern den vollständigen Bestand nicht" passed after 0.029 seconds.
+✔ Suite "T-45/T-46 – Update-Fähigkeit nach Wegfall der Ersteinrichtung" passed after 0.102 seconds.
+✔ Test run with 21 tests in 2 suites passed after 0.338 seconds.

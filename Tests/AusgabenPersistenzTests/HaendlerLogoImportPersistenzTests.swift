@@ -67,6 +67,7 @@ struct HaendlerLogoImportPersistenzTests {
         id: UUID = UUID(),
         name: String,
         daten: Data,
+        standardKategorieID: UUID? = nil,
         revision: Int64 = 1,
         geraeteID: UUID = UUID()
     ) async throws -> Haendler {
@@ -77,6 +78,7 @@ struct HaendlerLogoImportPersistenzTests {
                 metadaten: try testFassungMetadaten(
                     id: id, revision: revision, geraeteID: geraeteID, tag: try heute()),
                 anzeigename: name,
+                standardKategorieID: standardKategorieID,
                 logo: deskriptor
             ),
             heute: try heute()
@@ -159,12 +161,24 @@ struct HaendlerLogoImportPersistenzTests {
 
     // MARK: - T-23: Vollständiger Rundlauf in eine leere Installation
 
-    @Test("T-23: Export und Wiederherstellung rekonstruieren Händler, Deskriptor und Logodatei bitgleich")
+    @Test("T-23: Export/Wiederherstellung rekonstruieren Kategorie, Standardkategorie, Symbol und Logodatei bitgleich")
     func testVollstaendigerRundlauf() async throws {
         let quelle = try neueInstallation()
         let ziel = try neueInstallation()
         let logodaten = bytes(0xA1, 4_096)
-        let mitLogo = try await haendlerMitLogo(in: quelle, name: "Edeka", daten: logodaten)
+
+        // I-9/B-2: Ein echter Rundlauf mit Kategorie und einem Händler, dessen `standardKategorieID`
+        // auf diese Kategorie zeigt – ein Test ohne eine tatsächlich referenzierte Kategorie hätte
+        // eine falsch (z. B. auf `nil` statt der ursprünglichen ID) wiederhergestellte
+        // Standardkategorie nicht aufgedeckt.
+        let kategorieRepo: any KategorieRepository = quelle.speicher
+        let lebensmittelMetadaten = try testFassungMetadaten(revision: 1, geraeteID: UUID(), tag: try heute())
+        let lebensmittel = try await kategorieRepo.speichern(
+            Kategorie(metadaten: lebensmittelMetadaten, name: "Lebensmittel", sortierung: 0),
+            heute: try heute()
+        )
+        let mitLogo = try await haendlerMitLogo(
+            in: quelle, name: "Edeka", daten: logodaten, standardKategorieID: lebensmittel.metadaten.id)
         let repo: any HaendlerRepository = quelle.speicher
         let mitSymbol = try await repo.speichern(
             try Haendler(
@@ -188,7 +202,12 @@ struct HaendlerLogoImportPersistenzTests {
         #expect(bericht.istVollstaendig)
         #expect(bericht.uebernommen == 1)
 
+        let zielKategorieRepo: any KategorieRepository = ziel.speicher
+        let zielKategorie = try #require(await zielKategorieRepo.finden(id: lebensmittel.metadaten.id))
+        #expect(zielKategorie.name == "Lebensmittel")
+
         let zielHaendler = try await gelesenerHaendler(ziel, mitLogo.metadaten.id)
+        #expect(zielHaendler.standardKategorieID == lebensmittel.metadaten.id)
         #expect(zielHaendler.logo == mitLogo.logo)
         #expect(try Data(contentsOf: ziel.liveURL(mitLogo.metadaten.id)) == logodaten)
         let zielDeskriptor = try #require(zielHaendler.logo)

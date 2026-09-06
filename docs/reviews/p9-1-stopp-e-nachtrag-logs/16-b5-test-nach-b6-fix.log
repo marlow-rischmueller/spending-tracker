@@ -1,0 +1,62 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Ausgaben.xcodeproj -scheme Ausgaben -destination "platform=iOS Simulator,name=iPhone 17" -parallel-testing-enabled NO "-only-testing:AusgabenUITests/ErfassungUITests/testTastaturLaesstSichBeiLeeremBetragOhneEingabeUndOhneSpeichernSchliessen"
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  Ausgaben: /Users/marlow/Documents/Bewerbungen/app_coding_test @ local
+
+2026-09-06 20:33:57.484 xcodebuild[69710:3500873] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-09-06 20:34:11.806685+0200 AusgabenUITests-Runner[69926:3502967] [Default] Running tests...
+2026-09-06 20:34:11.838349+0200 AusgabenUITests-Runner[69926:3503044] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-09-06 20:34:11.880054+0200 AusgabenUITests-Runner[69926:3503041] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+objc[69926]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x1071a4310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x1065cc398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-09-06 20:34:15.126.
+Test Suite 'AusgabenUITests.xctest' started at 2026-09-06 20:34:15.126.
+Test Suite 'ErfassungUITests' started at 2026-09-06 20:34:15.126.
+Test Case '-[AusgabenUITests.ErfassungUITests testTastaturLaesstSichBeiLeeremBetragOhneEingabeUndOhneSpeichernSchliessen]' started.
+    t =     0.00s Start Test at 2026-09-06 20:34:15.127
+    t =     0.12s Set Up
+    t =     0.12s Open com.marlow.ausgaben
+    t =     0.12s     Launch com.marlow.ausgaben
+2026-09-06 20:34:15.301 xcodebuild[69710:3500873] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-06 20:34:15.301 xcodebuild[69710:3500873] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.83s         Setting up automation session
+    t =     3.60s         Wait for com.marlow.ausgaben to idle
+    t =     4.91s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =     5.93s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =     5.93s         Checking existence of `"erfassung.betrag" TextField`
+    t =     6.03s Find the "erfassung.betrag" TextField
+    t =     6.07s Waiting 2.0s for "erfassung.betrag.tastatur_fertig" Button to exist
+    t =     7.08s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag.tastatur_fertig" Button`
+    t =     7.08s         Checking existence of `"erfassung.betrag.tastatur_fertig" Button`
+    t =     7.13s Tap "erfassung.betrag.tastatur_fertig" Button
+    t =     7.13s     Wait for com.marlow.ausgaben to idle
+    t =     7.14s     Find the "erfassung.betrag.tastatur_fertig" Button
+    t =     7.18s     Check for interrupting elements affecting "erfassung.betrag.tastatur_fertig" Button
+    t =     7.23s     Synthesize event
+    t =     7.65s     Wait for com.marlow.ausgaben to idle
+    t =     8.44s Checking existence of `"erfassung.betrag.tastatur_fertig" Button`
+    t =     8.47s Find the "erfassung.betrag" TextField
+    t =     8.49s Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =     8.52s Find the "erfassung.weitere_details" Button
+    t =     8.54s Tear Down
+Test Case '-[AusgabenUITests.ErfassungUITests testTastaturLaesstSichBeiLeeremBetragOhneEingabeUndOhneSpeichernSchliessen]' passed (8.786 seconds).
+Test Suite 'ErfassungUITests' passed at 2026-09-06 20:34:23.915.
+	 Executed 1 test, with 0 failures (0 unexpected) in 8.786 (8.789) seconds
+Test Suite 'AusgabenUITests.xctest' passed at 2026-09-06 20:34:23.917.
+	 Executed 1 test, with 0 failures (0 unexpected) in 8.786 (8.791) seconds
+Test Suite 'Selected tests' passed at 2026-09-06 20:34:23.918.
+	 Executed 1 test, with 0 failures (0 unexpected) in 8.786 (8.792) seconds
+2026-09-06 20:34:24.234 xcodebuild[69710:3500873] [MT] IDETestOperationsObserverDebug: 25.805 elapsed -- Testing started completed.
+2026-09-06 20:34:24.234 xcodebuild[69710:3500873] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-09-06 20:34:24.234 xcodebuild[69710:3500873] [MT] IDETestOperationsObserverDebug: 25.805 sec, +25.805 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Logs/Test/Test-Ausgaben-2026.09.06_20-33-57-+0200.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

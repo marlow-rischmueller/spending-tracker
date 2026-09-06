@@ -726,6 +726,16 @@ final class AuswertungenUITests: XCTestCase {
 
     /// Legt über das Detailformular („Weitere Details“) eine Ausgabe mit einem per Freitext neu
     /// angelegten Händler an – analog `ErfassungDetailUITests.testHaendlerVorschlagWirdBewusstUebernommen`.
+    ///
+    /// Wird von `testAuswertungenHaendlerverteilungUmschaltungOhneHaendlerUndWeitere` achtmal in Folge
+    /// mit derselben aktiven Kategorie „Sonstiges“ aufgerufen (interner Opus-Diffreview, P9.1 Stopp E,
+    /// Nachbesserung B-6, Befund B-7): Ab dem zweiten Durchlauf hat der zuvor per Freitext angelegte
+    /// Händler durch B-1 (E-2) bereits eine `standardKategorieID` und erfüllt damit die
+    /// Schnellzugriffs-Voraussetzung (I-2) – die Händlerzeile (E-12) erscheint, und ein Tipp direkt auf
+    /// „Weitere Details“ bei weiterhin geöffneter Tastatur träfe dieselbe B-6-Platzgrenze, die
+    /// `ErfassungUITests`/`ErfassungDetailUITests` bereits über den B-5-Ausstieg umgehen. Dieselbe
+    /// Umgehung hier: Die Tastatur schließt zuerst ausdrücklich über „Fertig“, bevor „Weitere Details“
+    /// angetippt wird – der reale Bedienweg, keine Abschwächung der Prüfung.
     @MainActor
     private func erfasseMitHaendler(betrag: String, kategorie: String, haendler: String, in app: XCUIApplication) {
         let erfassungTab = app.tabBars.buttons["Erfassung"]
@@ -736,6 +746,13 @@ final class AuswertungenUITests: XCTestCase {
         XCTAssertTrue(betragFeld.waitForExistence(timeout: 3))
         betragFeld.tap()
         betragFeld.typeText(betrag)
+
+        let tastaturFertig = app.buttons["erfassung.betrag.tastatur_fertig"]
+        XCTAssertTrue(
+            tastaturFertig.waitForExistence(timeout: 2),
+            "Bei fokussiertem Betragsfeld muss der Tastaturausstieg „Fertig“ verfügbar sein (B-5)."
+        )
+        tastaturFertig.tap()
         app.buttons["erfassung.weitere_details"].tap()
         let kategoriePicker = app.descendants(matching: .any)["erfassung.detail.kategorie"]
         XCTAssertTrue(kategoriePicker.waitForExistence(timeout: 3))

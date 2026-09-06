@@ -90,6 +90,11 @@ struct ErfassungDetailAnsicht: View {
     }
     @FocusState private var fokussiertesFeld: FormFeld?
 
+    /// B-4: fester Höhenrahmen der Händler-Vorschlagsliste bei fokussiertem Feld (~drei Zeilen sichtbar,
+    /// weitere Treffer scrollbar) – unabhängig von der tatsächlichen Trefferzahl, siehe Kommentar an der
+    /// Aufrufstelle in `formInhalt`.
+    private static let haendlerVorschlaegeHoehe: CGFloat = 132
+
     init(
         modus: Modus,
         repositories: AppRepositories,
@@ -297,9 +302,26 @@ struct ErfassungDetailAnsicht: View {
                     .focused($fokussiertesFeld, equals: .haendler)
                     .id(FormFeld.haendler)
                     .accessibilityIdentifier("erfassung.detail.haendler")
-                ForEach(haendlerVorschlaege, id: \.metadaten.id) { vorschlag in
-                    Button(vorschlag.anzeigename) { haendlerVorschlagWaehlen(vorschlag) }
-                        .accessibilityIdentifier("erfassung.detail.haendler.vorschlag")
+                // B-4 (P9.1 Stopp E, Gerätebefund): Solange das Händlerfeld fokussiert ist, bekommt die
+                // Vorschlagsliste einen **festen** Höhenrahmen (`haendlerVorschlaegeHoehe`) statt einer
+                // mit der Trefferzahl mitwachsenden/schrumpfenden `ForEach`-Zeilenzahl – genau die unten
+                // in `formInhalt` identifizierte, am Gerät bestätigte Ursache dafür, dass `Form`s
+                // eingebaute Tastatur-Ausweichlogik das Feld nicht zuverlässig sichtbar hielt. Der
+                // Rahmen bleibt bei null, einem oder vielen Vorschlägen strukturell dieselbe eine
+                // „Zeile" der `Form` – nur sein Inhalt scrollt bei mehr als drei Treffern. Außerhalb des
+                // Fokus entfällt der Rahmen vollständig, damit das Bearbeiten-Formular ohne aktive
+                // Eingabe keinen dauerhaften Leerraum zeigt.
+                if fokussiertesFeld == .haendler {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            ForEach(haendlerVorschlaege, id: \.metadaten.id) { vorschlag in
+                                Button(vorschlag.anzeigename) { haendlerVorschlagWaehlen(vorschlag) }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .accessibilityIdentifier("erfassung.detail.haendler.vorschlag")
+                            }
+                        }
+                    }
+                    .frame(height: Self.haendlerVorschlaegeHoehe)
                 }
             }
 
@@ -330,20 +352,20 @@ struct ErfassungDetailAnsicht: View {
                 }
             }
         }
-        // D-7: Untersuchung der View-Hierarchie ergab als wahrscheinlichste Ursache das
-        // dynamisch wachsende/schrumpfende `ForEach(haendlerVorschlaege, ...)` unmittelbar unter
-        // dem Händlerfeld – bei jedem Tastendruck lädt `haendlerVorschlaegeLaden(fuer:)` neu und
-        // ändert damit die Zeilenzahl der `Form`, während die Tastatur eingeblendet ist. Diese
-        // Layoutverschiebung während der aktiven Eingabe kann die automatische
-        // Tastatur-Ausweichlogik von `Form` aus der Spur bringen, insbesondere für Felder in
-        // späteren Sections (Händler, Notiz). Der `ScrollViewReader` korrigiert das deterministisch
-        // über den Fokuszustand statt über einen zeitbasierten Workaround: einmal bei jedem
-        // Fokuswechsel und zusätzlich, wenn sich die Vorschlagsliste ändert, während das
-        // Händlerfeld weiterhin fokussiert ist. Die bestehenden Regressionstests
-        // (`ErfassungDetailUITests`) durchlaufen weiterhin Fokus/Eingabe auf Händler- und Notizfeld
-        // erfolgreich – ob das *sichtbare* Verschwinden hinter der Tastatur behoben ist, kann der
-        // Simulator strukturell nicht zeigen (kein reales Tastatur-Layout, R-5); die Bestätigung
-        // steht am Gerät aus (G-5).
+        // D-7/B-4 (P9.1 Stopp E): Die ursprüngliche Untersuchung der View-Hierarchie hatte als
+        // wahrscheinlichste Ursache das dynamisch wachsende/schrumpfende `ForEach(haendlerVorschlaege,
+        // ...)` unmittelbar unter dem Händlerfeld vermutet – bei jedem Tastendruck lädt
+        // `haendlerVorschlaegeLaden(fuer:)` neu und änderte damit die Zeilenzahl der `Form`, während
+        // die Tastatur eingeblendet war. Die Gerätenachprüfung in Schritt 11 Phase 2 bestätigte genau
+        // dieses Verschwinden hinter der Tastatur. Behoben durch den festen Höhenrahmen der
+        // Vorschlagsliste oben (`haendlerVorschlaegeHoehe`): Die Zeilenzahl der `Form` ändert sich jetzt
+        // während der aktiven Eingabe nicht mehr, unabhängig von der Trefferzahl. Der `ScrollViewReader`
+        // bleibt als zusätzliche, weiterhin rein zustandsgebundene Korrektur bestehen (kein
+        // zeitbasierter Workaround) – einmal bei jedem Fokuswechsel und zusätzlich, falls sich die
+        // Vorschlagsliste dennoch ändert, während das Händlerfeld fokussiert bleibt. Die bestehenden
+        // Regressionstests (`ErfassungDetailUITests`) durchlaufen weiterhin Fokus/Eingabe auf Händler-
+        // und Notizfeld erfolgreich; die abschließende Sichtbarkeitsbestätigung über der echten
+        // Gerätetastatur ist Gegenstand der gezielten Nachprüfung zu B-4 (kein Simulatornachweis, R-5).
         .onChange(of: fokussiertesFeld) { _, neuesFeld in
             guard let neuesFeld else { return }
             withAnimation {
@@ -453,9 +475,14 @@ struct ErfassungDetailAnsicht: View {
                 var neuerHaendlerWert: Haendler?
                 let getrimmterHaendlerText = haendlerText.trimmingCharacters(in: .whitespacesAndNewlines)
                 if endgueltigeHaendlerID == nil, !getrimmterHaendlerText.isEmpty {
+                    // E-2: Die im Formular gewählte Kategorie wird als Standardkategorie-Vorbelegung
+                    // (E-1) auf den neu angelegten Händler übertragen – nur bei der Neuanlage, ein
+                    // bereits bestehender, per Vorschlag ausgewählter Händler (oben in
+                    // `endgueltigeHaendlerID`) bleibt davon unberührt.
                     let neuerHaendler = try Haendler(
                         metadaten: .neuAngelegt(heute: heute),
-                        anzeigename: getrimmterHaendlerText
+                        anzeigename: getrimmterHaendlerText,
+                        standardKategorieID: kategorieID
                     )
                     neuerHaendlerWert = neuerHaendler
                     endgueltigeHaendlerID = neuerHaendler.metadaten.id

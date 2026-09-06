@@ -153,6 +153,17 @@
         }
       }
     },
+    "allgemein.fertig": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig"
+          }
+        }
+      }
+    },
     "allgemein.ok": {
       "extractionState": "manual",
       "localizations": {

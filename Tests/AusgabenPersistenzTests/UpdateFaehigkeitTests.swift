@@ -8,22 +8,43 @@ import Testing
 /// Einrichtungsbildschirms: Ein bereits befüllter `SchemaV6`-Bestand wird geschlossen und über einen
 /// komplett frischen `SwiftDataSpeicher` an derselben Store-Datei erneut geöffnet; anschließend
 /// laufen alle zu diesem Zeitpunkt existierenden Startpfade (Ersteinrichtung, Papierkorb-Bereinigung,
-/// Wiederholungslauf – Verwaisten-Bereinigung existiert erst ab Schritt 7 und ist hier bewusst nicht
-/// enthalten). T-44 (Migration `SchemaV5` → `SchemaV6`) existiert bereits seit Schritt 3 in
-/// `MigrationTests.swift` und wird hier nicht wiederholt: Der Ausgangsbestand entsteht direkt in
-/// `SchemaV6`, keine Migration im Spiel.
+/// Wiederholungslauf, sowie – seit Schritt 8 tatsächlich produktiv verdrahtet, siehe
+/// `AusgabenApp.initialisieren()` – der P4-Logo-Abgleich `HaendlerLogoStartpruefung` und die
+/// anschließende Verwaisten-Bereinigung `HaendlerLogoBereinigung`, in genau dieser Reihenfolge). T-44
+/// (Migration `SchemaV5` → `SchemaV6`) existiert bereits seit Schritt 3 in `MigrationTests.swift` und
+/// wird hier nicht wiederholt: Der Ausgangsbestand entsteht direkt in `SchemaV6`, keine Migration im
+/// Spiel.
 ///
-/// Die Fixture bildet für jeden der drei tatsächlich aufgerufenen Startpfade eine repräsentative
-/// Zeile ab: eine bestehende aktive Ausgabe, eine Papierkorb-Ausgabe **innerhalb** der 30-Tage-Frist
-/// (Papierkorb-Bereinigung darf sie nicht anfassen) und eine Wiederholungsserie mit Startdatum in der
-/// Zukunft gegenüber dem festen `heute()` (Wiederholungslauf erzeugt keinen neuen Termin). Der
-/// Vergleich ist deshalb ein reiner Bestandserhalt-Nachweis, kein neuer Test der
-/// Wiederholungs-/Bereinigungslogik selbst (die decken `WiederholungsErzeugungPersistenzTests`/
-/// `PapierkorbBereinigungTests` bereits ab) und keine Logo-Dateiverwaltung (nur der Deskriptor, keine
-/// Bilddatei – die kommt erst Schritt 7).
+/// Die Fixture bildet für jeden der tatsächlich aufgerufenen Startpfade eine repräsentative Zeile ab:
+/// eine bestehende aktive Ausgabe, eine Papierkorb-Ausgabe **innerhalb** der 30-Tage-Frist
+/// (Papierkorb-Bereinigung darf sie nicht anfassen), eine Wiederholungsserie mit Startdatum in der
+/// Zukunft gegenüber dem festen `heute()` (Wiederholungslauf erzeugt keinen neuen Termin) sowie ein
+/// Händler mit Standardkategorie und einer **echten**, über `DateibasierterHaendlerLogoSpeicher`
+/// geschriebenen Logodatei in einem eigenen isolierten Basisverzeichnis (kein Fake-Deskriptor ohne
+/// zugehörige Datei – sonst würde der P4-Abgleich hier stets eine Lücke melden). Der Vergleich ist
+/// deshalb ein reiner Bestandserhalt-Nachweis, kein neuer Test der Wiederholungs-/
+/// Bereinigungs-/Logo-Abgleichslogik selbst (die decken `WiederholungsErzeugungPersistenzTests`,
+/// `PapierkorbBereinigungTests` und `HaendlerLogoStartpruefungTests` bereits ab).
 @Suite("T-45/T-46 – Update-Fähigkeit nach Wegfall der Ersteinrichtung")
 struct UpdateFaehigkeitTests {
     private func heute() throws -> Kalendertag { try Kalendertag(jahr: 2026, monat: 9, tag: 4) }
+    private func logoBytes(_ fuellwert: UInt8, _ anzahl: Int = 2_048) -> Data {
+        Data(repeating: fuellwert, count: anzahl)
+    }
+    private func existiert(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
+    private func liveLogoURL(logoBasis: URL, _ haendlerID: UUID) -> URL {
+        logoBasis
+            .appendingPathComponent(DateibasierterHaendlerLogoSpeicher.liveVerzeichnisname)
+            .appendingPathComponent("\(haendlerID.uuidString).jpg")
+    }
+
+    /// Ausgangszustand eines geschlossenen Bestands: Store-Datei, isoliertes Logo-Basisverzeichnis und
+    /// die feste ID des Testhändlers (für die Datei-/Deskriptorprüfung vor und nach dem Neustart).
+    private struct GeschlossenerBestand {
+        let storeURL: URL
+        let logoBasis: URL
+        let haendlerID: UUID
+    }
 
     /// Baut einen kleinen, aber repräsentativen `SchemaV6`-Bestand direkt über die reguläre
     /// Repository-Schicht (keine Migration im Spiel, also kein Grund für die rohe
@@ -33,10 +54,11 @@ struct UpdateFaehigkeitTests {
     /// Termin. `speicher`/`container` verlassen den Gültigkeitsbereich der Funktion, bevor die URL
     /// zurückkommt – SwiftData bietet kein explizites Schließen, der nächste Zugriff öffnet die Datei
     /// über einen komplett neuen `ModelContainer` (`startpfadeAusfuehren(an:)`).
-    private func geschlossenerSchemaV6Store() async throws -> URL {
+    private func geschlossenerSchemaV6Store() async throws -> GeschlossenerBestand {
         let verzeichnis = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: verzeichnis, withIntermediateDirectories: true)
         let url = verzeichnis.appendingPathComponent("t45-t46-update-faehigkeit.store")
+        let logoBasis = verzeichnis.appendingPathComponent("Logos")
         let tag = try heute()
 
         let speicher = SwiftDataSpeicher(container: try AusgabenModelContainer.erzeugeAnURL(url))
@@ -45,6 +67,13 @@ struct UpdateFaehigkeitTests {
         let haendlerRepo: any HaendlerRepository = speicher
         let ausgabeRepo: any AusgabeRepository = speicher
         let regelAnlage: any WiederholungsRegelAnlage = speicher
+        let haendlerID = UUID()
+        let logos = try DateibasierterHaendlerLogoSpeicher(basisverzeichnis: logoBasis)
+        // Echte Logodatei statt eines freihändig konstruierten Deskriptors: Der P4-Abgleich
+        // (`HaendlerLogoStartpruefung`, unten in `startpfadeAusfuehren`) vergleicht Deskriptor gegen
+        // tatsächlich vorhandene Datei – ein Deskriptor ohne Datei würde dort stets als Lücke erkannt.
+        let logoDeskriptor = try await logos.schreiben(
+            haendlerID: haendlerID, daten: logoBytes(0xA5), kantenlaenge: 512)
 
         let lebensmittel = try await kategorieRepo.speichern(
             Kategorie(metadaten: try testMetadaten(tag: tag), name: "Lebensmittel", sortierung: 0),
@@ -65,10 +94,10 @@ struct UpdateFaehigkeitTests {
         try await zahlungsquelleRepo.standardZahlungsquelleSetzen(id: girokonto.metadaten.id, heute: tag)
         _ = try await haendlerRepo.speichern(
             Haendler(
-                metadaten: try testMetadaten(tag: tag),
+                metadaten: try testMetadaten(id: haendlerID, tag: tag),
                 anzeigename: "Edeka",
                 standardKategorieID: lebensmittel.metadaten.id,
-                logo: HaendlerLogo(format: "jpeg", kantenlaenge: 512, byteGroesse: 12_345, pruefsumme: "deadbeef")
+                logo: logoDeskriptor
             ),
             heute: tag
         )
@@ -115,15 +144,20 @@ struct UpdateFaehigkeitTests {
             heute: tag
         )
 
-        return url
+        return GeschlossenerBestand(storeURL: url, logoBasis: logoBasis, haendlerID: haendlerID)
     }
 
-    /// Führt die zu diesem Zeitpunkt existierenden App-Start-Pfade gegen `url` aus – dasselbe Muster
-    /// wie `AusgabenApp.initialisieren()` bei jedem echten Start: automatische Ersteinrichtung
-    /// (garantiertes No-op bei nicht-leerem Kategorienbestand, I-11), Papierkorb-Bereinigung,
-    /// Wiederholungslauf.
-    private func startpfadeAusfuehren(an url: URL) async throws -> Bestandsabbild {
-        let speicher = SwiftDataSpeicher(container: try AusgabenModelContainer.erzeugeAnURL(url))
+    /// Führt die zu diesem Zeitpunkt existierenden App-Start-Pfade gegen den geschlossenen Bestand aus
+    /// – dasselbe Muster wie `AusgabenApp.initialisieren()` bei jedem echten Start: automatische
+    /// Ersteinrichtung (garantiertes No-op bei nicht-leerem Kategorienbestand, I-11),
+    /// Papierkorb-Bereinigung, Wiederholungslauf, P4-Logo-Abgleich und anschließende
+    /// Verwaisten-Bereinigung – in genau der Reihenfolge, in der `AusgabenApp.swift` sie im
+    /// gemeinsamen Hintergrund-Task aufruft. Anders als dort (`try?`, Best-Effort) läuft hier ohne
+    /// Fehlerunterdrückung: Ein Fehlschlag soll den Test sichtbar scheitern lassen, nicht still
+    /// verschwinden.
+    private func startpfadeAusfuehren(an bestand: GeschlossenerBestand) async throws -> Bestandsabbild {
+        let speicher = SwiftDataSpeicher(container: try AusgabenModelContainer.erzeugeAnURL(bestand.storeURL))
+        let logos = try DateibasierterHaendlerLogoSpeicher(basisverzeichnis: bestand.logoBasis)
         let heute = try heute()
 
         let hatEingerichtet = try await StammdatenEinrichtung(abschluss: speicher).abschliessen(
@@ -139,6 +173,16 @@ struct UpdateFaehigkeitTests {
         let ergebnis = try await wiederholungsErzeugungsLauf.durchfuehren(heute: heute)
         let keinTerminFaellig = ergebnis.neueAusgabenJeSerie.values.allSatisfy { $0.isEmpty }
         #expect(keinTerminFaellig, "Kein Termin darf bei diesem `heute` fällig sein.")
+
+        let logoBefund = try await HaendlerLogoStartpruefung().pruefen(
+            haendlerRepository: speicher, logoSpeicher: logos)
+        #expect(logoBefund.istVollstaendig, "Die echte Logodatei muss zum Deskriptor passen, keine Lücke.")
+        let logoBereinigung = try await HaendlerLogoBereinigung().bereinigen(
+            haendlerRepository: speicher, logoSpeicher: logos)
+        #expect(
+            logoBereinigung == .bereinigt(anzahl: 0),
+            "Es gibt keine verwaiste Logodatei – die Bereinigung darf nichts entfernen."
+        )
 
         return try await bestandsabbild(speicher)
     }
@@ -184,14 +228,23 @@ struct UpdateFaehigkeitTests {
         "T-45: Zweiter Start auf befülltem SchemaV6-Bestand erhält den vollständigen Bestand unverändert"
     )
     func testZweiterStartAufBefuelltemBestandVeraendertNichts() async throws {
-        let url = try await geschlossenerSchemaV6Store()
+        let bestand = try await geschlossenerSchemaV6Store()
         let baseline = try await bestandsabbild(
-            SwiftDataSpeicher(container: try AusgabenModelContainer.erzeugeAnURL(url))
+            SwiftDataSpeicher(container: try AusgabenModelContainer.erzeugeAnURL(bestand.storeURL))
         )
+        let logoURL = liveLogoURL(logoBasis: bestand.logoBasis, bestand.haendlerID)
+        let logodatenVorNeustart = try Data(contentsOf: logoURL)
+        #expect(existiert(logoURL), "Vor dem Neustart muss die echte Logodatei bereits vorliegen.")
 
-        let nachStartpfaden = try await startpfadeAusfuehren(an: url)
+        let nachStartpfaden = try await startpfadeAusfuehren(an: bestand)
 
         #expect(nachStartpfaden == baseline)
+        #expect(
+            existiert(logoURL),
+            "Der P4-Abgleich und die Bereinigung dürfen die vorhandene Logodatei nicht entfernen."
+        )
+        #expect(try Data(contentsOf: logoURL) == logodatenVorNeustart)
+        #expect(nachStartpfaden.haendler.first?.logo?.pruefsumme == HaendlerLogo.pruefsumme(fuer: logodatenVorNeustart))
         // Mengengerüst zusätzlich zum Wertvergleich, damit ein beidseitig leeres Abbild den
         // Vergleich nicht stillschweigend bestehen lässt.
         #expect(nachStartpfaden.kategorien.count == 2)
@@ -207,7 +260,6 @@ struct UpdateFaehigkeitTests {
             "Die Standardmarkierung muss über den Neustart erhalten bleiben."
         )
         #expect(nachStartpfaden.haendler.first?.standardKategorieID != nil)
-        #expect(nachStartpfaden.haendler.first?.logo?.pruefsumme == "deadbeef")
         #expect(
             nachStartpfaden.ausgaben.contains { $0.geloeschtAm != nil },
             "Die Papierkorb-Ausgabe muss erhalten bleiben, nicht bereinigt."
@@ -216,14 +268,22 @@ struct UpdateFaehigkeitTests {
 
     @Test("T-46: Drei aufeinanderfolgende Öffnungszyklen verändern den vollständigen Bestand nicht")
     func testDreiOeffnungszyklenVeraendernNichts() async throws {
-        let url = try await geschlossenerSchemaV6Store()
+        let bestand = try await geschlossenerSchemaV6Store()
         let baseline = try await bestandsabbild(
-            SwiftDataSpeicher(container: try AusgabenModelContainer.erzeugeAnURL(url))
+            SwiftDataSpeicher(container: try AusgabenModelContainer.erzeugeAnURL(bestand.storeURL))
         )
+        let logoURL = liveLogoURL(logoBasis: bestand.logoBasis, bestand.haendlerID)
+        let logodatenVorNeustart = try Data(contentsOf: logoURL)
 
-        let ersterZyklus = try await startpfadeAusfuehren(an: url)
-        let zweiterZyklus = try await startpfadeAusfuehren(an: url)
-        let dritterZyklus = try await startpfadeAusfuehren(an: url)
+        let ersterZyklus = try await startpfadeAusfuehren(an: bestand)
+        #expect(existiert(logoURL))
+        #expect(try Data(contentsOf: logoURL) == logodatenVorNeustart)
+        let zweiterZyklus = try await startpfadeAusfuehren(an: bestand)
+        #expect(existiert(logoURL))
+        #expect(try Data(contentsOf: logoURL) == logodatenVorNeustart)
+        let dritterZyklus = try await startpfadeAusfuehren(an: bestand)
+        #expect(existiert(logoURL))
+        #expect(try Data(contentsOf: logoURL) == logodatenVorNeustart)
 
         #expect(ersterZyklus == baseline)
         #expect(zweiterZyklus == baseline)

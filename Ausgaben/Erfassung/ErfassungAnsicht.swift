@@ -75,29 +75,68 @@ private struct ErfassungInhaltAnsicht: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 24) {
-                betragsFeld
-                if let betragFehler {
-                    Text(betragFehlermeldungsText(betragFehler))
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                        .multilineTextAlignment(.center)
-                        .accessibilityIdentifier("erfassung.betrag.fehlermeldung")
+            // B-6 (P9.1 Stopp E, Nachbesserung): Vormals eine nicht scrollende `VStack` mit
+            // abschließendem `Spacer()`. Sobald die Händlerzeile (E-12) erscheint, überstieg der
+            // Inhalt bei eingeblendeter Tastatur die verbleibende Höhe – „Weitere Details" lag
+            // unerreichbar dahinter (siehe `docs/reviews/p9-1-stopp-e-codex-nachbesserung.md`). Eine
+            // `ScrollView` nutzt Standard-SwiftUI-Tastaturausweichung: Der sichtbare Bereich erhält
+            // automatisch einen unteren Content-Inset in Höhe der Tastatur, wodurch der sonst
+            // verdeckte Rest durch Scrollen erreichbar wird – ganz ohne eine feste,
+            // gerätespezifische Bildschirmhöhe. `.scrollDismissesKeyboard(.never)` verhindert, dass
+            // dieses Scrollen selbst schon die Tastatur schließt: Der B-5-Ausstieg über „Fertig"
+            // bleibt der einzige Weg, den Fokus zurückzusetzen.
+            ScrollView {
+                VStack(spacing: 24) {
+                    betragsFeld
+                    if let betragFehler {
+                        Text(betragFehlermeldungsText(betragFehler))
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                            .multilineTextAlignment(.center)
+                            .accessibilityIdentifier("erfassung.betrag.fehlermeldung")
+                    }
+                    schnellkategorienRaster
+                    if !schnellhaendler.isEmpty {
+                        schnellhaendlerAbschnitt
+                    }
+                    Button("erfassung.weitere_details") {
+                        betragFokussiert = false
+                        zeigtDetails = true
+                    }
+                    .disabled(!betragIstGueltig || wirdGespeichert)
+                    .accessibilityIdentifier("erfassung.weitere_details")
                 }
-                schnellkategorienRaster
-                if !schnellhaendler.isEmpty {
-                    schnellhaendlerAbschnitt
-                }
-                Button("erfassung.weitere_details") {
-                    betragFokussiert = false
-                    zeigtDetails = true
-                }
-                .disabled(!betragIstGueltig || wirdGespeichert)
-                .accessibilityIdentifier("erfassung.weitere_details")
-                Spacer()
+                .padding()
+                .frame(maxWidth: .infinity)
             }
-            .padding()
+            .scrollDismissesKeyboard(.never)
+            .accessibilityIdentifier("erfassung.inhalt.scroll")
             .navigationTitle("navigation.tab.erfassung")
+            // B-5 (P9.1 Stopp E, Nachbesserung): Der Tastaturausstieg liegt bewusst in der
+            // **Navigationsleiste** und ausdrücklich *nicht* in einer Tastaturleiste
+            // (`.toolbar(placement: .keyboard)`). Zwei am vorhandenen `.xcresult` belegte Gründe:
+            //
+            // 1. Eine Tastaturleiste wird nicht aufgebaut, wenn der Fokus **programmgesteuert** aus
+            //    dem `.task` unten kommt (D-5-Autofokus) statt aus einem Tipp auf das Feld. Genau das
+            //    ist aber der von B-5 gemeldete Fall: App öffnen, leeres Feld, Tastatur steht. Im
+            //    Fehlerbild des Autofokus-Laufs war die Dezimaltastatur vollständig vorhanden, der
+            //    Zubehörbereich (`inputView`) darüber jedoch leer – die „Fertig"-Taste existierte
+            //    nicht. Bei tippgesteuertem Fokus wurde dieselbe Leiste dagegen aufgebaut.
+            // 2. Eine aufgebaute Tastaturleiste belegt zusätzlich rund 48 pt über der Tastatur.
+            //    Zusammen mit der Händlerzeile (E-12) überstieg der Inhalt dieses Bildschirms damit
+            //    den verbleibenden Platz so weit, dass „Weitere Details" unter die Tastaturleiste
+            //    rutschte und Tipps darauf ins Leere liefen.
+            //
+            // Ein Navigationsleisten-Knopf hängt allein an `betragFokussiert`, wird also unabhängig
+            // davon aufgebaut, wie der Fokus entstanden ist, und überlagert keinen Inhalt.
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    if betragFokussiert {
+                        Button("allgemein.fertig") { betragFokussiert = false }
+                            .accessibilityIdentifier("erfassung.betrag.tastatur_fertig")
+                    }
+                }
+            }
             // D-5: Das Betragsfeld wird genau einmal je vollständigem App-Start fokussiert – `.task`
             // läuft nur einmal für die gesamte Lebensdauer dieser View, nicht bei jedem Tab-Wechsel
             // erneut (geprüft: bleibt bei einem Tab-Wechsel weg und zurück bei genau einem
@@ -147,6 +186,14 @@ private struct ErfassungInhaltAnsicht: View {
         }
     }
 
+    // B-5 (P9.1 Stopp E): Das Dezimal-Tastenfeld hat kein Zeilenschalter-/„Fertig"-Symbol und lässt
+    // sich bei leerem Feld auch nicht durch Herunterwischen oder Antippen daneben schließen
+    // (Geräte-Neubefund, Schritt 11 Phase 2) – ohne einen eigenen Knopf gäbe es keinen bedienbaren
+    // Ausstieg aus dem leeren Zustand außer einer tatsächlichen Eingabe. Der Knopf (in der
+    // Navigationsleiste, Begründung der Platzierung in `body`) setzt ausschließlich den Fokus zurück:
+    // keine Eingabe wird verändert oder verworfen, keine Ausgabe entsteht, die bestehende
+    // Betragsvalidierung bleibt unberührt. Der initiale Autofokus (G-3) bleibt unverändert bestehen –
+    // der Knopf wirkt nur auf einen bereits bestehenden Fokus.
     private var betragsFeld: some View {
         TextField("erfassung.betrag.platzhalter", text: $betragEingabe)
             .keyboardType(.decimalPad)

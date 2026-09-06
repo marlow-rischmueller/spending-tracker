@@ -1,0 +1,161 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Ausgaben.xcodeproj -scheme Ausgaben -destination "platform=iOS Simulator,name=iPhone 17" -parallel-testing-enabled NO "-only-testing:AusgabenUITests/ErfassungUITests/testWeitereDetailsBleibtBeiGeoeffneterTastaturUndSichtbarerHaendlerzeileErreichbar"
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  Ausgaben: /Users/marlow/Documents/Bewerbungen/app_coding_test @ local
+
+2026-09-06 20:32:52.083 xcodebuild[69376:3496591] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-09-06 20:33:07.338149+0200 AusgabenUITests-Runner[69605:3498765] [Default] Running tests...
+objc[69605]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x109c84310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x108930398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-09-06 20:33:10.762.
+Test Suite 'AusgabenUITests.xctest' started at 2026-09-06 20:33:10.763.
+Test Suite 'ErfassungUITests' started at 2026-09-06 20:33:10.763.
+Test Case '-[AusgabenUITests.ErfassungUITests testWeitereDetailsBleibtBeiGeoeffneterTastaturUndSichtbarerHaendlerzeileErreichbar]' started.
+    t =     0.00s Start Test at 2026-09-06 20:33:10.764
+    t =     0.16s Set Up
+    t =     0.16s Open com.marlow.ausgaben
+    t =     0.16s     Launch com.marlow.ausgaben
+2026-09-06 20:33:11.242 xcodebuild[69376:3496591] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-06 20:33:11.242 xcodebuild[69376:3496591] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.71s         Setting up automation session
+    t =     2.54s         Wait for com.marlow.ausgaben to idle
+    t =     3.86s Waiting 3.0s for "Verwaltung" Button to exist
+    t =     4.89s     Checking `Expect predicate `existsNoRetry == 1` for object "Verwaltung" Button`
+    t =     4.89s         Checking existence of `"Verwaltung" Button`
+    t =     5.00s Tap "Verwaltung" Button
+    t =     5.00s     Wait for com.marlow.ausgaben to idle
+    t =     5.01s     Find the "Verwaltung" Button
+    t =     5.04s     Check for interrupting elements affecting "Verwaltung" Button
+    t =     5.07s     Synthesize event
+    t =     5.47s     Wait for com.marlow.ausgaben to idle
+    t =     7.17s Waiting 3.0s for "verwaltung.liste" Any to exist
+    t =     8.19s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.liste" Any`
+    t =     8.19s         Checking existence of `"verwaltung.liste" Any`
+    t =     8.29s Waiting 1.0s for "verwaltung.haendler.neu.schaltflaeche" Button to exist
+    t =     9.29s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.haendler.neu.schaltflaeche" Button`
+    t =     9.29s         Checking existence of `"verwaltung.haendler.neu.schaltflaeche" Button`
+    t =     9.35s     Checking existence of `"verwaltung.haendler.neu.schaltflaeche" Button`
+    t =     9.40s Waiting 1.0s for "verwaltung.haendler.neu.schaltflaeche" Button to exist
+    t =    10.41s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.haendler.neu.schaltflaeche" Button`
+    t =    10.41s         Checking existence of `"verwaltung.haendler.neu.schaltflaeche" Button`
+    t =    10.49s     Checking existence of `"verwaltung.haendler.neu.schaltflaeche" Button`
+    t =    10.55s Tap "verwaltung.haendler.neu.schaltflaeche" Button
+    t =    10.55s     Wait for com.marlow.ausgaben to idle
+    t =    10.55s     Find the "verwaltung.haendler.neu.schaltflaeche" Button
+    t =    10.61s     Check for interrupting elements affecting "verwaltung.haendler.neu.schaltflaeche" Button
+    t =    10.66s     Synthesize event
+    t =    10.67s         Scroll element to visible
+    t =    10.67s         Find the "verwaltung.haendler.neu.schaltflaeche" Button
+    t =    10.74s         Computed hit point {360.16666666666669, 609.5} after scrolling to visible
+    t =    11.02s     Wait for com.marlow.ausgaben to idle
+    t =    11.92s Waiting 2.0s for "stammdaten.formular.name" TextField to exist
+    t =    12.94s     Checking `Expect predicate `existsNoRetry == 1` for object "stammdaten.formular.name" TextField`
+    t =    12.94s         Checking existence of `"stammdaten.formular.name" TextField`
+    t =    13.09s Tap "stammdaten.formular.name" TextField
+    t =    13.09s     Wait for com.marlow.ausgaben to idle
+    t =    13.09s     Find the "stammdaten.formular.name" TextField
+    t =    13.19s     Check for interrupting elements affecting "stammdaten.formular.name" TextField
+    t =    13.28s     Synthesize event
+    t =    13.57s     Wait for com.marlow.ausgaben to idle
+    t =    14.18s Type 'Rewe' into "stammdaten.formular.name" TextField
+    t =    14.18s     Wait for com.marlow.ausgaben to idle
+    t =    14.54s     Find the "stammdaten.formular.name" TextField
+    t =    14.69s     Check for interrupting elements affecting "stammdaten.formular.name" TextField
+    t =    14.81s     Synthesize event
+    t =    15.08s     Wait for com.marlow.ausgaben to idle
+    t =    15.08s Waiting 5.0s for Any (First Match) to exist
+    t =    16.10s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    16.10s         Checking existence of `Any (First Match)`
+    t =    16.27s Tap Any (First Match)
+    t =    16.27s     Wait for com.marlow.ausgaben to idle
+    t =    16.27s     Find the Any (First Match)
+    t =    16.45s     Check for interrupting elements affecting "haendler.formular.standardkategorie" Button
+    t =    16.56s     Synthesize event
+    t =    16.86s     Wait for com.marlow.ausgaben to idle
+    t =    17.13s Tap "stammdaten.formular.speichern" Button
+    t =    17.13s     Wait for com.marlow.ausgaben to idle
+    t =    17.13s     Find the "stammdaten.formular.speichern" Button
+    t =    17.24s     Check for interrupting elements affecting "stammdaten.formular.speichern" Button
+    t =    17.34s     Synthesize event
+    t =    17.63s     Wait for com.marlow.ausgaben to idle
+    t =    18.45s Waiting 3.0s for Any (First Match) to exist
+    t =    19.46s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    19.46s         Checking existence of `Any (First Match)`
+    t =    19.59s Waiting 3.0s for "Erfassung" Button to exist
+    t =    20.61s     Checking `Expect predicate `existsNoRetry == 1` for object "Erfassung" Button`
+    t =    20.61s         Checking existence of `"Erfassung" Button`
+    t =    20.70s Tap "Erfassung" Button
+    t =    20.70s     Wait for com.marlow.ausgaben to idle
+    t =    20.70s     Find the "Erfassung" Button
+    t =    20.76s     Check for interrupting elements affecting "plus.circle" Button
+    t =    20.82s     Synthesize event
+    t =    21.10s     Wait for com.marlow.ausgaben to idle
+    t =    22.42s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =    23.45s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =    23.45s         Checking existence of `"erfassung.betrag" TextField`
+    t =    23.48s Tap "erfassung.betrag" TextField
+    t =    23.48s     Wait for com.marlow.ausgaben to idle
+    t =    23.49s     Find the "erfassung.betrag" TextField
+    t =    23.51s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    23.54s     Synthesize event
+    t =    23.83s     Wait for com.marlow.ausgaben to idle
+    t =    24.14s Type '9,90' into "erfassung.betrag" TextField
+    t =    24.14s     Wait for com.marlow.ausgaben to idle
+    t =    24.14s     Find the "erfassung.betrag" TextField
+    t =    24.18s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    24.22s     Synthesize event
+    t =    24.49s     Wait for com.marlow.ausgaben to idle
+    t =    24.49s Waiting 3.0s for "erfassung.haendler.titel" Any to exist
+    t =    25.52s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.haendler.titel" Any`
+    t =    25.52s         Checking existence of `"erfassung.haendler.titel" Any`
+    t =    25.57s Waiting 2.0s for "erfassung.betrag.tastatur_fertig" Button to exist
+    t =    26.60s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag.tastatur_fertig" Button`
+    t =    26.60s         Checking existence of `"erfassung.betrag.tastatur_fertig" Button`
+    t =    26.66s Waiting 2.0s for "erfassung.weitere_details" Button to exist
+    t =    27.69s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.weitere_details" Button`
+    t =    27.69s         Checking existence of `"erfassung.weitere_details" Button`
+    t =    27.73s Find the "erfassung.weitere_details" Button
+    t =    27.78s Waiting 2.0s for "erfassung.inhalt.scroll" ScrollView to exist
+    t =    28.81s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.inhalt.scroll" ScrollView`
+    t =    28.81s         Checking existence of `"erfassung.inhalt.scroll" ScrollView`
+    t =    28.86s Find the "erfassung.weitere_details" Button
+    t =    28.90s Swipe up "erfassung.inhalt.scroll" ScrollView
+    t =    28.90s     Wait for com.marlow.ausgaben to idle
+    t =    28.91s     Find the "erfassung.inhalt.scroll" ScrollView
+    t =    28.94s     Check for interrupting elements affecting "erfassung.inhalt.scroll" ScrollView
+    t =    28.98s     Synthesize event
+    t =    29.43s     Wait for com.marlow.ausgaben to idle
+    t =    30.19s Find the "erfassung.weitere_details" Button
+    t =    30.26s Find the "erfassung.weitere_details" Button
+    t =    30.31s Checking existence of `"erfassung.betrag.tastatur_fertig" Button`
+    t =    30.35s Tap "erfassung.weitere_details" Button
+    t =    30.35s     Wait for com.marlow.ausgaben to idle
+    t =    30.35s     Find the "erfassung.weitere_details" Button
+    t =    30.40s     Check for interrupting elements affecting "erfassung.weitere_details" Button
+    t =    30.44s     Synthesize event
+    t =    30.73s     Wait for com.marlow.ausgaben to idle
+    t =    30.94s Waiting 3.0s for "erfassung.detail.kategorie" Any to exist
+    t =    31.97s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.kategorie" Any`
+    t =    31.97s         Checking existence of `"erfassung.detail.kategorie" Any`
+    t =    32.07s Tear Down
+Test Case '-[AusgabenUITests.ErfassungUITests testWeitereDetailsBleibtBeiGeoeffneterTastaturUndSichtbarerHaendlerzeileErreichbar]' passed (32.395 seconds).
+Test Suite 'ErfassungUITests' passed at 2026-09-06 20:33:43.160.
+	 Executed 1 test, with 0 failures (0 unexpected) in 32.395 (32.397) seconds
+Test Suite 'AusgabenUITests.xctest' passed at 2026-09-06 20:33:43.161.
+	 Executed 1 test, with 0 failures (0 unexpected) in 32.395 (32.398) seconds
+Test Suite 'Selected tests' passed at 2026-09-06 20:33:43.162.
+	 Executed 1 test, with 0 failures (0 unexpected) in 32.395 (32.399) seconds
+2026-09-06 20:33:43.515 xcodebuild[69376:3496591] [MT] IDETestOperationsObserverDebug: 50.147 elapsed -- Testing started completed.
+2026-09-06 20:33:43.515 xcodebuild[69376:3496591] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-09-06 20:33:43.515 xcodebuild[69376:3496591] [MT] IDETestOperationsObserverDebug: 50.147 sec, +50.147 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Logs/Test/Test-Ausgaben-2026.09.06_20-32-52-+0200.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

@@ -109,6 +109,127 @@ final class ErfassungUITests: XCTestCase {
         )
     }
 
+    // MARK: - B-5 (P9.1 Stopp E, Gerätebefund): Tastaturfalle in der leeren Schnellerfassung
+
+    /// Regressionstest zu Befund B-5: Am Gerät gemeldet (Schritt 11 Phase 2) – das Dezimal-Tastenfeld
+    /// hat bei leerem Betragsfeld weder eine „Fertig"-Taste noch lässt es sich durch Herunterwischen
+    /// oder Antippen daneben schließen; ohne eine tatsächliche Eingabe war ein Verlassen der Erfassung
+    /// nicht möglich. Behoben durch eine eigene „Fertig"-Schaltfläche in der **Navigationsleiste**
+    /// (`erfassung.betrag.tastatur_fertig`), die ausschließlich den Fokus zurücksetzt – keine Eingabe
+    /// wird verändert, keine Ausgabe entsteht. Der initiale Autofokus (G-3, `mitAutofokus: true`)
+    /// bleibt dabei unverändert bestehen.
+    ///
+    /// Der erste Lösungsversuch, eine Tastatur-Werkzeugleiste (`.toolbar(placement: .keyboard)`),
+    /// scheiterte genau an diesem Fall: Bei programmgesteuertem Fokus aus dem Autofokus-`.task` baute
+    /// SwiftUI die Leiste gar nicht erst auf (Dezimaltastatur vollständig vorhanden, Zubehörbereich
+    /// `inputView` leer), sodass der Ausstieg im gemeldeten Szenario nicht existierte.
+    ///
+    /// **Nachweisgrenze:** Dieser Test belegt den Zustandsübergang – Ausstieg vorhanden, Tastatur
+    /// danach geschlossen, Betrag unverändert, keine Ausgabe angelegt, „Weitere Details" weiterhin
+    /// gesperrt. Dass sich die Dezimaltastatur am echten Gerät nicht auch anders schließen ließe, kann
+    /// er nicht zeigen; die abschließende Bestätigung am Gerät bleibt Teil von G-3/G-4.
+    @MainActor
+    func testTastaturLaesstSichBeiLeeremBetragOhneEingabeUndOhneSpeichernSchliessen() throws {
+        let app = starteAppNachEinrichtung(mitAutofokus: true)
+
+        let betragFeld = app.textFields["erfassung.betrag"]
+        XCTAssertTrue(betragFeld.waitForExistence(timeout: 3))
+        // Ein leeres SwiftUI-`TextField` liefert über XCUITest den Platzhaltertext als `.value`
+        // (kein leerer String) – der eigentliche Nachweis „keine Eingabe erfolgt“ ist deshalb der
+        // Wertvergleich vor/nach dem Tippen auf „Fertig“, nicht ein Vergleich gegen `""`.
+        let wertVorFertig = betragFeld.value as? String
+
+        let fertigTaste = app.buttons["erfassung.betrag.tastatur_fertig"]
+        XCTAssertTrue(
+            fertigTaste.waitForExistence(timeout: 2),
+            "Bei fokussiertem, leerem Betragsfeld muss ein bedienbarer Ausstieg über die Tastatur existieren."
+        )
+        fertigTaste.tap()
+
+        XCTAssertFalse(
+            app.buttons["erfassung.betrag.tastatur_fertig"].exists,
+            "Nach dem Tippen auf „Fertig“ muss die Tastatur geschlossen sein (kein fokussiertes Feld mehr)."
+        )
+        XCTAssertEqual(
+            betragFeld.value as? String, wertVorFertig,
+            "Das Schließen der Tastatur darf keine Eingabe im Betragsfeld hinterlassen."
+        )
+        XCTAssertFalse(
+            app.descendants(matching: .any)["erfassung.rueckgaengig.hinweis"].exists,
+            "Das Schließen der Tastatur darf keine Ausgabe anlegen."
+        )
+        XCTAssertFalse(
+            app.buttons["erfassung.weitere_details"].isEnabled,
+            "Ohne gültigen Betrag muss „Weitere Details“ weiterhin gesperrt bleiben."
+        )
+    }
+
+    // MARK: - B-6 (P9.1 Stopp E, Nachbesserung): Platzgrenze bei sichtbarer Händlerzeile und Tastatur
+
+    /// Regressionstest zu Befund B-6: Sobald die Händlerzeile (E-12) sichtbar ist und die
+    /// Betrags-Tastatur weiterhin geöffnet bleibt, lag „Weitere Details“ zuvor unerreichbar hinter
+    /// der Tastatur – eine dokumentierte Platzgrenze dieses Bildschirms
+    /// (`docs/reviews/p9-1-stopp-e-codex-nachbesserung.md`). Der B-5-Ausstieg über „Fertig“ schließt
+    /// zwar die Tastatur, ersetzt aber keine grundsätzlich bedienbare kleine Bildschirmhöhe. Dieser
+    /// Test prüft deshalb ausdrücklich den *anderen*, davon unabhängigen Bedienweg: Bei weiterhin
+    /// geöffneter Tastatur zur Schaltfläche scrollen und sie antippen – ohne vorher „Fertig“ zu
+    /// verwenden (das wäre B-5, nicht B-6) und ohne auf ein verdecktes Element zu tippen. Ergänzt
+    /// `testTastaturLaesstSichBeiLeeremBetragOhneEingabeUndOhneSpeichernSchliessen` (B-5), die den
+    /// bewussten Tastaturausstieg selbst prüft.
+    @MainActor
+    func testWeitereDetailsBleibtBeiGeoeffneterTastaturUndSichtbarerHaendlerzeileErreichbar() throws {
+        let app = starteAppNachEinrichtung()
+        legeHaendlerMitStandardkategorieAn(name: "Rewe", standardkategorie: "Lebensmittel", in: app)
+
+        let betragFeld = app.textFields["erfassung.betrag"]
+        XCTAssertTrue(betragFeld.waitForExistence(timeout: 3))
+        betragFeld.tap()
+        betragFeld.typeText("9,90")
+
+        XCTAssertTrue(
+            app.descendants(matching: .any)["erfassung.haendler.titel"].waitForExistence(timeout: 3),
+            "Die Händlerzeile muss sichtbar sein – nur dann tritt die B-6-Platzgrenze überhaupt auf."
+        )
+        XCTAssertTrue(
+            app.buttons["erfassung.betrag.tastatur_fertig"].waitForExistence(timeout: 2),
+            "Die Tastatur muss für diesen Nachweis geöffnet bleiben (B-5-Ausstieg vorhanden, aber ungenutzt)."
+        )
+
+        let weitereDetails = app.buttons["erfassung.weitere_details"]
+        XCTAssertTrue(weitereDetails.waitForExistence(timeout: 2))
+        XCTAssertFalse(
+            weitereDetails.isHittable,
+            "Vor dem Scrollen muss „Weitere Details“ tatsächlich hinter der geöffneten Tastatur liegen – "
+                + "sonst prüft dieser Test nicht den gemeldeten B-6-Zustand."
+        )
+
+        // Der vorgesehene Bedienweg: Bei weiterhin offener Tastatur innerhalb des scrollbaren Inhalts
+        // nach oben wischen, bis „Weitere Details“ oberhalb der Tastatur liegt.
+        let inhalt = app.scrollViews["erfassung.inhalt.scroll"]
+        XCTAssertTrue(inhalt.waitForExistence(timeout: 2))
+        for _ in 0..<4 {
+            if weitereDetails.isHittable { break }
+            inhalt.swipeUp()
+        }
+        XCTAssertTrue(
+            weitereDetails.isHittable,
+            "„Weitere Details“ muss bei geöffneter Tastatur und sichtbarer Händlerzeile über Scrollen "
+                + "erreichbar werden (B-6)."
+        )
+        XCTAssertTrue(
+            app.buttons["erfassung.betrag.tastatur_fertig"].exists,
+            "Das Scrollen selbst darf die Tastatur nicht schließen – „Fertig“ muss weiterhin vorhanden sein."
+        )
+
+        weitereDetails.tap()
+
+        let kategoriePicker = app.descendants(matching: .any)["erfassung.detail.kategorie"]
+        XCTAssertTrue(
+            kategoriePicker.waitForExistence(timeout: 3),
+            "Das Detailformular muss sich öffnen und mindestens den Kategorie-Picker zeigen."
+        )
+    }
+
     @MainActor
     func testSchnellkategorieSpeichertSofortUndZeigtRueckgaengig() throws {
         let app = starteAppNachEinrichtung()
@@ -246,6 +367,20 @@ final class ErfassungUITests: XCTestCase {
         XCTAssertTrue(betragFeld.waitForExistence(timeout: 3))
         betragFeld.tap()
         betragFeld.typeText("20,00")
+        // Tastatur zuerst ausdrücklich über den B-5-Ausstieg schließen: Seit E-2 („Rewe" erhält aus dem
+        // ersten Beleg eine Standardkategorie) erscheint hier die Händlerzeile (E-12). Damit
+        // überschreitet der Inhalt der Erfassung die bei eingeblendeter Tastatur verbleibende Höhe, und
+        // „Weitere Details" liegt hinter der Tastatur – ein Tipp darauf träfe die Tastatur statt der
+        // Schaltfläche (belegt im `.xcresult` der Stopp-E-Nachbesserung). Das ist eine bestehende
+        // Layoutgrenze dieses Bildschirms (Folgearbeit, siehe
+        // `docs/reviews/p9-1-stopp-e-codex-nachbesserung.md`), keine Abschwächung dieser Prüfung: Der
+        // reale Bedienweg ist genau dieser. Die fachliche Aussage des Tests (K12) bleibt unverändert.
+        let tastaturFertig = app.buttons["erfassung.betrag.tastatur_fertig"]
+        XCTAssertTrue(
+            tastaturFertig.waitForExistence(timeout: 2),
+            "Bei fokussiertem Betragsfeld muss der Tastaturausstieg „Fertig“ verfügbar sein (B-5)."
+        )
+        tastaturFertig.tap()
         app.buttons["erfassung.weitere_details"].tap()
 
         let kategoriePicker = app.descendants(matching: .any)["erfassung.detail.kategorie"]
@@ -262,7 +397,19 @@ final class ErfassungUITests: XCTestCase {
         haendlerFeld.tap()
         haendlerFeld.typeText("Rewe")
 
-        let vorschlagRewe = app.buttons["Rewe"]
+        // Dieselbe Eingrenzung wie in `ErfassungDetailUITests.testHaendlerVorschlagWirdBewusstUebernommen`:
+        // Seit E-2 (Befund B-1) erhält „Rewe" aus dem ersten Beleg eine Standardkategorie und erscheint
+        // dadurch zusätzlich als Händler-Schnellzugriff (`erfassung.schnellhaendler.…`) auf dem
+        // Erfassungsbildschirm hinter dem geöffneten Sheet – `app.buttons["Rewe"]` war deshalb nicht mehr
+        // eindeutig (belegt in
+        // `docs/reviews/p9-1-stopp-e-nachtrag-logs/07-ui-suiten-erfassung-vollstaendig.log`: „Multiple
+        // matching elements found"). Erst strukturell auf die Vorschlagselemente des Detailformulars
+        // eingrenzen, dann innerhalb dieser über das Label – bewusst kein `firstMatch` auf der globalen
+        // Label-Abfrage, damit der Test Schnellzugriff und Vorschlag weiterhin unterscheidet.
+        let vorschlagRewe = app.buttons
+            .matching(identifier: "erfassung.detail.haendler.vorschlag")
+            .matching(NSPredicate(format: "label == %@", "Rewe"))
+            .element
         XCTAssertTrue(
             vorschlagRewe.waitForExistence(timeout: 3), "Der bestehende Händler „Rewe“ muss vorgeschlagen werden.")
         vorschlagRewe.tap()

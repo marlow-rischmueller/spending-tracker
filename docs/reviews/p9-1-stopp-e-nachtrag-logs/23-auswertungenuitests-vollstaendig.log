@@ -1,0 +1,2740 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Ausgaben.xcodeproj -scheme Ausgaben -destination "platform=iOS Simulator,name=iPhone 17" -parallel-testing-enabled NO "-only-testing:AusgabenUITests/AuswertungenUITests"
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  Ausgaben: /Users/marlow/Documents/Bewerbungen/app_coding_test @ local
+
+2026-09-06 21:04:30.433 xcodebuild[72982:3538582] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-09-06 21:04:44.674786+0200 AusgabenUITests-Runner[73201:3540583] [Default] Running tests...
+2026-09-06 21:04:44.705392+0200 AusgabenUITests-Runner[73201:3540674] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-09-06 21:04:44.749339+0200 AusgabenUITests-Runner[73201:3540672] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+objc[73201]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x1099d8310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x108dd0398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-09-06 21:04:48.116.
+Test Suite 'AusgabenUITests.xctest' started at 2026-09-06 21:04:48.116.
+Test Suite 'AuswertungenUITests' started at 2026-09-06 21:04:48.116.
+Test Case '-[AusgabenUITests.AuswertungenUITests testAndererMonatErneuteAuswahlUndInitialisierungMitBestehendemWert]' started.
+    t =     0.00s Start Test at 2026-09-06 21:04:48.117
+    t =     0.13s Set Up
+    t =     0.13s Open com.marlow.ausgaben
+    t =     0.14s     Launch com.marlow.ausgaben
+2026-09-06 21:04:48.301 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-06 21:04:48.301 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.02s         Setting up automation session
+    t =     1.94s         Wait for com.marlow.ausgaben to idle
+    t =     3.25s Waiting 2.0s for "Auswertungen" Button to exist
+    t =     4.28s     Checking `Expect predicate `existsNoRetry == 1` for object "Auswertungen" Button`
+    t =     4.28s         Checking existence of `"Auswertungen" Button`
+    t =     4.39s Tap "Auswertungen" Button
+    t =     4.39s     Wait for com.marlow.ausgaben to idle
+    t =     4.39s     Find the "Auswertungen" Button
+    t =     4.42s     Check for interrupting elements affecting "Auswertungen" Button
+    t =     4.45s     Synthesize event
+    t =     4.85s     Wait for com.marlow.ausgaben to idle
+    t =     6.06s Waiting 2.0s for "auswertungen.zeitraum" Any to exist
+    t =     7.09s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.zeitraum" Any`
+    t =     7.09s         Checking existence of `"auswertungen.zeitraum" Any`
+    t =     7.16s Tap "auswertungen.zeitraum" Any
+    t =     7.16s     Wait for com.marlow.ausgaben to idle
+    t =     7.17s     Find the "auswertungen.zeitraum" Any
+    t =     7.22s     Check for interrupting elements affecting "auswertungen.zeitraum" Button
+    t =     7.26s     Synthesize event
+    t =     7.56s     Wait for com.marlow.ausgaben to idle
+    t =     8.83s Tap Any (First Match)
+    t =     8.83s     Wait for com.marlow.ausgaben to idle
+    t =     8.83s     Find the Any (First Match)
+    t =     8.88s     Check for interrupting elements affecting "Anderer Monat …" Button
+    t =     8.92s     Synthesize event
+    t =     9.22s     Wait for com.marlow.ausgaben to idle
+    t =    10.66s Waiting 2.0s for "auswertungen.zeitraum.monat_sheet.monat" Any to exist
+    t =    11.70s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.zeitraum.monat_sheet.monat" Any`
+    t =    11.71s         Checking existence of `"auswertungen.zeitraum.monat_sheet.monat" Any`
+    t =    11.80s Tap "auswertungen.zeitraum.monat_sheet.monat" Any
+    t =    11.80s     Wait for com.marlow.ausgaben to idle
+    t =    11.81s     Find the "auswertungen.zeitraum.monat_sheet.monat" Any
+    t =    11.87s     Check for interrupting elements affecting "auswertungen.zeitraum.monat_sheet.monat" Button
+    t =    11.92s     Synthesize event
+    t =    12.20s     Wait for com.marlow.ausgaben to idle
+    t =    13.50s Tap Any (First Match)
+    t =    13.50s     Wait for com.marlow.ausgaben to idle
+    t =    13.50s     Find the Any (First Match)
+    t =    13.55s     Check for interrupting elements affecting "3" Button
+    t =    13.61s     Synthesize event
+    t =    13.90s     Wait for com.marlow.ausgaben to idle
+    t =    15.37s Tap "auswertungen.zeitraum.monat_sheet.uebernehmen" Button
+    t =    15.37s     Wait for com.marlow.ausgaben to idle
+    t =    15.38s     Find the "auswertungen.zeitraum.monat_sheet.uebernehmen" Button
+    t =    15.44s     Check for interrupting elements affecting "auswertungen.zeitraum.monat_sheet.uebernehmen" Button
+    t =    15.49s     Synthesize event
+    t =    15.79s     Wait for com.marlow.ausgaben to idle
+    t =    16.20s Waiting 2.0s for "auswertungen.zeitraum.anzeige" Any to exist
+    t =    17.22s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.zeitraum.anzeige" Any`
+    t =    17.22s         Checking existence of `"auswertungen.zeitraum.anzeige" Any`
+    t =    17.26s Find the "auswertungen.zeitraum.anzeige" Any
+    t =    17.30s Tap "auswertungen.zeitraum" Button
+    t =    17.30s     Wait for com.marlow.ausgaben to idle
+    t =    17.31s     Find the "auswertungen.zeitraum" Button
+    t =    17.35s     Check for interrupting elements affecting "auswertungen.zeitraum" Button
+    t =    17.38s     Synthesize event
+    t =    17.67s     Wait for com.marlow.ausgaben to idle
+    t =    18.88s Waiting 2.0s for Any (First Match) to exist
+    t =    19.90s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    19.90s         Checking existence of `Any (First Match)`
+    t =    19.94s Tap Any (First Match)
+    t =    19.94s     Wait for com.marlow.ausgaben to idle
+    t =    19.94s     Find the Any (First Match)
+    t =    19.97s     Check for interrupting elements affecting "Anderer Monat …" Button
+    t =    20.02s     Synthesize event
+    t =    20.32s     Wait for com.marlow.ausgaben to idle
+    t =    21.74s Waiting 3.0s for "auswertungen.zeitraum.monat_sheet.monat" Any to exist
+    t =    22.78s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.zeitraum.monat_sheet.monat" Any`
+    t =    22.79s         Checking existence of `"auswertungen.zeitraum.monat_sheet.monat" Any`
+    t =    22.88s Tap "auswertungen.zeitraum.monat_sheet.monat" Any
+    t =    22.88s     Wait for com.marlow.ausgaben to idle
+    t =    22.88s     Find the "auswertungen.zeitraum.monat_sheet.monat" Any
+    t =    22.94s     Check for interrupting elements affecting "auswertungen.zeitraum.monat_sheet.monat" Button
+    t =    22.99s     Synthesize event
+    t =    23.29s     Wait for com.marlow.ausgaben to idle
+    t =    24.58s Find the Any (First Match)
+    t =    24.62s Find the Any (First Match)
+    t =    24.65s Tear Down
+Test Case '-[AusgabenUITests.AuswertungenUITests testAndererMonatErneuteAuswahlUndInitialisierungMitBestehendemWert]' passed (24.962 seconds).
+Test Case '-[AusgabenUITests.AuswertungenUITests testAuswertungenHaendlerverteilungUmschaltungOhneHaendlerUndWeitere]' started.
+    t =     0.00s Start Test at 2026-09-06 21:05:13.080
+    t =     0.02s Set Up
+    t =     0.02s Open com.marlow.ausgaben
+    t =     0.02s     Launch com.marlow.ausgaben
+    t =     0.02s         Terminate com.marlow.ausgaben:73231
+2026-09-06 21:05:14.110 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-06 21:05:14.110 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.24s         Setting up automation session
+    t =     2.11s         Wait for com.marlow.ausgaben to idle
+    t =     3.40s Waiting 2.0s for "Erfassung" Button to exist
+    t =     4.43s     Checking `Expect predicate `existsNoRetry == 1` for object "Erfassung" Button`
+    t =     4.43s         Checking existence of `"Erfassung" Button`
+    t =     4.56s Tap "Erfassung" Button
+    t =     4.56s     Wait for com.marlow.ausgaben to idle
+    t =     4.56s     Find the "Erfassung" Button
+    t =     4.59s     Check for interrupting elements affecting "Erfassung" Button
+    t =     4.61s     Synthesize event
+    t =     4.91s     Wait for com.marlow.ausgaben to idle
+    t =     5.67s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =     6.72s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =     6.72s         Checking existence of `"erfassung.betrag" TextField`
+    t =     6.78s Tap "erfassung.betrag" TextField
+    t =     6.78s     Wait for com.marlow.ausgaben to idle
+    t =     6.78s     Find the "erfassung.betrag" TextField
+    t =     6.81s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =     6.83s     Synthesize event
+    t =     7.12s     Wait for com.marlow.ausgaben to idle
+    t =     7.60s Type '20,00' into "erfassung.betrag" TextField
+    t =     7.60s     Wait for com.marlow.ausgaben to idle
+    t =     7.97s     Find the "erfassung.betrag" TextField
+    t =     8.02s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =     8.05s     Synthesize event
+    t =     8.34s     Wait for com.marlow.ausgaben to idle
+    t =     8.34s Waiting 2.0s for "erfassung.betrag.tastatur_fertig" Button to exist
+    t =     9.39s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag.tastatur_fertig" Button`
+    t =     9.39s         Checking existence of `"erfassung.betrag.tastatur_fertig" Button`
+    t =     9.45s Tap "erfassung.betrag.tastatur_fertig" Button
+    t =     9.45s     Wait for com.marlow.ausgaben to idle
+    t =     9.46s     Find the "erfassung.betrag.tastatur_fertig" Button
+    t =     9.49s     Check for interrupting elements affecting "erfassung.betrag.tastatur_fertig" Button
+    t =     9.53s     Synthesize event
+    t =     9.83s     Wait for com.marlow.ausgaben to idle
+    t =    10.60s Tap "erfassung.weitere_details" Button
+    t =    10.60s     Wait for com.marlow.ausgaben to idle
+    t =    10.61s     Find the "erfassung.weitere_details" Button
+    t =    10.66s     Check for interrupting elements affecting "erfassung.weitere_details" Button
+    t =    10.69s     Synthesize event
+    t =    10.98s     Wait for com.marlow.ausgaben to idle
+    t =    11.13s Waiting 3.0s for "erfassung.detail.kategorie" Any to exist
+    t =    12.19s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.kategorie" Any`
+    t =    12.19s         Checking existence of `"erfassung.detail.kategorie" Any`
+    t =    12.32s Tap "erfassung.detail.kategorie" Any
+    t =    12.32s     Wait for com.marlow.ausgaben to idle
+    t =    12.32s     Find the "erfassung.detail.kategorie" Any
+    t =    12.39s     Check for interrupting elements affecting "erfassung.detail.kategorie" Button
+    t =    12.45s     Synthesize event
+    t =    12.74s     Wait for com.marlow.ausgaben to idle
+    t =    14.06s Tap Any (First Match)
+    t =    14.06s     Wait for com.marlow.ausgaben to idle
+    t =    14.07s     Find the Any (First Match)
+    t =    14.11s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =    14.18s     Synthesize event
+    t =    14.48s     Wait for com.marlow.ausgaben to idle
+    t =    15.95s Waiting 2.0s for "erfassung.detail.haendler" TextField to exist
+    t =    16.99s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.haendler" TextField`
+    t =    16.99s         Checking existence of `"erfassung.detail.haendler" TextField`
+    t =    17.08s Tap "erfassung.detail.haendler" TextField
+    t =    17.08s     Wait for com.marlow.ausgaben to idle
+    t =    17.08s     Find the "erfassung.detail.haendler" TextField
+    t =    17.14s     Check for interrupting elements affecting "erfassung.detail.haendler" TextField
+    t =    17.20s     Synthesize event
+    t =    17.49s     Wait for com.marlow.ausgaben to idle
+    t =    17.85s Type 'Haendlereins' into "erfassung.detail.haendler" TextField
+    t =    17.85s     Wait for com.marlow.ausgaben to idle
+    t =    17.85s     Find the "erfassung.detail.haendler" TextField
+    t =    17.94s     Check for interrupting elements affecting "erfassung.detail.haendler" TextField
+    t =    18.02s     Synthesize event
+    t =    18.42s     Wait for com.marlow.ausgaben to idle
+    t =    18.45s Tap "erfassung.detail.speichern" Button
+    t =    18.45s     Wait for com.marlow.ausgaben to idle
+    t =    18.45s     Find the "erfassung.detail.speichern" Button
+    t =    18.54s     Check for interrupting elements affecting "erfassung.detail.speichern" Button
+    t =    18.60s     Synthesize event
+    t =    18.90s     Wait for com.marlow.ausgaben to idle
+    t =    19.58s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =    20.59s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =    20.59s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =    20.65s Waiting 2.0s for "Erfassung" Button to exist
+    t =    21.68s     Checking `Expect predicate `existsNoRetry == 1` for object "Erfassung" Button`
+    t =    21.68s         Checking existence of `"Erfassung" Button`
+    t =    21.74s Tap "Erfassung" Button
+    t =    21.74s     Wait for com.marlow.ausgaben to idle
+    t =    21.74s     Find the "Erfassung" Button
+    t =    21.77s     Check for interrupting elements affecting "plus.circle" Button
+    t =    21.80s     Synthesize event
+    t =    22.09s     Wait for com.marlow.ausgaben to idle
+    t =    22.84s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =    23.88s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =    23.88s         Checking existence of `"erfassung.betrag" TextField`
+    t =    23.93s Tap "erfassung.betrag" TextField
+    t =    23.93s     Wait for com.marlow.ausgaben to idle
+    t =    23.93s     Find the "erfassung.betrag" TextField
+    t =    23.96s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    23.99s     Synthesize event
+    t =    24.28s     Wait for com.marlow.ausgaben to idle
+    t =    24.54s Type '19,00' into "erfassung.betrag" TextField
+    t =    24.54s     Wait for com.marlow.ausgaben to idle
+    t =    24.55s     Find the "erfassung.betrag" TextField
+    t =    24.60s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    24.63s     Synthesize event
+    t =    24.92s     Wait for com.marlow.ausgaben to idle
+    t =    24.92s Waiting 2.0s for "erfassung.betrag.tastatur_fertig" Button to exist
+    t =    25.96s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag.tastatur_fertig" Button`
+    t =    25.96s         Checking existence of `"erfassung.betrag.tastatur_fertig" Button`
+    t =    26.02s Tap "erfassung.betrag.tastatur_fertig" Button
+    t =    26.02s     Wait for com.marlow.ausgaben to idle
+    t =    26.02s     Find the "erfassung.betrag.tastatur_fertig" Button
+    t =    26.06s     Check for interrupting elements affecting "erfassung.betrag.tastatur_fertig" Button
+    t =    26.10s     Synthesize event
+    t =    26.39s     Wait for com.marlow.ausgaben to idle
+    t =    27.17s Tap "erfassung.weitere_details" Button
+    t =    27.17s     Wait for com.marlow.ausgaben to idle
+    t =    27.18s     Find the "erfassung.weitere_details" Button
+    t =    27.22s     Check for interrupting elements affecting "erfassung.weitere_details" Button
+    t =    27.25s     Synthesize event
+    t =    27.54s     Wait for com.marlow.ausgaben to idle
+    t =    28.15s Waiting 3.0s for "erfassung.detail.kategorie" Any to exist
+    t =    29.18s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.kategorie" Any`
+    t =    29.18s         Checking existence of `"erfassung.detail.kategorie" Any`
+    t =    29.28s Tap "erfassung.detail.kategorie" Any
+    t =    29.28s     Wait for com.marlow.ausgaben to idle
+    t =    29.28s     Find the "erfassung.detail.kategorie" Any
+    t =    29.35s     Check for interrupting elements affecting "erfassung.detail.kategorie" Button
+    t =    29.41s     Synthesize event
+    t =    29.70s     Wait for com.marlow.ausgaben to idle
+    t =    30.95s Tap Any (First Match)
+    t =    30.95s     Wait for com.marlow.ausgaben to idle
+    t =    30.95s     Find the Any (First Match)
+    t =    30.99s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =    31.06s     Synthesize event
+    t =    31.35s     Wait for com.marlow.ausgaben to idle
+    t =    32.83s Waiting 2.0s for "erfassung.detail.haendler" TextField to exist
+    t =    33.89s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.haendler" TextField`
+    t =    33.89s         Checking existence of `"erfassung.detail.haendler" TextField`
+    t =    33.95s Tap "erfassung.detail.haendler" TextField
+    t =    33.95s     Wait for com.marlow.ausgaben to idle
+    t =    33.95s     Find the "erfassung.detail.haendler" TextField
+    t =    34.01s     Check for interrupting elements affecting "erfassung.detail.haendler" TextField
+    t =    34.07s     Synthesize event
+    t =    34.36s     Wait for com.marlow.ausgaben to idle
+    t =    34.66s Type 'Haendlerzwei' into "erfassung.detail.haendler" TextField
+    t =    34.66s     Wait for com.marlow.ausgaben to idle
+    t =    34.66s     Find the "erfassung.detail.haendler" TextField
+    t =    34.74s     Check for interrupting elements affecting "erfassung.detail.haendler" TextField
+    t =    34.81s     Synthesize event
+    t =    35.22s     Wait for com.marlow.ausgaben to idle
+    t =    35.26s Tap "erfassung.detail.speichern" Button
+    t =    35.26s     Wait for com.marlow.ausgaben to idle
+    t =    35.26s     Find the "erfassung.detail.speichern" Button
+    t =    35.34s     Check for interrupting elements affecting "erfassung.detail.speichern" Button
+    t =    35.41s     Synthesize event
+    t =    35.71s     Wait for com.marlow.ausgaben to idle
+    t =    36.38s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =    37.42s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =    37.42s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =    37.48s Waiting 2.0s for "Erfassung" Button to exist
+    t =    38.52s     Checking `Expect predicate `existsNoRetry == 1` for object "Erfassung" Button`
+    t =    38.52s         Checking existence of `"Erfassung" Button`
+    t =    38.57s Tap "Erfassung" Button
+    t =    38.57s     Wait for com.marlow.ausgaben to idle
+    t =    38.58s     Find the "Erfassung" Button
+    t =    38.61s     Check for interrupting elements affecting "plus.circle" Button
+    t =    38.63s     Synthesize event
+    t =    38.93s     Wait for com.marlow.ausgaben to idle
+    t =    39.69s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =    40.72s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =    40.73s         Checking existence of `"erfassung.betrag" TextField`
+    t =    40.78s Tap "erfassung.betrag" TextField
+    t =    40.78s     Wait for com.marlow.ausgaben to idle
+    t =    40.78s     Find the "erfassung.betrag" TextField
+    t =    40.81s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    40.84s     Synthesize event
+    t =    41.12s     Wait for com.marlow.ausgaben to idle
+    t =    41.41s Type '18,00' into "erfassung.betrag" TextField
+    t =    41.41s     Wait for com.marlow.ausgaben to idle
+    t =    41.42s     Find the "erfassung.betrag" TextField
+    t =    41.47s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    41.51s     Synthesize event
+    t =    41.79s     Wait for com.marlow.ausgaben to idle
+    t =    41.80s Waiting 2.0s for "erfassung.betrag.tastatur_fertig" Button to exist
+    t =    42.82s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag.tastatur_fertig" Button`
+    t =    42.82s         Checking existence of `"erfassung.betrag.tastatur_fertig" Button`
+    t =    42.88s Tap "erfassung.betrag.tastatur_fertig" Button
+    t =    42.88s     Wait for com.marlow.ausgaben to idle
+    t =    42.89s     Find the "erfassung.betrag.tastatur_fertig" Button
+    t =    42.93s     Check for interrupting elements affecting "erfassung.betrag.tastatur_fertig" Button
+    t =    42.96s     Synthesize event
+    t =    43.25s     Wait for com.marlow.ausgaben to idle
+    t =    44.03s Tap "erfassung.weitere_details" Button
+    t =    44.03s     Wait for com.marlow.ausgaben to idle
+    t =    44.03s     Find the "erfassung.weitere_details" Button
+    t =    44.07s     Check for interrupting elements affecting "erfassung.weitere_details" Button
+    t =    44.09s     Synthesize event
+    t =    44.38s     Wait for com.marlow.ausgaben to idle
+    t =    45.14s Waiting 3.0s for "erfassung.detail.kategorie" Any to exist
+    t =    46.19s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.kategorie" Any`
+    t =    46.19s         Checking existence of `"erfassung.detail.kategorie" Any`
+    t =    46.31s Tap "erfassung.detail.kategorie" Any
+    t =    46.31s     Wait for com.marlow.ausgaben to idle
+    t =    46.31s     Find the "erfassung.detail.kategorie" Any
+    t =    46.38s     Check for interrupting elements affecting "erfassung.detail.kategorie" Button
+    t =    46.44s     Synthesize event
+    t =    46.73s     Wait for com.marlow.ausgaben to idle
+    t =    47.98s Tap Any (First Match)
+    t =    47.98s     Wait for com.marlow.ausgaben to idle
+    t =    47.99s     Find the Any (First Match)
+    t =    48.04s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =    48.13s     Synthesize event
+    t =    48.43s     Wait for com.marlow.ausgaben to idle
+    t =    49.93s Waiting 2.0s for "erfassung.detail.haendler" TextField to exist
+    t =    50.94s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.haendler" TextField`
+    t =    50.94s         Checking existence of `"erfassung.detail.haendler" TextField`
+    t =    51.03s Tap "erfassung.detail.haendler" TextField
+    t =    51.03s     Wait for com.marlow.ausgaben to idle
+    t =    51.04s     Find the "erfassung.detail.haendler" TextField
+    t =    51.10s     Check for interrupting elements affecting "erfassung.detail.haendler" TextField
+    t =    51.16s     Synthesize event
+    t =    51.44s     Wait for com.marlow.ausgaben to idle
+    t =    51.77s Type 'Haendlerdrei' into "erfassung.detail.haendler" TextField
+    t =    51.77s     Wait for com.marlow.ausgaben to idle
+    t =    51.77s     Find the "erfassung.detail.haendler" TextField
+    t =    51.87s     Check for interrupting elements affecting "erfassung.detail.haendler" TextField
+    t =    51.95s     Synthesize event
+    t =    52.34s     Wait for com.marlow.ausgaben to idle
+    t =    52.37s Tap "erfassung.detail.speichern" Button
+    t =    52.37s     Wait for com.marlow.ausgaben to idle
+    t =    52.38s     Find the "erfassung.detail.speichern" Button
+    t =    52.46s     Check for interrupting elements affecting "erfassung.detail.speichern" Button
+    t =    52.53s     Synthesize event
+    t =    52.83s     Wait for com.marlow.ausgaben to idle
+    t =    53.51s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =    54.52s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =    54.52s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =    54.57s Waiting 2.0s for "Erfassung" Button to exist
+    t =    55.59s     Checking `Expect predicate `existsNoRetry == 1` for object "Erfassung" Button`
+    t =    55.59s         Checking existence of `"Erfassung" Button`
+    t =    55.62s Tap "Erfassung" Button
+    t =    55.62s     Wait for com.marlow.ausgaben to idle
+    t =    55.62s     Find the "Erfassung" Button
+    t =    55.65s     Check for interrupting elements affecting "plus.circle" Button
+    t =    55.68s     Synthesize event
+    t =    55.97s     Wait for com.marlow.ausgaben to idle
+    t =    56.72s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =    57.74s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =    57.74s         Checking existence of `"erfassung.betrag" TextField`
+    t =    57.79s Tap "erfassung.betrag" TextField
+    t =    57.79s     Wait for com.marlow.ausgaben to idle
+    t =    57.80s     Find the "erfassung.betrag" TextField
+    t =    57.83s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    57.86s     Synthesize event
+    t =    58.15s     Wait for com.marlow.ausgaben to idle
+    t =    58.43s Type '17,00' into "erfassung.betrag" TextField
+    t =    58.43s     Wait for com.marlow.ausgaben to idle
+    t =    58.44s     Find the "erfassung.betrag" TextField
+    t =    58.49s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    58.53s     Synthesize event
+    t =    58.81s     Wait for com.marlow.ausgaben to idle
+    t =    58.82s Waiting 2.0s for "erfassung.betrag.tastatur_fertig" Button to exist
+    t =    59.82s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag.tastatur_fertig" Button`
+    t =    59.82s         Checking existence of `"erfassung.betrag.tastatur_fertig" Button`
+    t =    59.86s Tap "erfassung.betrag.tastatur_fertig" Button
+    t =    59.86s     Wait for com.marlow.ausgaben to idle
+    t =    59.86s     Find the "erfassung.betrag.tastatur_fertig" Button
+    t =    59.91s     Check for interrupting elements affecting "erfassung.betrag.tastatur_fertig" Button
+    t =    59.94s     Synthesize event
+    t =    60.24s     Wait for com.marlow.ausgaben to idle
+    t =    61.02s Tap "erfassung.weitere_details" Button
+    t =    61.02s     Wait for com.marlow.ausgaben to idle
+    t =    61.03s     Find the "erfassung.weitere_details" Button
+    t =    61.08s     Check for interrupting elements affecting "erfassung.weitere_details" Button
+    t =    61.11s     Synthesize event
+    t =    61.40s     Wait for com.marlow.ausgaben to idle
+    t =    62.14s Waiting 3.0s for "erfassung.detail.kategorie" Any to exist
+    t =    63.15s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.kategorie" Any`
+    t =    63.15s         Checking existence of `"erfassung.detail.kategorie" Any`
+    t =    63.27s Tap "erfassung.detail.kategorie" Any
+    t =    63.27s     Wait for com.marlow.ausgaben to idle
+    t =    63.27s     Find the "erfassung.detail.kategorie" Any
+    t =    63.34s     Check for interrupting elements affecting "erfassung.detail.kategorie" Button
+    t =    63.40s     Synthesize event
+    t =    63.69s     Wait for com.marlow.ausgaben to idle
+    t =    64.93s Tap Any (First Match)
+    t =    64.93s     Wait for com.marlow.ausgaben to idle
+    t =    64.94s     Find the Any (First Match)
+    t =    64.99s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =    65.06s     Synthesize event
+    t =    65.34s     Wait for com.marlow.ausgaben to idle
+    t =    66.82s Waiting 2.0s for "erfassung.detail.haendler" TextField to exist
+    t =    67.85s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.haendler" TextField`
+    t =    67.86s         Checking existence of `"erfassung.detail.haendler" TextField`
+    t =    67.95s Tap "erfassung.detail.haendler" TextField
+    t =    67.95s     Wait for com.marlow.ausgaben to idle
+    t =    67.95s     Find the "erfassung.detail.haendler" TextField
+    t =    68.01s     Check for interrupting elements affecting "erfassung.detail.haendler" TextField
+    t =    68.07s     Synthesize event
+    t =    68.36s     Wait for com.marlow.ausgaben to idle
+    t =    68.66s Type 'Haendlervier' into "erfassung.detail.haendler" TextField
+    t =    68.66s     Wait for com.marlow.ausgaben to idle
+    t =    68.67s     Find the "erfassung.detail.haendler" TextField
+    t =    68.75s     Check for interrupting elements affecting "erfassung.detail.haendler" TextField
+    t =    68.82s     Synthesize event
+    t =    69.23s     Wait for com.marlow.ausgaben to idle
+    t =    69.88s Tap "erfassung.detail.speichern" Button
+    t =    69.88s     Wait for com.marlow.ausgaben to idle
+    t =    69.88s     Find the "erfassung.detail.speichern" Button
+    t =    69.97s     Check for interrupting elements affecting "erfassung.detail.speichern" Button
+    t =    70.04s     Synthesize event
+    t =    70.34s     Wait for com.marlow.ausgaben to idle
+    t =    71.01s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =    72.02s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =    72.02s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =    72.08s Waiting 2.0s for "Erfassung" Button to exist
+    t =    73.12s     Checking `Expect predicate `existsNoRetry == 1` for object "Erfassung" Button`
+    t =    73.12s         Checking existence of `"Erfassung" Button`
+    t =    73.15s Tap "Erfassung" Button
+    t =    73.15s     Wait for com.marlow.ausgaben to idle
+    t =    73.16s     Find the "Erfassung" Button
+    t =    73.19s     Check for interrupting elements affecting "plus.circle" Button
+    t =    73.22s     Synthesize event
+    t =    73.51s     Wait for com.marlow.ausgaben to idle
+    t =    74.27s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =    75.28s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =    75.28s         Checking existence of `"erfassung.betrag" TextField`
+    t =    75.31s Tap "erfassung.betrag" TextField
+    t =    75.31s     Wait for com.marlow.ausgaben to idle
+    t =    75.31s     Find the "erfassung.betrag" TextField
+    t =    75.34s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    75.37s     Synthesize event
+    t =    75.67s     Wait for com.marlow.ausgaben to idle
+    t =    75.94s Type '16,00' into "erfassung.betrag" TextField
+    t =    75.94s     Wait for com.marlow.ausgaben to idle
+    t =    75.94s     Find the "erfassung.betrag" TextField
+    t =    76.00s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    76.04s     Synthesize event
+    t =    76.32s     Wait for com.marlow.ausgaben to idle
+    t =    76.33s Waiting 2.0s for "erfassung.betrag.tastatur_fertig" Button to exist
+    t =    77.35s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag.tastatur_fertig" Button`
+    t =    77.36s         Checking existence of `"erfassung.betrag.tastatur_fertig" Button`
+    t =    77.42s Tap "erfassung.betrag.tastatur_fertig" Button
+    t =    77.42s     Wait for com.marlow.ausgaben to idle
+    t =    77.42s     Find the "erfassung.betrag.tastatur_fertig" Button
+    t =    77.47s     Check for interrupting elements affecting "erfassung.betrag.tastatur_fertig" Button
+    t =    77.50s     Synthesize event
+    t =    77.79s     Wait for com.marlow.ausgaben to idle
+    t =    78.59s Tap "erfassung.weitere_details" Button
+    t =    78.59s     Wait for com.marlow.ausgaben to idle
+    t =    78.59s     Find the "erfassung.weitere_details" Button
+    t =    78.64s     Check for interrupting elements affecting "erfassung.weitere_details" Button
+    t =    78.67s     Synthesize event
+    t =    78.97s     Wait for com.marlow.ausgaben to idle
+    t =    79.64s Waiting 3.0s for "erfassung.detail.kategorie" Any to exist
+    t =    80.68s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.kategorie" Any`
+    t =    80.68s         Checking existence of `"erfassung.detail.kategorie" Any`
+    t =    80.80s Tap "erfassung.detail.kategorie" Any
+    t =    80.80s     Wait for com.marlow.ausgaben to idle
+    t =    80.80s     Find the "erfassung.detail.kategorie" Any
+    t =    80.88s     Check for interrupting elements affecting "erfassung.detail.kategorie" Button
+    t =    80.93s     Synthesize event
+    t =    81.22s     Wait for com.marlow.ausgaben to idle
+    t =    82.47s Tap Any (First Match)
+    t =    82.47s     Wait for com.marlow.ausgaben to idle
+    t =    82.47s     Find the Any (First Match)
+    t =    82.52s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =    82.59s     Synthesize event
+    t =    82.89s     Wait for com.marlow.ausgaben to idle
+    t =    84.37s Waiting 2.0s for "erfassung.detail.haendler" TextField to exist
+    t =    85.43s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.haendler" TextField`
+    t =    85.43s         Checking existence of `"erfassung.detail.haendler" TextField`
+    t =    85.52s Tap "erfassung.detail.haendler" TextField
+    t =    85.52s     Wait for com.marlow.ausgaben to idle
+    t =    85.52s     Find the "erfassung.detail.haendler" TextField
+    t =    85.59s     Check for interrupting elements affecting "erfassung.detail.haendler" TextField
+    t =    85.65s     Synthesize event
+    t =    85.94s     Wait for com.marlow.ausgaben to idle
+    t =    86.24s Type 'Haendlerfuenf' into "erfassung.detail.haendler" TextField
+    t =    86.24s     Wait for com.marlow.ausgaben to idle
+    t =    86.24s     Find the "erfassung.detail.haendler" TextField
+    t =    86.33s     Check for interrupting elements affecting "erfassung.detail.haendler" TextField
+    t =    86.40s     Synthesize event
+    t =    86.82s     Wait for com.marlow.ausgaben to idle
+    t =    87.39s Tap "erfassung.detail.speichern" Button
+    t =    87.39s     Wait for com.marlow.ausgaben to idle
+    t =    87.39s     Find the "erfassung.detail.speichern" Button
+    t =    87.49s     Check for interrupting elements affecting "erfassung.detail.speichern" Button
+    t =    87.56s     Synthesize event
+    t =    87.86s     Wait for com.marlow.ausgaben to idle
+    t =    88.53s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =    89.58s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =    89.58s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =    89.64s Waiting 2.0s for "Erfassung" Button to exist
+    t =    90.66s     Checking `Expect predicate `existsNoRetry == 1` for object "Erfassung" Button`
+    t =    90.66s         Checking existence of `"Erfassung" Button`
+    t =    90.71s Tap "Erfassung" Button
+    t =    90.71s     Wait for com.marlow.ausgaben to idle
+    t =    90.71s     Find the "Erfassung" Button
+    t =    90.75s     Check for interrupting elements affecting "plus.circle" Button
+    t =    90.78s     Synthesize event
+    t =    91.06s     Wait for com.marlow.ausgaben to idle
+    t =    91.82s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =    92.86s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =    92.86s         Checking existence of `"erfassung.betrag" TextField`
+    t =    92.91s Tap "erfassung.betrag" TextField
+    t =    92.91s     Wait for com.marlow.ausgaben to idle
+    t =    92.91s     Find the "erfassung.betrag" TextField
+    t =    92.95s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    92.97s     Synthesize event
+    t =    93.27s     Wait for com.marlow.ausgaben to idle
+    t =    93.54s Type '15,00' into "erfassung.betrag" TextField
+    t =    93.54s     Wait for com.marlow.ausgaben to idle
+    t =    93.55s     Find the "erfassung.betrag" TextField
+    t =    93.60s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    93.64s     Synthesize event
+    t =    93.93s     Wait for com.marlow.ausgaben to idle
+    t =    93.93s Waiting 2.0s for "erfassung.betrag.tastatur_fertig" Button to exist
+    t =    94.97s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag.tastatur_fertig" Button`
+    t =    94.97s         Checking existence of `"erfassung.betrag.tastatur_fertig" Button`
+    t =    95.04s Tap "erfassung.betrag.tastatur_fertig" Button
+    t =    95.04s     Wait for com.marlow.ausgaben to idle
+    t =    95.05s     Find the "erfassung.betrag.tastatur_fertig" Button
+    t =    95.09s     Check for interrupting elements affecting "erfassung.betrag.tastatur_fertig" Button
+    t =    95.13s     Synthesize event
+    t =    95.42s     Wait for com.marlow.ausgaben to idle
+    t =    96.20s Tap "erfassung.weitere_details" Button
+    t =    96.20s     Wait for com.marlow.ausgaben to idle
+    t =    96.21s     Find the "erfassung.weitere_details" Button
+    t =    96.26s     Check for interrupting elements affecting "erfassung.weitere_details" Button
+    t =    96.29s     Synthesize event
+    t =    96.58s     Wait for com.marlow.ausgaben to idle
+    t =    97.38s Waiting 3.0s for "erfassung.detail.kategorie" Any to exist
+    t =    98.42s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.kategorie" Any`
+    t =    98.42s         Checking existence of `"erfassung.detail.kategorie" Any`
+    t =    98.52s Tap "erfassung.detail.kategorie" Any
+    t =    98.52s     Wait for com.marlow.ausgaben to idle
+    t =    98.52s     Find the "erfassung.detail.kategorie" Any
+    t =    98.60s     Check for interrupting elements affecting "erfassung.detail.kategorie" Button
+    t =    98.66s     Synthesize event
+    t =    98.94s     Wait for com.marlow.ausgaben to idle
+    t =   100.20s Tap Any (First Match)
+    t =   100.20s     Wait for com.marlow.ausgaben to idle
+    t =   100.20s     Find the Any (First Match)
+    t =   100.24s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =   100.31s     Synthesize event
+    t =   100.61s     Wait for com.marlow.ausgaben to idle
+    t =   102.07s Waiting 2.0s for "erfassung.detail.haendler" TextField to exist
+    t =   103.12s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.haendler" TextField`
+    t =   103.13s         Checking existence of `"erfassung.detail.haendler" TextField`
+    t =   103.21s Tap "erfassung.detail.haendler" TextField
+    t =   103.21s     Wait for com.marlow.ausgaben to idle
+    t =   103.21s     Find the "erfassung.detail.haendler" TextField
+    t =   103.28s     Check for interrupting elements affecting "erfassung.detail.haendler" TextField
+    t =   103.34s     Synthesize event
+    t =   103.62s     Wait for com.marlow.ausgaben to idle
+    t =   103.93s Type 'Haendlersechs' into "erfassung.detail.haendler" TextField
+    t =   103.93s     Wait for com.marlow.ausgaben to idle
+    t =   103.94s     Find the "erfassung.detail.haendler" TextField
+    t =   104.02s     Check for interrupting elements affecting "erfassung.detail.haendler" TextField
+    t =   104.10s     Synthesize event
+    t =   104.51s     Wait for com.marlow.ausgaben to idle
+    t =   105.14s Tap "erfassung.detail.speichern" Button
+    t =   105.14s     Wait for com.marlow.ausgaben to idle
+    t =   105.15s     Find the "erfassung.detail.speichern" Button
+    t =   105.25s     Check for interrupting elements affecting "erfassung.detail.speichern" Button
+    t =   105.32s     Synthesize event
+    t =   105.61s     Wait for com.marlow.ausgaben to idle
+    t =   106.30s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =   107.34s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =   107.34s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =   107.40s Waiting 2.0s for "Erfassung" Button to exist
+    t =   108.42s     Checking `Expect predicate `existsNoRetry == 1` for object "Erfassung" Button`
+    t =   108.42s         Checking existence of `"Erfassung" Button`
+    t =   108.48s Tap "Erfassung" Button
+    t =   108.48s     Wait for com.marlow.ausgaben to idle
+    t =   108.48s     Find the "Erfassung" Button
+    t =   108.51s     Check for interrupting elements affecting "plus.circle" Button
+    t =   108.54s     Synthesize event
+    t =   108.83s     Wait for com.marlow.ausgaben to idle
+    t =   109.58s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =   110.59s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =   110.59s         Checking existence of `"erfassung.betrag" TextField`
+    t =   110.65s Tap "erfassung.betrag" TextField
+    t =   110.65s     Wait for com.marlow.ausgaben to idle
+    t =   110.65s     Find the "erfassung.betrag" TextField
+    t =   110.68s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =   110.71s     Synthesize event
+    t =   111.01s     Wait for com.marlow.ausgaben to idle
+    t =   111.28s Type '14,00' into "erfassung.betrag" TextField
+    t =   111.28s     Wait for com.marlow.ausgaben to idle
+    t =   111.28s     Find the "erfassung.betrag" TextField
+    t =   111.34s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =   111.38s     Synthesize event
+    t =   111.67s     Wait for com.marlow.ausgaben to idle
+    t =   111.67s Waiting 2.0s for "erfassung.betrag.tastatur_fertig" Button to exist
+    t =   112.69s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag.tastatur_fertig" Button`
+    t =   112.69s         Checking existence of `"erfassung.betrag.tastatur_fertig" Button`
+    t =   112.76s Tap "erfassung.betrag.tastatur_fertig" Button
+    t =   112.76s     Wait for com.marlow.ausgaben to idle
+    t =   112.76s     Find the "erfassung.betrag.tastatur_fertig" Button
+    t =   112.80s     Check for interrupting elements affecting "erfassung.betrag.tastatur_fertig" Button
+    t =   112.84s     Synthesize event
+    t =   113.13s     Wait for com.marlow.ausgaben to idle
+    t =   113.92s Tap "erfassung.weitere_details" Button
+    t =   113.92s     Wait for com.marlow.ausgaben to idle
+    t =   113.93s     Find the "erfassung.weitere_details" Button
+    t =   113.98s     Check for interrupting elements affecting "erfassung.weitere_details" Button
+    t =   114.01s     Synthesize event
+    t =   114.29s     Wait for com.marlow.ausgaben to idle
+    t =   114.92s Waiting 3.0s for "erfassung.detail.kategorie" Any to exist
+    t =   115.94s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.kategorie" Any`
+    t =   115.94s         Checking existence of `"erfassung.detail.kategorie" Any`
+    t =   116.06s Tap "erfassung.detail.kategorie" Any
+    t =   116.06s     Wait for com.marlow.ausgaben to idle
+    t =   116.06s     Find the "erfassung.detail.kategorie" Any
+    t =   116.13s     Check for interrupting elements affecting "erfassung.detail.kategorie" Button
+    t =   116.19s     Synthesize event
+    t =   116.48s     Wait for com.marlow.ausgaben to idle
+    t =   117.72s Tap Any (First Match)
+    t =   117.72s     Wait for com.marlow.ausgaben to idle
+    t =   117.72s     Find the Any (First Match)
+    t =   117.78s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =   117.85s     Synthesize event
+    t =   118.14s     Wait for com.marlow.ausgaben to idle
+    t =   119.60s Waiting 2.0s for "erfassung.detail.haendler" TextField to exist
+    t =   120.61s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.haendler" TextField`
+    t =   120.61s         Checking existence of `"erfassung.detail.haendler" TextField`
+    t =   120.70s Tap "erfassung.detail.haendler" TextField
+    t =   120.70s     Wait for com.marlow.ausgaben to idle
+    t =   120.70s     Find the "erfassung.detail.haendler" TextField
+    t =   120.77s     Check for interrupting elements affecting "erfassung.detail.haendler" TextField
+    t =   120.82s     Synthesize event
+    t =   121.12s     Wait for com.marlow.ausgaben to idle
+    t =   121.44s Type 'Haendlersieben' into "erfassung.detail.haendler" TextField
+    t =   121.44s     Wait for com.marlow.ausgaben to idle
+    t =   121.45s     Find the "erfassung.detail.haendler" TextField
+    t =   121.53s     Check for interrupting elements affecting "erfassung.detail.haendler" TextField
+    t =   121.61s     Synthesize event
+    t =   122.04s     Wait for com.marlow.ausgaben to idle
+    t =   122.64s Tap "erfassung.detail.speichern" Button
+    t =   122.64s     Wait for com.marlow.ausgaben to idle
+    t =   122.64s     Find the "erfassung.detail.speichern" Button
+    t =   122.75s     Check for interrupting elements affecting "erfassung.detail.speichern" Button
+    t =   122.82s     Synthesize event
+    t =   123.11s     Wait for com.marlow.ausgaben to idle
+    t =   123.80s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =   124.82s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =   124.82s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =   124.88s Waiting 2.0s for "Erfassung" Button to exist
+    t =   125.88s     Checking `Expect predicate `existsNoRetry == 1` for object "Erfassung" Button`
+    t =   125.88s         Checking existence of `"Erfassung" Button`
+    t =   125.91s Tap "Erfassung" Button
+    t =   125.91s     Wait for com.marlow.ausgaben to idle
+    t =   125.91s     Find the "Erfassung" Button
+    t =   125.95s     Check for interrupting elements affecting "plus.circle" Button
+    t =   125.97s     Synthesize event
+    t =   126.26s     Wait for com.marlow.ausgaben to idle
+    t =   127.02s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =   128.06s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =   128.06s         Checking existence of `"erfassung.betrag" TextField`
+    t =   128.11s Tap "erfassung.betrag" TextField
+    t =   128.11s     Wait for com.marlow.ausgaben to idle
+    t =   128.11s     Find the "erfassung.betrag" TextField
+    t =   128.15s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =   128.18s     Synthesize event
+    t =   128.46s     Wait for com.marlow.ausgaben to idle
+    t =   128.75s Type '13,00' into "erfassung.betrag" TextField
+    t =   128.75s     Wait for com.marlow.ausgaben to idle
+    t =   128.75s     Find the "erfassung.betrag" TextField
+    t =   128.81s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =   128.85s     Synthesize event
+    t =   129.14s     Wait for com.marlow.ausgaben to idle
+    t =   129.15s Waiting 2.0s for "erfassung.betrag.tastatur_fertig" Button to exist
+    t =   130.19s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag.tastatur_fertig" Button`
+    t =   130.19s         Checking existence of `"erfassung.betrag.tastatur_fertig" Button`
+    t =   130.26s Tap "erfassung.betrag.tastatur_fertig" Button
+    t =   130.26s     Wait for com.marlow.ausgaben to idle
+    t =   130.26s     Find the "erfassung.betrag.tastatur_fertig" Button
+    t =   130.31s     Check for interrupting elements affecting "erfassung.betrag.tastatur_fertig" Button
+    t =   130.34s     Synthesize event
+    t =   130.64s     Wait for com.marlow.ausgaben to idle
+    t =   131.41s Tap "erfassung.weitere_details" Button
+    t =   131.41s     Wait for com.marlow.ausgaben to idle
+    t =   131.42s     Find the "erfassung.weitere_details" Button
+    t =   131.45s     Check for interrupting elements affecting "erfassung.weitere_details" Button
+    t =   131.48s     Synthesize event
+    t =   131.77s     Wait for com.marlow.ausgaben to idle
+    t =   132.39s Waiting 3.0s for "erfassung.detail.kategorie" Any to exist
+    t =   133.42s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.kategorie" Any`
+    t =   133.42s         Checking existence of `"erfassung.detail.kategorie" Any`
+    t =   133.54s Tap "erfassung.detail.kategorie" Any
+    t =   133.54s     Wait for com.marlow.ausgaben to idle
+    t =   133.55s     Find the "erfassung.detail.kategorie" Any
+    t =   133.62s     Check for interrupting elements affecting "erfassung.detail.kategorie" Button
+    t =   133.68s     Synthesize event
+    t =   133.97s     Wait for com.marlow.ausgaben to idle
+    t =   135.22s Tap Any (First Match)
+    t =   135.22s     Wait for com.marlow.ausgaben to idle
+    t =   135.22s     Find the Any (First Match)
+    t =   135.28s     Check for interrupting elements affecting "ellipsis.circle" Button
+    t =   135.35s     Synthesize event
+    t =   135.64s     Wait for com.marlow.ausgaben to idle
+    t =   137.10s Waiting 2.0s for "erfassung.detail.haendler" TextField to exist
+    t =   138.12s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.haendler" TextField`
+    t =   138.12s         Checking existence of `"erfassung.detail.haendler" TextField`
+    t =   138.21s Tap "erfassung.detail.haendler" TextField
+    t =   138.21s     Wait for com.marlow.ausgaben to idle
+    t =   138.21s     Find the "erfassung.detail.haendler" TextField
+    t =   138.27s     Check for interrupting elements affecting "erfassung.detail.haendler" TextField
+    t =   138.33s     Synthesize event
+    t =   138.62s     Wait for com.marlow.ausgaben to idle
+    t =   138.93s Type 'Haendleracht' into "erfassung.detail.haendler" TextField
+    t =   138.93s     Wait for com.marlow.ausgaben to idle
+    t =   138.94s     Find the "erfassung.detail.haendler" TextField
+    t =   139.03s     Check for interrupting elements affecting "erfassung.detail.haendler" TextField
+    t =   139.10s     Synthesize event
+    t =   139.51s     Wait for com.marlow.ausgaben to idle
+    t =   140.15s Tap "erfassung.detail.speichern" Button
+    t =   140.15s     Wait for com.marlow.ausgaben to idle
+    t =   140.16s     Find the "erfassung.detail.speichern" Button
+    t =   140.26s     Check for interrupting elements affecting "erfassung.detail.speichern" Button
+    t =   140.33s     Synthesize event
+    t =   140.63s     Wait for com.marlow.ausgaben to idle
+    t =   141.31s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =   142.34s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =   142.34s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =   142.40s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =   143.46s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =   143.46s         Checking existence of `"erfassung.betrag" TextField`
+    t =   143.51s Tap "erfassung.betrag" TextField
+    t =   143.51s     Wait for com.marlow.ausgaben to idle
+    t =   143.51s     Find the "erfassung.betrag" TextField
+    t =   143.54s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =   143.57s     Synthesize event
+    t =   143.86s     Wait for com.marlow.ausgaben to idle
+    t =   144.13s Type '50,00' into "erfassung.betrag" TextField
+    t =   144.13s     Wait for com.marlow.ausgaben to idle
+    t =   144.13s     Find the "erfassung.betrag" TextField
+    t =   144.19s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =   144.23s     Synthesize event
+    t =   144.51s     Wait for com.marlow.ausgaben to idle
+    t =   144.52s Waiting 2.0s for Any (First Match) to exist
+    t =   145.54s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   145.54s         Checking existence of `Any (First Match)`
+    t =   145.63s Tap Any (First Match)
+    t =   145.63s     Wait for com.marlow.ausgaben to idle
+    t =   145.63s     Find the Any (First Match)
+    t =   145.70s     Check for interrupting elements affecting "erfassung.schnellkategorie.3AC3B9C8-1395-4B4A-A2F0-C0E6C97718CC" Button
+    t =   145.76s     Synthesize event
+    t =   146.04s     Wait for com.marlow.ausgaben to idle
+    t =   146.33s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =   147.36s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =   147.36s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =   147.42s Waiting 2.0s for "Auswertungen" Button to exist
+    t =   148.42s     Checking `Expect predicate `existsNoRetry == 1` for object "Auswertungen" Button`
+    t =   148.43s         Checking existence of `"Auswertungen" Button`
+    t =   148.48s Tap "Auswertungen" Button
+    t =   148.48s     Wait for com.marlow.ausgaben to idle
+    t =   148.48s     Find the "Auswertungen" Button
+    t =   148.52s     Check for interrupting elements affecting "chart.pie" Button
+    t =   148.55s     Synthesize event
+    t =   148.84s     Wait for com.marlow.ausgaben to idle
+    t =   150.39s Waiting 3.0s for "auswertungen.gesamtsumme" Any to exist
+    t =   151.42s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.gesamtsumme" Any`
+    t =   151.42s         Checking existence of `"auswertungen.gesamtsumme" Any`
+    t =   151.52s Find the "auswertungen.gesamtsumme" Any
+    t =   151.56s Find the "auswertungen.zeitraum" Any
+    t =   151.60s Waiting 3.0s for "auswertungen.verteilung.modus" Any to exist
+    t =   152.61s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.verteilung.modus" Any`
+    t =   152.62s         Checking existence of `"auswertungen.verteilung.modus" Any`
+    t =   152.68s Waiting 3.0s for "Händler" Button to exist
+    t =   153.69s     Checking `Expect predicate `existsNoRetry == 1` for object "Händler" Button`
+    t =   153.69s         Checking existence of `"Händler" Button`
+    t =   153.73s Tap "Händler" Button
+    t =   153.73s     Wait for com.marlow.ausgaben to idle
+    t =   153.74s     Find the "Händler" Button
+    t =   153.78s     Check for interrupting elements affecting "Händler" Button
+    t =   153.81s     Synthesize event
+    t =   154.11s     Wait for com.marlow.ausgaben to idle
+    t =   155.19s Waiting 3.0s for "auswertungen.haendler.diagramm" Any to exist
+    t =   156.19s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.haendler.diagramm" Any`
+    t =   156.19s         Checking existence of `"auswertungen.haendler.diagramm" Any`
+    t =   156.26s Waiting 3.0s for Any (First Match) to exist
+    t =   157.28s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   157.28s         Checking existence of `Any (First Match)`
+    t =   157.36s Waiting 3.0s for Any (First Match) to exist
+    t =   158.42s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   158.42s         Checking existence of `Any (First Match)`
+    t =   158.52s Get all elements bound by index for: Elements containing elements matching type StaticText with identifier 'auswertungen.haendler.zeile'
+    t =   158.56s Get all elements bound by index for: Descendants matching type StaticText
+    t =   158.60s Find the StaticText (Element at index 0)
+    t =   158.64s Find the "Ohne Händler" StaticText
+    t =   158.68s Find the "auswertungen.haendler.zeile" StaticText
+    t =   158.71s Get all elements bound by index for: Descendants matching type StaticText
+    t =   158.75s Find the StaticText (Element at index 0)
+    t =   158.80s Find the "Haendlereins" StaticText
+    t =   158.84s Find the "auswertungen.haendler.zeile" StaticText
+    t =   158.88s Swipe up Target Application 'com.marlow.ausgaben'
+    t =   158.88s     Wait for com.marlow.ausgaben to idle
+    t =   158.88s     Find the Target Application 'com.marlow.ausgaben'
+    t =   158.91s     Check for interrupting elements affecting "Ausgaben" Application
+    t =   158.94s     Synthesize event
+    t =   159.36s     Wait for com.marlow.ausgaben to idle
+    t =   161.46s Get all elements bound by index for: Elements containing elements matching type StaticText with identifier 'auswertungen.haendler.zeile'
+    t =   161.53s Get all elements bound by index for: Descendants matching type StaticText
+    t =   161.58s Find the StaticText (Element at index 0)
+    t =   161.63s Find the "Ohne Händler" StaticText
+    t =   161.68s Find the "auswertungen.haendler.zeile" StaticText
+    t =   161.73s Get all elements bound by index for: Descendants matching type StaticText
+    t =   161.78s Find the StaticText (Element at index 0)
+    t =   161.83s Find the "Haendlereins" StaticText
+    t =   161.88s Find the "auswertungen.haendler.zeile" StaticText
+    t =   161.93s Get all elements bound by index for: Descendants matching type StaticText
+    t =   161.98s Find the StaticText (Element at index 0)
+    t =   162.03s Find the "Haendlerzwei" StaticText
+    t =   162.08s Find the "auswertungen.haendler.zeile" StaticText
+    t =   162.13s Get all elements bound by index for: Descendants matching type StaticText
+    t =   162.17s Find the StaticText (Element at index 0)
+    t =   162.22s Find the "Haendlerdrei" StaticText
+    t =   162.27s Find the "auswertungen.haendler.zeile" StaticText
+    t =   162.32s Get all elements bound by index for: Descendants matching type StaticText
+    t =   162.37s Find the StaticText (Element at index 0)
+    t =   162.42s Find the "Haendlervier" StaticText
+    t =   162.47s Find the "auswertungen.haendler.zeile" StaticText
+    t =   162.52s Get all elements bound by index for: Descendants matching type StaticText
+    t =   162.57s Find the StaticText (Element at index 0)
+    t =   162.62s Find the "Haendlerfuenf" StaticText
+    t =   162.67s Find the "auswertungen.haendler.zeile" StaticText
+    t =   162.72s Get all elements bound by index for: Descendants matching type StaticText
+    t =   162.77s Find the StaticText (Element at index 0)
+    t =   162.82s Find the "Haendlersechs" StaticText
+    t =   162.87s Find the "auswertungen.haendler.zeile" StaticText
+    t =   162.92s Get all elements bound by index for: Descendants matching type StaticText
+    t =   162.97s Find the StaticText (Element at index 0)
+    t =   163.02s Find the "Haendlersieben" StaticText
+    t =   163.07s Find the "auswertungen.haendler.zeile" StaticText
+    t =   163.12s Get all elements bound by index for: Descendants matching type StaticText
+    t =   163.17s Find the StaticText (Element at index 0)
+    t =   163.22s Find the "Weitere" StaticText
+    t =   163.27s Find the "auswertungen.haendler.zeile" StaticText
+    t =   163.32s Swipe down Target Application 'com.marlow.ausgaben'
+    t =   163.32s     Wait for com.marlow.ausgaben to idle
+    t =   163.32s     Find the Target Application 'com.marlow.ausgaben'
+    t =   163.35s     Check for interrupting elements affecting "Ausgaben" Application
+    t =   163.39s     Synthesize event
+    t =   163.82s     Wait for com.marlow.ausgaben to idle
+    t =   165.69s Find the "auswertungen.gesamtsumme" Any
+    t =   165.75s Find the "auswertungen.zeitraum" Any
+    t =   165.79s Tap "Kategorien" Button
+    t =   165.79s     Wait for com.marlow.ausgaben to idle
+    t =   165.80s     Find the "Kategorien" Button
+    t =   165.83s     Check for interrupting elements affecting "Kategorien" Button
+    t =   165.87s     Synthesize event
+    t =   166.16s     Wait for com.marlow.ausgaben to idle
+    t =   167.30s Waiting 3.0s for "auswertungen.kategorien.diagramm" Any to exist
+    t =   168.33s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.kategorien.diagramm" Any`
+    t =   168.33s         Checking existence of `"auswertungen.kategorien.diagramm" Any`
+    t =   168.40s Tear Down
+Test Case '-[AusgabenUITests.AuswertungenUITests testAuswertungenHaendlerverteilungUmschaltungOhneHaendlerUndWeitere]' passed (168.909 seconds).
+Test Case '-[AusgabenUITests.AuswertungenUITests testAuswertungenZeigenGleicheGesamtsummeWieUebersichtFuerDenselbenZeitraum]' started.
+    t =     0.00s Start Test at 2026-09-06 21:08:01.990
+    t =     0.03s Set Up
+    t =     0.03s Open com.marlow.ausgaben
+    t =     0.03s     Launch com.marlow.ausgaben
+    t =     0.04s         Terminate com.marlow.ausgaben:73267
+2026-09-06 21:08:03.112 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-06 21:08:03.112 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.33s         Setting up automation session
+    t =     2.20s         Wait for com.marlow.ausgaben to idle
+    t =     3.52s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =     4.57s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =     4.57s         Checking existence of `"erfassung.betrag" TextField`
+    t =     4.70s Tap "erfassung.betrag" TextField
+    t =     4.70s     Wait for com.marlow.ausgaben to idle
+    t =     4.70s     Find the "erfassung.betrag" TextField
+    t =     4.73s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =     4.75s     Synthesize event
+    t =     5.04s     Wait for com.marlow.ausgaben to idle
+    t =     5.14s Type '12,34' into "erfassung.betrag" TextField
+    t =     5.14s     Wait for com.marlow.ausgaben to idle
+    t =     5.53s     Find the "erfassung.betrag" TextField
+    t =     5.59s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =     5.63s     Synthesize event
+    t =     5.92s     Wait for com.marlow.ausgaben to idle
+    t =     5.92s Waiting 2.0s for Any (First Match) to exist
+    t =     6.97s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     6.97s         Checking existence of `Any (First Match)`
+    t =     7.06s Tap Any (First Match)
+    t =     7.06s     Wait for com.marlow.ausgaben to idle
+    t =     7.06s     Find the Any (First Match)
+    t =     7.12s     Check for interrupting elements affecting "erfassung.schnellkategorie.61BE764A-40E9-444B-8515-2BB60ED7FBE2" Button
+    t =     7.17s     Synthesize event
+    t =     7.47s     Wait for com.marlow.ausgaben to idle
+    t =     7.77s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =     8.78s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =     8.78s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =     8.81s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =     9.87s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =     9.88s         Checking existence of `"erfassung.betrag" TextField`
+    t =     9.92s Tap "erfassung.betrag" TextField
+    t =     9.92s     Wait for com.marlow.ausgaben to idle
+    t =     9.93s     Find the "erfassung.betrag" TextField
+    t =     9.96s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =     9.98s     Synthesize event
+    t =    10.27s     Wait for com.marlow.ausgaben to idle
+    t =    10.54s Type '56,78' into "erfassung.betrag" TextField
+    t =    10.54s     Wait for com.marlow.ausgaben to idle
+    t =    10.55s     Find the "erfassung.betrag" TextField
+    t =    10.60s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    10.64s     Synthesize event
+    t =    10.93s     Wait for com.marlow.ausgaben to idle
+    t =    10.93s Waiting 2.0s for Any (First Match) to exist
+    t =    11.97s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    11.97s         Checking existence of `Any (First Match)`
+    t =    12.06s Tap Any (First Match)
+    t =    12.06s     Wait for com.marlow.ausgaben to idle
+    t =    12.06s     Find the Any (First Match)
+    t =    12.13s     Check for interrupting elements affecting "erfassung.schnellkategorie.6C42BA25-9481-48D2-9FC4-C2500640DEFC" Button
+    t =    12.18s     Synthesize event
+    t =    12.47s     Wait for com.marlow.ausgaben to idle
+    t =    12.74s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =    13.77s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =    13.78s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =    13.84s Waiting 2.0s for "Übersicht" Button to exist
+    t =    14.87s     Checking `Expect predicate `existsNoRetry == 1` for object "Übersicht" Button`
+    t =    14.87s         Checking existence of `"Übersicht" Button`
+    t =    14.92s Tap "Übersicht" Button
+    t =    14.92s     Wait for com.marlow.ausgaben to idle
+    t =    14.92s     Find the "Übersicht" Button
+    t =    14.95s     Check for interrupting elements affecting "house" Button
+    t =    14.98s     Synthesize event
+    t =    15.26s     Wait for com.marlow.ausgaben to idle
+    t =    16.71s Waiting 3.0s for "uebersicht.gesamtausgaben" Any to exist
+    t =    17.75s     Checking `Expect predicate `existsNoRetry == 1` for object "uebersicht.gesamtausgaben" Any`
+    t =    17.75s         Checking existence of `"uebersicht.gesamtausgaben" Any`
+    t =    17.83s Find the "uebersicht.gesamtausgaben" Any
+    t =    17.87s Waiting 2.0s for "Auswertungen" Button to exist
+    t =    18.88s     Checking `Expect predicate `existsNoRetry == 1` for object "Auswertungen" Button`
+    t =    18.88s         Checking existence of `"Auswertungen" Button`
+    t =    18.92s Tap "Auswertungen" Button
+    t =    18.92s     Wait for com.marlow.ausgaben to idle
+    t =    18.92s     Find the "Auswertungen" Button
+    t =    18.96s     Check for interrupting elements affecting "chart.pie" Button
+    t =    18.99s     Synthesize event
+    t =    19.28s     Wait for com.marlow.ausgaben to idle
+    t =    20.84s Waiting 3.0s for "auswertungen.gesamtsumme" Any to exist
+    t =    21.88s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.gesamtsumme" Any`
+    t =    21.88s         Checking existence of `"auswertungen.gesamtsumme" Any`
+    t =    21.98s Find the "auswertungen.gesamtsumme" Any
+    t =    22.03s Tear Down
+Test Case '-[AusgabenUITests.AuswertungenUITests testAuswertungenZeigenGleicheGesamtsummeWieUebersichtFuerDenselbenZeitraum]' passed (22.332 seconds).
+Test Case '-[AusgabenUITests.AuswertungenUITests testBenutzerdefiniertErneuteAuswahlUndInitialisierungMitBestehendemWert]' started.
+    t =     0.00s Start Test at 2026-09-06 21:08:24.324
+    t =     0.03s Set Up
+    t =     0.03s Open com.marlow.ausgaben
+    t =     0.03s     Launch com.marlow.ausgaben
+    t =     0.03s         Terminate com.marlow.ausgaben:73413
+2026-09-06 21:08:25.372 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-06 21:08:25.372 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.26s         Setting up automation session
+    t =     2.10s         Wait for com.marlow.ausgaben to idle
+    t =     3.39s Waiting 2.0s for "Auswertungen" Button to exist
+    t =     4.44s     Checking `Expect predicate `existsNoRetry == 1` for object "Auswertungen" Button`
+    t =     4.44s         Checking existence of `"Auswertungen" Button`
+    t =     4.57s Tap "Auswertungen" Button
+    t =     4.57s     Wait for com.marlow.ausgaben to idle
+    t =     4.57s     Find the "Auswertungen" Button
+    t =     4.60s     Check for interrupting elements affecting "Auswertungen" Button
+    t =     4.62s     Synthesize event
+    t =     4.91s     Wait for com.marlow.ausgaben to idle
+    t =     6.48s Waiting 2.0s for "auswertungen.zeitraum" Any to exist
+    t =     7.54s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.zeitraum" Any`
+    t =     7.54s         Checking existence of `"auswertungen.zeitraum" Any`
+    t =     7.61s Tap "auswertungen.zeitraum" Any
+    t =     7.61s     Wait for com.marlow.ausgaben to idle
+    t =     7.62s     Find the "auswertungen.zeitraum" Any
+    t =     7.65s     Check for interrupting elements affecting "auswertungen.zeitraum" Button
+    t =     7.69s     Synthesize event
+    t =     7.98s     Wait for com.marlow.ausgaben to idle
+    t =     9.22s Tap Any (First Match)
+    t =     9.22s     Wait for com.marlow.ausgaben to idle
+    t =     9.23s     Find the Any (First Match)
+    t =     9.27s     Check for interrupting elements affecting "Benutzerdefiniert …" Button
+    t =     9.32s     Synthesize event
+    t =     9.61s     Wait for com.marlow.ausgaben to idle
+    t =    11.06s Waiting 3.0s for "Datumsauswahl" Button to exist
+    t =    12.10s     Checking `Expect predicate `existsNoRetry == 1` for object "Datumsauswahl" Button`
+    t =    12.10s         Checking existence of `"Datumsauswahl" Button`
+    t =    12.19s Tap "Datumsauswahl" Button
+    t =    12.19s     Wait for com.marlow.ausgaben to idle
+    t =    12.19s     Find the "Datumsauswahl" Button
+    t =    12.24s     Check for interrupting elements affecting "Datumsauswahl" Button
+    t =    12.29s     Synthesize event
+    t =    12.58s     Wait for com.marlow.ausgaben to idle
+    t =    13.55s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    14.56s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    14.57s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    14.68s Tap "DatePicker.PreviousMonth" Button
+    t =    14.68s     Wait for com.marlow.ausgaben to idle
+    t =    14.68s     Find the "DatePicker.PreviousMonth" Button
+    t =    14.76s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    14.83s     Synthesize event
+    t =    15.13s     Wait for com.marlow.ausgaben to idle
+    t =    15.13s Waiting 2.0s for "15" StaticText to exist
+    t =    16.18s     Checking `Expect predicate `existsNoRetry == 1` for object "15" StaticText`
+    t =    16.18s         Checking existence of `"15" StaticText`
+    t =    16.27s Tap "15" StaticText
+    t =    16.27s     Wait for com.marlow.ausgaben to idle
+    t =    16.27s     Find the "15" StaticText
+    t =    16.36s     Check for interrupting elements affecting "15" StaticText
+    t =    16.44s     Synthesize event
+    t =    16.73s     Wait for com.marlow.ausgaben to idle
+    t =    16.74s Tap "PopoverDismissRegion" Button
+    t =    16.74s     Wait for com.marlow.ausgaben to idle
+    t =    16.75s     Find the "PopoverDismissRegion" Button
+    t =    16.85s     Check for interrupting elements affecting "PopoverDismissRegion" Button
+    t =    16.93s     Synthesize event
+    t =    17.22s     Wait for com.marlow.ausgaben to idle
+    t =    18.22s Tap "auswertungen.zeitraum.benutzerdefiniert_sheet.uebernehmen" Button
+    t =    18.22s     Wait for com.marlow.ausgaben to idle
+    t =    18.23s     Find the "auswertungen.zeitraum.benutzerdefiniert_sheet.uebernehmen" Button
+    t =    18.30s     Check for interrupting elements affecting "auswertungen.zeitraum.benutzerdefiniert_sheet.uebernehmen" Button
+    t =    18.35s     Synthesize event
+    t =    18.65s     Wait for com.marlow.ausgaben to idle
+    t =    19.06s Waiting 2.0s for "auswertungen.zeitraum.anzeige" Any to exist
+    t =    20.08s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.zeitraum.anzeige" Any`
+    t =    20.08s         Checking existence of `"auswertungen.zeitraum.anzeige" Any`
+    t =    20.15s Find the "auswertungen.zeitraum.anzeige" Any
+    t =    20.18s Tap "auswertungen.zeitraum" Button
+    t =    20.19s     Wait for com.marlow.ausgaben to idle
+    t =    20.19s     Find the "auswertungen.zeitraum" Button
+    t =    20.23s     Check for interrupting elements affecting "auswertungen.zeitraum" Button
+    t =    20.26s     Synthesize event
+    t =    20.55s     Wait for com.marlow.ausgaben to idle
+    t =    21.77s Waiting 2.0s for Any (First Match) to exist
+    t =    22.82s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    22.82s         Checking existence of `Any (First Match)`
+    t =    22.86s Tap Any (First Match)
+    t =    22.86s     Wait for com.marlow.ausgaben to idle
+    t =    22.87s     Find the Any (First Match)
+    t =    22.90s     Check for interrupting elements affecting "Benutzerdefiniert …" Button
+    t =    22.94s     Synthesize event
+    t =    23.24s     Wait for com.marlow.ausgaben to idle
+    t =    24.66s Waiting 3.0s for "Datumsauswahl" Button to exist
+    t =    25.70s     Checking `Expect predicate `existsNoRetry == 1` for object "Datumsauswahl" Button`
+    t =    25.70s         Checking existence of `"Datumsauswahl" Button`
+    t =    25.78s Tap "auswertungen.zeitraum.benutzerdefiniert_sheet.uebernehmen" Button
+    t =    25.78s     Wait for com.marlow.ausgaben to idle
+    t =    25.79s     Find the "auswertungen.zeitraum.benutzerdefiniert_sheet.uebernehmen" Button
+    t =    25.84s     Check for interrupting elements affecting "auswertungen.zeitraum.benutzerdefiniert_sheet.uebernehmen" Button
+    t =    25.89s     Synthesize event
+    t =    26.18s     Wait for com.marlow.ausgaben to idle
+    t =    26.60s Waiting 2.0s for "auswertungen.zeitraum.anzeige" StaticText to exist
+    t =    27.64s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.zeitraum.anzeige" StaticText`
+    t =    27.64s         Checking existence of `"auswertungen.zeitraum.anzeige" StaticText`
+    t =    27.70s Find the "auswertungen.zeitraum.anzeige" StaticText
+    t =    27.74s Tear Down
+Test Case '-[AusgabenUITests.AuswertungenUITests testBenutzerdefiniertErneuteAuswahlUndInitialisierungMitBestehendemWert]' passed (27.999 seconds).
+Test Case '-[AusgabenUITests.AuswertungenUITests testBenutzerdefinierterZeitraumLehntMehrAlsEinJahrAb]' started.
+    t =     0.00s Start Test at 2026-09-06 21:08:52.323
+    t =     0.03s Set Up
+    t =     0.03s Open com.marlow.ausgaben
+    t =     0.03s     Launch com.marlow.ausgaben
+    t =     0.03s         Terminate com.marlow.ausgaben:73429
+2026-09-06 21:08:53.442 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-06 21:08:53.442 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.33s         Setting up automation session
+    t =     2.20s         Wait for com.marlow.ausgaben to idle
+    t =     3.52s Waiting 2.0s for "Auswertungen" Button to exist
+    t =     4.55s     Checking `Expect predicate `existsNoRetry == 1` for object "Auswertungen" Button`
+    t =     4.55s         Checking existence of `"Auswertungen" Button`
+    t =     4.67s Tap "Auswertungen" Button
+    t =     4.67s     Wait for com.marlow.ausgaben to idle
+    t =     4.67s     Find the "Auswertungen" Button
+    t =     4.71s     Check for interrupting elements affecting "Auswertungen" Button
+    t =     4.73s     Synthesize event
+    t =     5.02s     Wait for com.marlow.ausgaben to idle
+    t =     6.41s Waiting 2.0s for "auswertungen.zeitraum" Any to exist
+    t =     7.44s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.zeitraum" Any`
+    t =     7.44s         Checking existence of `"auswertungen.zeitraum" Any`
+    t =     7.52s Tap "auswertungen.zeitraum" Any
+    t =     7.52s     Wait for com.marlow.ausgaben to idle
+    t =     7.53s     Find the "auswertungen.zeitraum" Any
+    t =     7.56s     Check for interrupting elements affecting "auswertungen.zeitraum" Button
+    t =     7.60s     Synthesize event
+    t =     7.89s     Wait for com.marlow.ausgaben to idle
+    t =     9.14s Waiting 2.0s for Any (First Match) to exist
+    t =    10.18s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    10.18s         Checking existence of `Any (First Match)`
+    t =    10.21s Tap Any (First Match)
+    t =    10.21s     Wait for com.marlow.ausgaben to idle
+    t =    10.22s     Find the Any (First Match)
+    t =    10.25s     Check for interrupting elements affecting "Benutzerdefiniert …" Button
+    t =    10.29s     Synthesize event
+    t =    10.58s     Wait for com.marlow.ausgaben to idle
+    t =    12.02s Waiting 2.0s for "Datumsauswahl" Button to exist
+    t =    13.05s     Checking `Expect predicate `existsNoRetry == 1` for object "Datumsauswahl" Button`
+    t =    13.05s         Checking existence of `"Datumsauswahl" Button`
+    t =    13.14s Tap "Datumsauswahl" Button
+    t =    13.14s     Wait for com.marlow.ausgaben to idle
+    t =    13.14s     Find the "Datumsauswahl" Button
+    t =    13.20s     Check for interrupting elements affecting "Datumsauswahl" Button
+    t =    13.25s     Synthesize event
+    t =    13.54s     Wait for com.marlow.ausgaben to idle
+    t =    14.49s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    15.55s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    15.55s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    15.66s Tap "DatePicker.PreviousMonth" Button
+    t =    15.66s     Wait for com.marlow.ausgaben to idle
+    t =    15.67s     Find the "DatePicker.PreviousMonth" Button
+    t =    15.75s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    15.82s     Synthesize event
+    t =    16.12s     Wait for com.marlow.ausgaben to idle
+    t =    16.12s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    17.15s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    17.15s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    17.26s Tap "DatePicker.PreviousMonth" Button
+    t =    17.26s     Wait for com.marlow.ausgaben to idle
+    t =    17.27s     Find the "DatePicker.PreviousMonth" Button
+    t =    17.35s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    17.43s     Synthesize event
+    t =    17.73s     Wait for com.marlow.ausgaben to idle
+    t =    17.74s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    18.78s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    18.78s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    18.88s Tap "DatePicker.PreviousMonth" Button
+    t =    18.88s     Wait for com.marlow.ausgaben to idle
+    t =    18.88s     Find the "DatePicker.PreviousMonth" Button
+    t =    18.97s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    19.04s     Synthesize event
+    t =    19.33s     Wait for com.marlow.ausgaben to idle
+    t =    19.34s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    20.35s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    20.35s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    20.43s Tap "DatePicker.PreviousMonth" Button
+    t =    20.44s     Wait for com.marlow.ausgaben to idle
+    t =    20.44s     Find the "DatePicker.PreviousMonth" Button
+    t =    20.53s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    20.61s     Synthesize event
+    t =    20.90s     Wait for com.marlow.ausgaben to idle
+    t =    20.90s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    21.91s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    21.91s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    22.01s Tap "DatePicker.PreviousMonth" Button
+    t =    22.01s     Wait for com.marlow.ausgaben to idle
+    t =    22.02s     Find the "DatePicker.PreviousMonth" Button
+    t =    22.10s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    22.17s     Synthesize event
+    t =    22.47s     Wait for com.marlow.ausgaben to idle
+    t =    22.47s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    23.51s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    23.51s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    23.63s Tap "DatePicker.PreviousMonth" Button
+    t =    23.63s     Wait for com.marlow.ausgaben to idle
+    t =    23.63s     Find the "DatePicker.PreviousMonth" Button
+    t =    23.71s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    23.79s     Synthesize event
+    t =    24.08s     Wait for com.marlow.ausgaben to idle
+    t =    24.08s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    25.11s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    25.11s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    25.22s Tap "DatePicker.PreviousMonth" Button
+    t =    25.22s     Wait for com.marlow.ausgaben to idle
+    t =    25.23s     Find the "DatePicker.PreviousMonth" Button
+    t =    25.31s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    25.39s     Synthesize event
+    t =    25.68s     Wait for com.marlow.ausgaben to idle
+    t =    25.69s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    26.72s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    26.72s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    26.83s Tap "DatePicker.PreviousMonth" Button
+    t =    26.83s     Wait for com.marlow.ausgaben to idle
+    t =    26.84s     Find the "DatePicker.PreviousMonth" Button
+    t =    26.92s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    26.99s     Synthesize event
+    t =    27.28s     Wait for com.marlow.ausgaben to idle
+    t =    27.28s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    28.32s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    28.32s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    28.44s Tap "DatePicker.PreviousMonth" Button
+    t =    28.44s     Wait for com.marlow.ausgaben to idle
+    t =    28.44s     Find the "DatePicker.PreviousMonth" Button
+    t =    28.53s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    28.60s     Synthesize event
+    t =    28.90s     Wait for com.marlow.ausgaben to idle
+    t =    28.90s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    29.95s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    29.95s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    30.03s Tap "DatePicker.PreviousMonth" Button
+    t =    30.03s     Wait for com.marlow.ausgaben to idle
+    t =    30.04s     Find the "DatePicker.PreviousMonth" Button
+    t =    30.12s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    30.20s     Synthesize event
+    t =    30.48s     Wait for com.marlow.ausgaben to idle
+    t =    30.49s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    31.55s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    31.55s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    31.66s Tap "DatePicker.PreviousMonth" Button
+    t =    31.66s     Wait for com.marlow.ausgaben to idle
+    t =    31.66s     Find the "DatePicker.PreviousMonth" Button
+    t =    31.74s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    31.82s     Synthesize event
+    t =    32.11s     Wait for com.marlow.ausgaben to idle
+    t =    32.12s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    33.15s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    33.15s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    33.27s Tap "DatePicker.PreviousMonth" Button
+    t =    33.27s     Wait for com.marlow.ausgaben to idle
+    t =    33.27s     Find the "DatePicker.PreviousMonth" Button
+    t =    33.35s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    33.43s     Synthesize event
+    t =    33.72s     Wait for com.marlow.ausgaben to idle
+    t =    33.72s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    34.78s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    34.78s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    34.87s Tap "DatePicker.PreviousMonth" Button
+    t =    34.87s     Wait for com.marlow.ausgaben to idle
+    t =    34.87s     Find the "DatePicker.PreviousMonth" Button
+    t =    34.95s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    35.03s     Synthesize event
+    t =    35.33s     Wait for com.marlow.ausgaben to idle
+    t =    35.33s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    36.35s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    36.35s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    36.46s Tap "DatePicker.PreviousMonth" Button
+    t =    36.46s     Wait for com.marlow.ausgaben to idle
+    t =    36.46s     Find the "DatePicker.PreviousMonth" Button
+    t =    36.55s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    36.62s     Synthesize event
+    t =    36.91s     Wait for com.marlow.ausgaben to idle
+    t =    36.92s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    37.95s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    37.95s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    38.05s Tap "DatePicker.PreviousMonth" Button
+    t =    38.05s     Wait for com.marlow.ausgaben to idle
+    t =    38.05s     Find the "DatePicker.PreviousMonth" Button
+    t =    38.14s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    38.21s     Synthesize event
+    t =    38.50s     Wait for com.marlow.ausgaben to idle
+    t =    38.50s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    39.55s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    39.55s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    39.65s Tap "DatePicker.PreviousMonth" Button
+    t =    39.65s     Wait for com.marlow.ausgaben to idle
+    t =    39.65s     Find the "DatePicker.PreviousMonth" Button
+    t =    39.74s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    39.81s     Synthesize event
+    t =    40.10s     Wait for com.marlow.ausgaben to idle
+    t =    40.10s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    41.15s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    41.15s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    41.26s Tap "DatePicker.PreviousMonth" Button
+    t =    41.26s     Wait for com.marlow.ausgaben to idle
+    t =    41.26s     Find the "DatePicker.PreviousMonth" Button
+    t =    41.35s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    41.42s     Synthesize event
+    t =    41.71s     Wait for com.marlow.ausgaben to idle
+    t =    41.72s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    42.76s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    42.77s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    42.88s Tap "DatePicker.PreviousMonth" Button
+    t =    42.88s     Wait for com.marlow.ausgaben to idle
+    t =    42.88s     Find the "DatePicker.PreviousMonth" Button
+    t =    42.96s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    43.04s     Synthesize event
+    t =    43.33s     Wait for com.marlow.ausgaben to idle
+    t =    43.34s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    44.36s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    44.37s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    44.47s Tap "DatePicker.PreviousMonth" Button
+    t =    44.47s     Wait for com.marlow.ausgaben to idle
+    t =    44.47s     Find the "DatePicker.PreviousMonth" Button
+    t =    44.56s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    44.63s     Synthesize event
+    t =    44.92s     Wait for com.marlow.ausgaben to idle
+    t =    44.92s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    45.95s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    45.95s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    46.06s Tap "DatePicker.PreviousMonth" Button
+    t =    46.06s     Wait for com.marlow.ausgaben to idle
+    t =    46.06s     Find the "DatePicker.PreviousMonth" Button
+    t =    46.14s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    46.21s     Synthesize event
+    t =    46.50s     Wait for com.marlow.ausgaben to idle
+    t =    46.50s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    47.55s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    47.55s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    47.66s Tap "DatePicker.PreviousMonth" Button
+    t =    47.66s     Wait for com.marlow.ausgaben to idle
+    t =    47.66s     Find the "DatePicker.PreviousMonth" Button
+    t =    47.74s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    47.82s     Synthesize event
+    t =    48.11s     Wait for com.marlow.ausgaben to idle
+    t =    48.12s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    49.15s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    49.15s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    49.26s Tap "DatePicker.PreviousMonth" Button
+    t =    49.26s     Wait for com.marlow.ausgaben to idle
+    t =    49.26s     Find the "DatePicker.PreviousMonth" Button
+    t =    49.35s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    49.42s     Synthesize event
+    t =    49.71s     Wait for com.marlow.ausgaben to idle
+    t =    49.72s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    50.76s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    50.76s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    50.85s Tap "DatePicker.PreviousMonth" Button
+    t =    50.85s     Wait for com.marlow.ausgaben to idle
+    t =    50.86s     Find the "DatePicker.PreviousMonth" Button
+    t =    50.94s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    51.02s     Synthesize event
+    t =    51.31s     Wait for com.marlow.ausgaben to idle
+    t =    51.32s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    52.35s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    52.35s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    52.46s Tap "DatePicker.PreviousMonth" Button
+    t =    52.46s     Wait for com.marlow.ausgaben to idle
+    t =    52.46s     Find the "DatePicker.PreviousMonth" Button
+    t =    52.54s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    52.62s     Synthesize event
+    t =    52.91s     Wait for com.marlow.ausgaben to idle
+    t =    52.92s Waiting 2.0s for "15" StaticText to exist
+    t =    53.95s     Checking `Expect predicate `existsNoRetry == 1` for object "15" StaticText`
+    t =    53.95s         Checking existence of `"15" StaticText`
+    t =    54.06s Tap "15" StaticText
+    t =    54.06s     Wait for com.marlow.ausgaben to idle
+    t =    54.06s     Find the "15" StaticText
+    t =    54.15s     Check for interrupting elements affecting "15" StaticText
+    t =    54.22s     Synthesize event
+    t =    54.52s     Wait for com.marlow.ausgaben to idle
+    t =    54.52s Waiting 2.0s for "PopoverDismissRegion" Button to exist
+    t =    55.58s     Checking `Expect predicate `existsNoRetry == 1` for object "PopoverDismissRegion" Button`
+    t =    55.58s         Checking existence of `"PopoverDismissRegion" Button`
+    t =    55.69s Tap "PopoverDismissRegion" Button
+    t =    55.69s     Wait for com.marlow.ausgaben to idle
+    t =    55.69s     Find the "PopoverDismissRegion" Button
+    t =    55.78s     Check for interrupting elements affecting "PopoverDismissRegion" Button
+    t =    55.85s     Synthesize event
+    t =    56.14s     Wait for com.marlow.ausgaben to idle
+    t =    57.15s Waiting 2.0s for "auswertungen.zeitraum.benutzerdefiniert_sheet.uebernehmen" Button to exist
+    t =    58.18s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.zeitraum.benutzerdefiniert_sheet.uebernehmen" Button`
+    t =    58.18s         Checking existence of `"auswertungen.zeitraum.benutzerdefiniert_sheet.uebernehmen" Button`
+    t =    58.24s Tap "auswertungen.zeitraum.benutzerdefiniert_sheet.uebernehmen" Button
+    t =    58.24s     Wait for com.marlow.ausgaben to idle
+    t =    58.25s     Find the "auswertungen.zeitraum.benutzerdefiniert_sheet.uebernehmen" Button
+    t =    58.30s     Check for interrupting elements affecting "auswertungen.zeitraum.benutzerdefiniert_sheet.uebernehmen" Button
+    t =    58.35s     Synthesize event
+    t =    58.65s     Wait for com.marlow.ausgaben to idle
+    t =    59.41s Waiting 3.0s for "auswertungen.zeitraum.benutzerdefiniert_sheet.fehlermeldung" Any to exist
+    t =    60.44s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.zeitraum.benutzerdefiniert_sheet.fehlermeldung" Any`
+    t =    60.44s         Checking existence of `"auswertungen.zeitraum.benutzerdefiniert_sheet.fehlermeldung" Any`
+    t =    60.53s Checking existence of `"Datumsauswahl" Button`
+    t =    60.58s Tear Down
+Test Case '-[AusgabenUITests.AuswertungenUITests testBenutzerdefinierterZeitraumLehntMehrAlsEinJahrAb]' passed (60.873 seconds).
+Test Case '-[AusgabenUITests.AuswertungenUITests testKreisdiagrammDrillDownZeigtUnterkategorienDerGewaehltenHauptkategorie]' started.
+    t =     0.00s Start Test at 2026-09-06 21:09:53.196
+    t =     0.03s Set Up
+    t =     0.03s Open com.marlow.ausgaben
+    t =     0.03s     Launch com.marlow.ausgaben
+    t =     0.03s         Terminate com.marlow.ausgaben:73490
+2026-09-06 21:09:54.280 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-06 21:09:54.280 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.29s         Setting up automation session
+    t =     2.17s         Wait for com.marlow.ausgaben to idle
+    t =     3.48s Waiting 3.0s for "Verwaltung" Button to exist
+    t =     4.51s     Checking `Expect predicate `existsNoRetry == 1` for object "Verwaltung" Button`
+    t =     4.51s         Checking existence of `"Verwaltung" Button`
+    t =     4.61s Tap "Verwaltung" Button
+    t =     4.61s     Wait for com.marlow.ausgaben to idle
+    t =     4.61s     Find the "Verwaltung" Button
+    t =     4.65s     Check for interrupting elements affecting "Verwaltung" Button
+    t =     4.67s     Synthesize event
+    t =     4.96s     Wait for com.marlow.ausgaben to idle
+    t =     6.59s Waiting 3.0s for "verwaltung.liste" Any to exist
+    t =     7.61s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.liste" Any`
+    t =     7.61s         Checking existence of `"verwaltung.liste" Any`
+    t =     7.73s Tap Any (First Match)
+    t =     7.73s     Wait for com.marlow.ausgaben to idle
+    t =     7.73s     Find the Any (First Match)
+    t =     7.83s     Check for interrupting elements affecting "Lebensmittel" Button
+    t =     7.90s     Synthesize event
+    t =     8.20s     Wait for com.marlow.ausgaben to idle
+    t =     9.00s Waiting 3.0s for "kategorie.detail" Any to exist
+    t =    10.02s     Checking `Expect predicate `existsNoRetry == 1` for object "kategorie.detail" Any`
+    t =    10.02s         Checking existence of `"kategorie.detail" Any`
+    t =    10.06s Tap "verwaltung.unterkategorie.neu.schaltflaeche" Button
+    t =    10.06s     Wait for com.marlow.ausgaben to idle
+    t =    10.06s     Find the "verwaltung.unterkategorie.neu.schaltflaeche" Button
+    t =    10.10s     Check for interrupting elements affecting "verwaltung.unterkategorie.neu.schaltflaeche" Button
+    t =    10.14s     Synthesize event
+    t =    10.42s     Wait for com.marlow.ausgaben to idle
+    t =    10.45s Waiting 2.0s for "stammdaten.formular.name" TextField to exist
+    t =    11.47s     Checking `Expect predicate `existsNoRetry == 1` for object "stammdaten.formular.name" TextField`
+    t =    11.47s         Checking existence of `"stammdaten.formular.name" TextField`
+    t =    11.58s Tap "stammdaten.formular.name" TextField
+    t =    11.58s     Wait for com.marlow.ausgaben to idle
+    t =    11.58s     Find the "stammdaten.formular.name" TextField
+    t =    11.64s     Check for interrupting elements affecting "stammdaten.formular.name" TextField
+    t =    11.70s     Synthesize event
+    t =    12.00s     Wait for com.marlow.ausgaben to idle
+    t =    12.07s Type 'Supermarkt' into "stammdaten.formular.name" TextField
+    t =    12.07s     Wait for com.marlow.ausgaben to idle
+    t =    12.45s     Find the "stammdaten.formular.name" TextField
+    t =    12.56s     Check for interrupting elements affecting "stammdaten.formular.name" TextField
+    t =    12.63s     Synthesize event
+    t =    13.00s     Wait for com.marlow.ausgaben to idle
+    t =    13.00s Tap "stammdaten.formular.speichern" Button
+    t =    13.00s     Wait for com.marlow.ausgaben to idle
+    t =    13.01s     Find the "stammdaten.formular.speichern" Button
+    t =    13.10s     Check for interrupting elements affecting "stammdaten.formular.speichern" Button
+    t =    13.17s     Synthesize event
+    t =    13.47s     Wait for com.marlow.ausgaben to idle
+    t =    14.13s Waiting 3.0s for Any (First Match) to exist
+    t =    15.17s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    15.17s         Checking existence of `Any (First Match)`
+    t =    15.25s Tap Button (Element at index 0)
+    t =    15.26s     Wait for com.marlow.ausgaben to idle
+    t =    15.26s     Find the Button (Element at index 0)
+    t =    15.29s     Check for interrupting elements affecting "BackButton" Button
+    t =    15.32s     Synthesize event
+    t =    15.63s     Wait for com.marlow.ausgaben to idle
+    t =    16.44s Waiting 3.0s for "verwaltung.liste" Any to exist
+    t =    17.47s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.liste" Any`
+    t =    17.48s         Checking existence of `"verwaltung.liste" Any`
+    t =    17.57s Waiting 2.0s for "Erfassung" Button to exist
+    t =    18.61s     Checking `Expect predicate `existsNoRetry == 1` for object "Erfassung" Button`
+    t =    18.61s         Checking existence of `"Erfassung" Button`
+    t =    18.70s Tap "Erfassung" Button
+    t =    18.70s     Wait for com.marlow.ausgaben to idle
+    t =    18.70s     Find the "Erfassung" Button
+    t =    18.76s     Check for interrupting elements affecting "plus.circle" Button
+    t =    18.81s     Synthesize event
+    t =    19.10s     Wait for com.marlow.ausgaben to idle
+    t =    20.45s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =    21.47s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =    21.48s         Checking existence of `"erfassung.betrag" TextField`
+    t =    21.53s Tap "erfassung.betrag" TextField
+    t =    21.53s     Wait for com.marlow.ausgaben to idle
+    t =    21.53s     Find the "erfassung.betrag" TextField
+    t =    21.56s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    21.58s     Synthesize event
+    t =    21.88s     Wait for com.marlow.ausgaben to idle
+    t =    22.18s Type '20,00' into "erfassung.betrag" TextField
+    t =    22.18s     Wait for com.marlow.ausgaben to idle
+    t =    22.18s     Find the "erfassung.betrag" TextField
+    t =    22.24s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    22.28s     Synthesize event
+    t =    22.56s     Wait for com.marlow.ausgaben to idle
+    t =    22.56s Waiting 2.0s for Any (First Match) to exist
+    t =    23.61s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    23.61s         Checking existence of `Any (First Match)`
+    t =    23.69s Tap Any (First Match)
+    t =    23.69s     Wait for com.marlow.ausgaben to idle
+    t =    23.69s     Find the Any (First Match)
+    t =    23.75s     Check for interrupting elements affecting "erfassung.schnellkategorie.02F99584-CC24-49EE-AFF4-7B57D602C8BC" Button
+    t =    23.81s     Synthesize event
+    t =    24.09s     Wait for com.marlow.ausgaben to idle
+    t =    24.38s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =    25.41s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =    25.41s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =    25.45s Waiting 2.0s for "Ausgaben" Button to exist
+    t =    26.48s     Checking `Expect predicate `existsNoRetry == 1` for object "Ausgaben" Button`
+    t =    26.49s         Checking existence of `"Ausgaben" Button`
+    t =    26.54s Tap "Ausgaben" Button
+    t =    26.54s     Wait for com.marlow.ausgaben to idle
+    t =    26.54s     Find the "Ausgaben" Button
+    t =    26.57s     Check for interrupting elements affecting "list.bullet.rectangle" Button
+    t =    26.60s     Synthesize event
+    t =    26.89s     Wait for com.marlow.ausgaben to idle
+    t =    28.63s Waiting 3.0s for Any (First Match) to exist
+    t =    29.69s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    29.69s         Checking existence of `Any (First Match)`
+    t =    29.78s Tap Any (First Match)
+    t =    29.78s     Wait for com.marlow.ausgaben to idle
+    t =    29.78s     Find the Any (First Match)
+    t =    29.86s     Check for interrupting elements affecting "ausgabenliste.zeile" Button
+    t =    29.91s     Synthesize event
+    t =    30.21s     Wait for com.marlow.ausgaben to idle
+    t =    30.32s Waiting 3.0s for "erfassung.detail.betrag" TextField to exist
+    t =    31.36s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.betrag" TextField`
+    t =    31.37s         Checking existence of `"erfassung.detail.betrag" TextField`
+    t =    31.49s Waiting 2.0s for "erfassung.detail.unterkategorie" Any to exist
+    t =    32.54s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.unterkategorie" Any`
+    t =    32.54s         Checking existence of `"erfassung.detail.unterkategorie" Any`
+    t =    32.64s Tap "erfassung.detail.unterkategorie" Any
+    t =    32.64s     Wait for com.marlow.ausgaben to idle
+    t =    32.64s     Find the "erfassung.detail.unterkategorie" Any
+    t =    32.71s     Check for interrupting elements affecting "erfassung.detail.unterkategorie" Button
+    t =    32.78s     Synthesize event
+    t =    33.07s     Wait for com.marlow.ausgaben to idle
+    t =    34.35s Waiting 2.0s for Any (First Match) to exist
+    t =    35.37s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    35.37s         Checking existence of `Any (First Match)`
+    t =    35.41s Tap Any (First Match)
+    t =    35.41s     Wait for com.marlow.ausgaben to idle
+    t =    35.41s     Find the Any (First Match)
+    t =    35.44s     Check for interrupting elements affecting "Supermarkt" Button
+    t =    35.51s     Synthesize event
+    t =    35.80s     Wait for com.marlow.ausgaben to idle
+    t =    37.32s Waiting 2.0s for "erfassung.detail.speichern" Button to exist
+    t =    38.34s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.speichern" Button`
+    t =    38.34s         Checking existence of `"erfassung.detail.speichern" Button`
+    t =    38.43s Tap "erfassung.detail.speichern" Button
+    t =    38.43s     Wait for com.marlow.ausgaben to idle
+    t =    38.44s     Find the "erfassung.detail.speichern" Button
+    t =    38.51s     Check for interrupting elements affecting "erfassung.detail.speichern" Button
+    t =    38.57s     Synthesize event
+    t =    38.87s     Wait for com.marlow.ausgaben to idle
+    t =    39.52s Waiting 2.0s for "Auswertungen" Button to exist
+    t =    40.55s     Checking `Expect predicate `existsNoRetry == 1` for object "Auswertungen" Button`
+    t =    40.55s         Checking existence of `"Auswertungen" Button`
+    t =    40.61s Tap "Auswertungen" Button
+    t =    40.61s     Wait for com.marlow.ausgaben to idle
+    t =    40.61s     Find the "Auswertungen" Button
+    t =    40.65s     Check for interrupting elements affecting "chart.pie" Button
+    t =    40.68s     Synthesize event
+    t =    40.98s     Wait for com.marlow.ausgaben to idle
+    t =    42.70s Waiting 3.0s for Button (First Match) to exist
+    t =    43.74s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    43.74s         Checking existence of `Button (First Match)`
+    t =    43.85s Tap Button (First Match)
+    t =    43.85s     Wait for com.marlow.ausgaben to idle
+    t =    43.85s     Find the Button (First Match)
+    t =    43.93s     Check for interrupting elements affecting "auswertungen.kategorien.zeile" Button
+    t =    43.96s     Synthesize event
+    t =    43.98s         Scroll element to visible
+    t =    43.98s         Find the "auswertungen.kategorien.zeile" Button
+    t =    44.08s         Computed hit point {201, 427.33333333333331} after scrolling to visible
+    t =    44.37s     Wait for com.marlow.ausgaben to idle
+    t =    44.63s Waiting 3.0s for "auswertungen.kategorien.zurueck" Any to exist
+    t =    45.67s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.kategorien.zurueck" Any`
+    t =    45.67s         Checking existence of `"auswertungen.kategorien.zurueck" Any`
+    t =    45.74s Waiting 3.0s for Any (First Match) to exist
+    t =    46.76s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    46.77s         Checking existence of `Any (First Match)`
+    t =    46.86s Tap "auswertungen.kategorien.zurueck" Any
+    t =    46.86s     Wait for com.marlow.ausgaben to idle
+    t =    46.87s     Find the "auswertungen.kategorien.zurueck" Any
+    t =    46.91s     Check for interrupting elements affecting "auswertungen.kategorien.zurueck" Button
+    t =    46.94s     Synthesize event
+    t =    47.23s     Wait for com.marlow.ausgaben to idle
+    t =    47.73s Waiting 3.0s for "auswertungen.kategorien.zeile" Button to exist
+    t =    48.76s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.kategorien.zeile" Button`
+    t =    48.77s         Checking existence of `"auswertungen.kategorien.zeile" Button`
+    t =    48.86s Tear Down
+Test Case '-[AusgabenUITests.AuswertungenUITests testKreisdiagrammDrillDownZeigtUnterkategorienDerGewaehltenHauptkategorie]' passed (49.118 seconds).
+Test Case '-[AusgabenUITests.AuswertungenUITests testLeererZeitraumZeigtLeerzustandOhneAbsturz]' started.
+    t =     0.00s Start Test at 2026-09-06 21:10:42.316
+    t =     0.03s Set Up
+    t =     0.03s Open com.marlow.ausgaben
+    t =     0.03s     Launch com.marlow.ausgaben
+    t =     0.03s         Terminate com.marlow.ausgaben:73581
+2026-09-06 21:10:43.447 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-06 21:10:43.447 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.35s         Setting up automation session
+    t =     2.23s         Wait for com.marlow.ausgaben to idle
+    t =     3.54s Waiting 2.0s for "Auswertungen" Button to exist
+    t =     4.55s     Checking `Expect predicate `existsNoRetry == 1` for object "Auswertungen" Button`
+    t =     4.56s         Checking existence of `"Auswertungen" Button`
+    t =     4.68s Tap "Auswertungen" Button
+    t =     4.68s     Wait for com.marlow.ausgaben to idle
+    t =     4.68s     Find the "Auswertungen" Button
+    t =     4.71s     Check for interrupting elements affecting "Auswertungen" Button
+    t =     4.73s     Synthesize event
+    t =     5.03s     Wait for com.marlow.ausgaben to idle
+    t =     6.23s Waiting 2.0s for "auswertungen.zeitraum" Any to exist
+    t =     7.25s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.zeitraum" Any`
+    t =     7.25s         Checking existence of `"auswertungen.zeitraum" Any`
+    t =     7.34s Tap "auswertungen.zeitraum" Any
+    t =     7.34s     Wait for com.marlow.ausgaben to idle
+    t =     7.34s     Find the "auswertungen.zeitraum" Any
+    t =     7.38s     Check for interrupting elements affecting "auswertungen.zeitraum" Button
+    t =     7.41s     Synthesize event
+    t =     7.71s     Wait for com.marlow.ausgaben to idle
+    t =     8.95s Waiting 2.0s for Any (First Match) to exist
+    t =     9.97s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     9.97s         Checking existence of `Any (First Match)`
+    t =    10.01s Tap Any (First Match)
+    t =    10.01s     Wait for com.marlow.ausgaben to idle
+    t =    10.01s     Find the Any (First Match)
+    t =    10.04s     Check for interrupting elements affecting "Letztes Kalenderjahr" Button
+    t =    10.09s     Synthesize event
+    t =    10.38s     Wait for com.marlow.ausgaben to idle
+    t =    11.83s Waiting 3.0s for "auswertungen.kategorien.leer" Any to exist
+    t =    12.85s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.kategorien.leer" Any`
+    t =    12.86s         Checking existence of `"auswertungen.kategorien.leer" Any`
+    t =    12.92s Checking existence of `"auswertungen.gesamtsumme" Any`
+    t =    12.96s Find the "auswertungen.gesamtsumme" Any
+    t =    13.00s Swipe up Target Application 'com.marlow.ausgaben'
+    t =    13.00s     Wait for com.marlow.ausgaben to idle
+    t =    13.00s     Find the Target Application 'com.marlow.ausgaben'
+    t =    13.03s     Check for interrupting elements affecting "Ausgaben" Application
+    t =    13.06s     Synthesize event
+    t =    13.47s     Wait for com.marlow.ausgaben to idle
+    t =    14.62s Waiting 3.0s for "auswertungen.groesste.leer" Any to exist
+    t =    15.66s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.groesste.leer" Any`
+    t =    15.66s         Checking existence of `"auswertungen.groesste.leer" Any`
+    t =    15.73s Checking existence of `"Auswertungen" Button`
+    t =    15.77s Tear Down
+Test Case '-[AusgabenUITests.AuswertungenUITests testLeererZeitraumZeigtLeerzustandOhneAbsturz]' passed (16.005 seconds).
+Test Case '-[AusgabenUITests.AuswertungenUITests testRuecksprungGefolgtVonSofortigemErneutenDrillDown]' started.
+    t =     0.00s Start Test at 2026-09-06 21:10:58.323
+    t =     0.03s Set Up
+    t =     0.03s Open com.marlow.ausgaben
+    t =     0.03s     Launch com.marlow.ausgaben
+    t =     0.03s         Terminate com.marlow.ausgaben:73601
+2026-09-06 21:10:59.427 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-06 21:10:59.428 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.32s         Setting up automation session
+    t =     2.18s         Wait for com.marlow.ausgaben to idle
+    t =     3.49s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =     4.51s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =     4.51s         Checking existence of `"erfassung.betrag" TextField`
+    t =     4.63s Tap "erfassung.betrag" TextField
+    t =     4.63s     Wait for com.marlow.ausgaben to idle
+    t =     4.64s     Find the "erfassung.betrag" TextField
+    t =     4.66s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =     4.69s     Synthesize event
+    t =     4.98s     Wait for com.marlow.ausgaben to idle
+    t =     5.09s Type '15,00' into "erfassung.betrag" TextField
+    t =     5.09s     Wait for com.marlow.ausgaben to idle
+    t =     5.47s     Find the "erfassung.betrag" TextField
+    t =     5.52s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =     5.56s     Synthesize event
+    t =     5.84s     Wait for com.marlow.ausgaben to idle
+    t =     5.85s Waiting 2.0s for Any (First Match) to exist
+    t =     6.88s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     6.88s         Checking existence of `Any (First Match)`
+    t =     6.97s Tap Any (First Match)
+    t =     6.97s     Wait for com.marlow.ausgaben to idle
+    t =     6.97s     Find the Any (First Match)
+    t =     7.04s     Check for interrupting elements affecting "erfassung.schnellkategorie.6028C378-DB91-4800-9D1D-0A4F85B5EA87" Button
+    t =     7.09s     Synthesize event
+    t =     7.38s     Wait for com.marlow.ausgaben to idle
+    t =     7.69s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =     8.71s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =     8.72s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =     8.77s Waiting 2.0s for "Auswertungen" Button to exist
+    t =     9.82s     Checking `Expect predicate `existsNoRetry == 1` for object "Auswertungen" Button`
+    t =     9.82s         Checking existence of `"Auswertungen" Button`
+    t =     9.86s Tap "Auswertungen" Button
+    t =     9.86s     Wait for com.marlow.ausgaben to idle
+    t =     9.87s     Find the "Auswertungen" Button
+    t =     9.90s     Check for interrupting elements affecting "chart.pie" Button
+    t =     9.92s     Synthesize event
+    t =    10.22s     Wait for com.marlow.ausgaben to idle
+    t =    11.46s Waiting 3.0s for Button (First Match) to exist
+    t =    12.50s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    12.50s         Checking existence of `Button (First Match)`
+    t =    12.63s Tap Button (First Match)
+    t =    12.63s     Wait for com.marlow.ausgaben to idle
+    t =    12.63s     Find the Button (First Match)
+    t =    12.71s     Check for interrupting elements affecting "auswertungen.kategorien.zeile" Button
+    t =    12.74s     Synthesize event
+    t =    12.76s         Scroll element to visible
+    t =    12.76s         Find the "auswertungen.kategorien.zeile" Button
+    t =    12.87s         Computed hit point {201, 427.33333333333331} after scrolling to visible
+    t =    13.15s     Wait for com.marlow.ausgaben to idle
+    t =    13.63s Waiting 3.0s for "auswertungen.kategorien.zurueck" Any to exist
+    t =    14.66s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.kategorien.zurueck" Any`
+    t =    14.66s         Checking existence of `"auswertungen.kategorien.zurueck" Any`
+    t =    14.74s Tap "auswertungen.kategorien.zurueck" Any
+    t =    14.74s     Wait for com.marlow.ausgaben to idle
+    t =    14.74s     Find the "auswertungen.kategorien.zurueck" Any
+    t =    14.79s     Check for interrupting elements affecting "auswertungen.kategorien.zurueck" Button
+    t =    14.82s     Synthesize event
+    t =    15.12s     Wait for com.marlow.ausgaben to idle
+    t =    15.58s Waiting 3.0s for "auswertungen.kategorien.zeile" Button to exist
+    t =    16.61s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.kategorien.zeile" Button`
+    t =    16.62s         Checking existence of `"auswertungen.kategorien.zeile" Button`
+    t =    16.69s Tap "auswertungen.kategorien.zeile" Button
+    t =    16.69s     Wait for com.marlow.ausgaben to idle
+    t =    16.69s     Find the "auswertungen.kategorien.zeile" Button
+    t =    16.77s     Check for interrupting elements affecting "auswertungen.kategorien.zeile" Button
+    t =    16.81s     Synthesize event
+    t =    17.10s     Wait for com.marlow.ausgaben to idle
+    t =    17.56s Waiting 3.0s for "auswertungen.kategorien.zurueck" Button to exist
+    t =    18.57s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.kategorien.zurueck" Button`
+    t =    18.57s         Checking existence of `"auswertungen.kategorien.zurueck" Button`
+    t =    18.64s Waiting 3.0s for Any (First Match) to exist
+    t =    19.64s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    19.64s         Checking existence of `Any (First Match)`
+    t =    19.74s Tear Down
+Test Case '-[AusgabenUITests.AuswertungenUITests testRuecksprungGefolgtVonSofortigemErneutenDrillDown]' passed (20.010 seconds).
+Test Case '-[AusgabenUITests.AuswertungenUITests testSchnellerKategorienwechselZeigtNurZuletztGewaehlteKategorie]' started.
+    t =     0.00s Start Test at 2026-09-06 21:11:18.335
+    t =     0.03s Set Up
+    t =     0.03s Open com.marlow.ausgaben
+    t =     0.03s     Launch com.marlow.ausgaben
+    t =     0.03s         Terminate com.marlow.ausgaben:73609
+2026-09-06 21:11:19.374 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-06 21:11:19.374 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.25s         Setting up automation session
+    t =     2.07s         Wait for com.marlow.ausgaben to idle
+    t =     3.36s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =     4.40s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =     4.40s         Checking existence of `"erfassung.betrag" TextField`
+    t =     4.50s Tap "erfassung.betrag" TextField
+    t =     4.50s     Wait for com.marlow.ausgaben to idle
+    t =     4.50s     Find the "erfassung.betrag" TextField
+    t =     4.53s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =     4.55s     Synthesize event
+    t =     4.85s     Wait for com.marlow.ausgaben to idle
+    t =     4.92s Type '70,00' into "erfassung.betrag" TextField
+    t =     4.92s     Wait for com.marlow.ausgaben to idle
+    t =     5.30s     Find the "erfassung.betrag" TextField
+    t =     5.36s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =     5.40s     Synthesize event
+    t =     5.68s     Wait for com.marlow.ausgaben to idle
+    t =     5.69s Waiting 2.0s for Any (First Match) to exist
+    t =     6.74s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     6.74s         Checking existence of `Any (First Match)`
+    t =     6.80s Tap Any (First Match)
+    t =     6.80s     Wait for com.marlow.ausgaben to idle
+    t =     6.80s     Find the Any (First Match)
+    t =     6.86s     Check for interrupting elements affecting "erfassung.schnellkategorie.FD273141-5110-41F7-BBE6-29883038A554" Button
+    t =     6.92s     Synthesize event
+    t =     7.21s     Wait for com.marlow.ausgaben to idle
+    t =     7.53s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =     8.53s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =     8.54s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =     8.59s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =     9.63s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =     9.63s         Checking existence of `"erfassung.betrag" TextField`
+    t =     9.68s Tap "erfassung.betrag" TextField
+    t =     9.68s     Wait for com.marlow.ausgaben to idle
+    t =     9.68s     Find the "erfassung.betrag" TextField
+    t =     9.71s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =     9.74s     Synthesize event
+    t =    10.03s     Wait for com.marlow.ausgaben to idle
+    t =    10.30s Type '80,00' into "erfassung.betrag" TextField
+    t =    10.30s     Wait for com.marlow.ausgaben to idle
+    t =    10.30s     Find the "erfassung.betrag" TextField
+    t =    10.36s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    10.39s     Synthesize event
+    t =    10.68s     Wait for com.marlow.ausgaben to idle
+    t =    10.69s Waiting 2.0s for Any (First Match) to exist
+    t =    11.73s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    11.73s         Checking existence of `Any (First Match)`
+    t =    11.81s Tap Any (First Match)
+    t =    11.81s     Wait for com.marlow.ausgaben to idle
+    t =    11.81s     Find the Any (First Match)
+    t =    11.88s     Check for interrupting elements affecting "erfassung.schnellkategorie.34620AEC-9AA1-4DFE-8604-1A613DEDF301" Button
+    t =    11.93s     Synthesize event
+    t =    12.22s     Wait for com.marlow.ausgaben to idle
+    t =    12.48s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =    13.49s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =    13.49s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =    13.55s Waiting 2.0s for "Auswertungen" Button to exist
+    t =    14.57s     Checking `Expect predicate `existsNoRetry == 1` for object "Auswertungen" Button`
+    t =    14.57s         Checking existence of `"Auswertungen" Button`
+    t =    14.62s Tap "Auswertungen" Button
+    t =    14.62s     Wait for com.marlow.ausgaben to idle
+    t =    14.63s     Find the "Auswertungen" Button
+    t =    14.66s     Check for interrupting elements affecting "chart.pie" Button
+    t =    14.68s     Synthesize event
+    t =    14.97s     Wait for com.marlow.ausgaben to idle
+    t =    16.22s Waiting 1.0s for Button (First Match) to exist
+    t =    17.22s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    17.22s         Checking existence of `Button (First Match)`
+    t =    17.33s     Checking existence of `Button (First Match)`
+    t =    17.41s Tap Button (First Match)
+    t =    17.41s     Wait for com.marlow.ausgaben to idle
+    t =    17.41s     Find the Button (First Match)
+    t =    17.49s     Check for interrupting elements affecting "auswertungen.kategorien.zeile" Button
+    t =    17.52s     Synthesize event
+    t =    17.54s         Scroll element to visible
+    t =    17.54s         Find the "auswertungen.kategorien.zeile" Button
+    t =    17.65s         Computed hit point {201, 427.33333333333331} after scrolling to visible
+    t =    17.94s     Wait for com.marlow.ausgaben to idle
+    t =    18.18s Waiting 1.0s for Button (First Match) to exist
+    t =    19.19s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    19.20s         Checking existence of `Button (First Match)`
+    t =    19.31s         Capturing element debug description
+    t =    19.31s     Checking existence of `Button (First Match)`
+    t =    19.40s Collecting debug information to assist test failure triage
+    t =    19.40s     Requesting snapshot of accessibility hierarchy for app with pid 73618
+    t =    19.46s Swipe down Target Application 'com.marlow.ausgaben'
+    t =    19.46s     Wait for com.marlow.ausgaben to idle
+    t =    19.47s     Find the Target Application 'com.marlow.ausgaben'
+    t =    19.49s     Check for interrupting elements affecting "Ausgaben" Application
+    t =    19.53s     Synthesize event
+    t =    19.95s     Wait for com.marlow.ausgaben to idle
+    t =    21.17s Swipe down Target Application 'com.marlow.ausgaben'
+    t =    21.17s     Wait for com.marlow.ausgaben to idle
+    t =    21.17s     Find the Target Application 'com.marlow.ausgaben'
+    t =    21.21s     Check for interrupting elements affecting "Ausgaben" Application
+    t =    21.25s     Synthesize event
+    t =    21.67s     Wait for com.marlow.ausgaben to idle
+    t =    22.63s Waiting 3.0s for "auswertungen.kategorien.zurueck" Any to exist
+    t =    23.64s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.kategorien.zurueck" Any`
+    t =    23.64s         Checking existence of `"auswertungen.kategorien.zurueck" Any`
+    t =    23.71s Tap "auswertungen.kategorien.zurueck" Any
+    t =    23.71s     Wait for com.marlow.ausgaben to idle
+    t =    23.71s     Find the "auswertungen.kategorien.zurueck" Any
+    t =    23.75s     Check for interrupting elements affecting "auswertungen.kategorien.zurueck" Button
+    t =    23.79s     Synthesize event
+    t =    24.08s     Wait for com.marlow.ausgaben to idle
+    t =    24.61s Waiting 3.0s for Button (First Match) to exist
+    t =    25.63s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    25.63s         Checking existence of `Button (First Match)`
+    t =    25.73s Tap Button (First Match)
+    t =    25.73s     Wait for com.marlow.ausgaben to idle
+    t =    25.73s     Find the Button (First Match)
+    t =    25.81s     Check for interrupting elements affecting "auswertungen.kategorien.zeile" Button
+    t =    25.84s     Synthesize event
+    t =    25.86s         Scroll element to visible
+    t =    25.86s         Find the "auswertungen.kategorien.zeile" Button
+    t =    25.95s         Computed hit point {201, 427.33333333333331} after scrolling to visible
+    t =    26.24s     Wait for com.marlow.ausgaben to idle
+    t =    26.93s Swipe down Target Application 'com.marlow.ausgaben'
+    t =    26.94s     Wait for com.marlow.ausgaben to idle
+    t =    26.94s     Find the Target Application 'com.marlow.ausgaben'
+    t =    26.99s     Check for interrupting elements affecting "Ausgaben" Application
+    t =    27.02s     Synthesize event
+    t =    27.44s     Wait for com.marlow.ausgaben to idle
+    t =    28.57s Swipe down Target Application 'com.marlow.ausgaben'
+    t =    28.57s     Wait for com.marlow.ausgaben to idle
+    t =    28.58s     Find the Target Application 'com.marlow.ausgaben'
+    t =    28.62s     Check for interrupting elements affecting "Ausgaben" Application
+    t =    28.65s     Synthesize event
+    t =    29.07s     Wait for com.marlow.ausgaben to idle
+    t =    30.08s Waiting 3.0s for "auswertungen.kategorien.zurueck" Button to exist
+    t =    31.13s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.kategorien.zurueck" Button`
+    t =    31.13s         Checking existence of `"auswertungen.kategorien.zurueck" Button`
+    t =    31.19s Waiting 3.0s for Any (First Match) to exist
+    t =    32.23s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    32.24s         Checking existence of `Any (First Match)`
+    t =    32.33s Checking existence of `Any (First Match)`
+    t =    32.42s Tear Down
+Test Case '-[AusgabenUITests.AuswertungenUITests testSchnellerKategorienwechselZeigtNurZuletztGewaehlteKategorie]' passed (32.711 seconds).
+Test Case '-[AusgabenUITests.AuswertungenUITests testVergleichszeitraumBeiJahreswechselIstKorrekt]' started.
+    t =     0.00s Start Test at 2026-09-06 21:11:51.047
+    t =     0.03s Set Up
+    t =     0.04s Open com.marlow.ausgaben
+    t =     0.04s     Launch com.marlow.ausgaben
+    t =     0.04s         Terminate com.marlow.ausgaben:73618
+2026-09-06 21:11:52.180 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-06 21:11:52.180 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.34s         Setting up automation session
+    t =     2.20s         Wait for com.marlow.ausgaben to idle
+    t =     3.51s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =     4.52s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =     4.52s         Checking existence of `"erfassung.betrag" TextField`
+    t =     4.63s Tap "erfassung.betrag" TextField
+    t =     4.63s     Wait for com.marlow.ausgaben to idle
+    t =     4.63s     Find the "erfassung.betrag" TextField
+    t =     4.67s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =     4.69s     Synthesize event
+    t =     4.99s     Wait for com.marlow.ausgaben to idle
+    t =     5.05s Type '100,00' into "erfassung.betrag" TextField
+    t =     5.05s     Wait for com.marlow.ausgaben to idle
+    t =     5.42s     Find the "erfassung.betrag" TextField
+    t =     5.48s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =     5.52s     Synthesize event
+    t =     5.82s     Wait for com.marlow.ausgaben to idle
+    t =     5.83s Waiting 2.0s for Any (First Match) to exist
+    t =     6.84s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     6.84s         Checking existence of `Any (First Match)`
+    t =     6.93s Tap Any (First Match)
+    t =     6.93s     Wait for com.marlow.ausgaben to idle
+    t =     6.93s     Find the Any (First Match)
+    t =     6.99s     Check for interrupting elements affecting "erfassung.schnellkategorie.E6586200-0E8C-4B0C-A10E-A2C00DBB5DD6" Button
+    t =     7.04s     Synthesize event
+    t =     7.34s     Wait for com.marlow.ausgaben to idle
+    t =     7.65s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =     8.69s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =     8.69s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =     8.75s Waiting 2.0s for "Ausgaben" Button to exist
+    t =     9.77s     Checking `Expect predicate `existsNoRetry == 1` for object "Ausgaben" Button`
+    t =     9.78s         Checking existence of `"Ausgaben" Button`
+    t =     9.83s Tap "Ausgaben" Button
+    t =     9.83s     Wait for com.marlow.ausgaben to idle
+    t =     9.83s     Find the "Ausgaben" Button
+    t =     9.86s     Check for interrupting elements affecting "list.bullet.rectangle" Button
+    t =     9.89s     Synthesize event
+    t =    10.17s     Wait for com.marlow.ausgaben to idle
+    t =    11.69s Waiting 3.0s for Any (First Match) to exist
+    t =    12.72s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    12.72s         Checking existence of `Any (First Match)`
+    t =    12.82s Tap Any (First Match)
+    t =    12.82s     Wait for com.marlow.ausgaben to idle
+    t =    12.82s     Find the Any (First Match)
+    t =    12.90s     Check for interrupting elements affecting "ausgabenliste.zeile" Button
+    t =    12.96s     Synthesize event
+    t =    13.25s     Wait for com.marlow.ausgaben to idle
+    t =    13.36s Waiting 3.0s for "erfassung.detail.betrag" TextField to exist
+    t =    14.39s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.betrag" TextField`
+    t =    14.39s         Checking existence of `"erfassung.detail.betrag" TextField`
+    t =    14.52s Waiting 2.0s for "Datumsauswahl" Button to exist
+    t =    15.52s     Checking `Expect predicate `existsNoRetry == 1` for object "Datumsauswahl" Button`
+    t =    15.52s         Checking existence of `"Datumsauswahl" Button`
+    t =    15.67s Tap "Datumsauswahl" Button
+    t =    15.67s     Wait for com.marlow.ausgaben to idle
+    t =    15.68s     Find the "Datumsauswahl" Button
+    t =    15.80s     Check for interrupting elements affecting "Datumsauswahl" Button
+    t =    15.87s     Synthesize event
+    t =    16.16s     Wait for com.marlow.ausgaben to idle
+    t =    17.12s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    18.15s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    18.16s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    18.29s Tap "DatePicker.PreviousMonth" Button
+    t =    18.29s     Wait for com.marlow.ausgaben to idle
+    t =    18.29s     Find the "DatePicker.PreviousMonth" Button
+    t =    18.39s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    18.47s     Synthesize event
+    t =    18.77s     Wait for com.marlow.ausgaben to idle
+    t =    18.77s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    19.81s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    19.81s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    19.93s Tap "DatePicker.PreviousMonth" Button
+    t =    19.93s     Wait for com.marlow.ausgaben to idle
+    t =    19.93s     Find the "DatePicker.PreviousMonth" Button
+    t =    20.04s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    20.13s     Synthesize event
+    t =    20.42s     Wait for com.marlow.ausgaben to idle
+    t =    20.43s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    21.45s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    21.45s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    21.58s Tap "DatePicker.PreviousMonth" Button
+    t =    21.58s     Wait for com.marlow.ausgaben to idle
+    t =    21.58s     Find the "DatePicker.PreviousMonth" Button
+    t =    21.69s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    21.77s     Synthesize event
+    t =    22.06s     Wait for com.marlow.ausgaben to idle
+    t =    22.06s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    23.08s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    23.08s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    23.20s Tap "DatePicker.PreviousMonth" Button
+    t =    23.20s     Wait for com.marlow.ausgaben to idle
+    t =    23.20s     Find the "DatePicker.PreviousMonth" Button
+    t =    23.30s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    23.39s     Synthesize event
+    t =    23.68s     Wait for com.marlow.ausgaben to idle
+    t =    23.68s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    24.72s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    24.72s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    24.84s Tap "DatePicker.PreviousMonth" Button
+    t =    24.84s     Wait for com.marlow.ausgaben to idle
+    t =    24.84s     Find the "DatePicker.PreviousMonth" Button
+    t =    24.94s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    25.03s     Synthesize event
+    t =    25.32s     Wait for com.marlow.ausgaben to idle
+    t =    25.33s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    26.36s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    26.36s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    26.48s Tap "DatePicker.PreviousMonth" Button
+    t =    26.49s     Wait for com.marlow.ausgaben to idle
+    t =    26.49s     Find the "DatePicker.PreviousMonth" Button
+    t =    26.59s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    26.67s     Synthesize event
+    t =    26.97s     Wait for com.marlow.ausgaben to idle
+    t =    26.97s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    27.97s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    27.98s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    28.11s Tap "DatePicker.PreviousMonth" Button
+    t =    28.11s     Wait for com.marlow.ausgaben to idle
+    t =    28.11s     Find the "DatePicker.PreviousMonth" Button
+    t =    28.21s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    28.30s     Synthesize event
+    t =    28.59s     Wait for com.marlow.ausgaben to idle
+    t =    28.60s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    29.64s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    29.64s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    29.77s Tap "DatePicker.PreviousMonth" Button
+    t =    29.77s     Wait for com.marlow.ausgaben to idle
+    t =    29.77s     Find the "DatePicker.PreviousMonth" Button
+    t =    29.87s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    29.96s     Synthesize event
+    t =    30.26s     Wait for com.marlow.ausgaben to idle
+    t =    30.26s Waiting 2.0s for "15" StaticText to exist
+    t =    31.31s     Checking `Expect predicate `existsNoRetry == 1` for object "15" StaticText`
+    t =    31.31s         Checking existence of `"15" StaticText`
+    t =    31.44s Tap "15" StaticText
+    t =    31.44s     Wait for com.marlow.ausgaben to idle
+    t =    31.44s     Find the "15" StaticText
+    t =    31.54s     Check for interrupting elements affecting "15" StaticText
+    t =    31.62s     Synthesize event
+    t =    31.92s     Wait for com.marlow.ausgaben to idle
+    t =    31.93s Waiting 2.0s for "PopoverDismissRegion" Button to exist
+    t =    32.97s     Checking `Expect predicate `existsNoRetry == 1` for object "PopoverDismissRegion" Button`
+    t =    32.98s         Checking existence of `"PopoverDismissRegion" Button`
+    t =    33.12s Tap "PopoverDismissRegion" Button
+    t =    33.12s     Wait for com.marlow.ausgaben to idle
+    t =    33.12s     Find the "PopoverDismissRegion" Button
+    t =    33.24s     Check for interrupting elements affecting "PopoverDismissRegion" Button
+    t =    33.33s     Synthesize event
+    t =    33.63s     Wait for com.marlow.ausgaben to idle
+    t =    34.63s Waiting 2.0s for "erfassung.detail.speichern" Button to exist
+    t =    35.64s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.speichern" Button`
+    t =    35.64s         Checking existence of `"erfassung.detail.speichern" Button`
+    t =    35.74s Tap "erfassung.detail.speichern" Button
+    t =    35.74s     Wait for com.marlow.ausgaben to idle
+    t =    35.74s     Find the "erfassung.detail.speichern" Button
+    t =    35.82s     Check for interrupting elements affecting "erfassung.detail.speichern" Button
+    t =    35.88s     Synthesize event
+    t =    36.18s     Wait for com.marlow.ausgaben to idle
+    t =    36.83s Waiting 2.0s for "Erfassung" Button to exist
+    t =    37.86s     Checking `Expect predicate `existsNoRetry == 1` for object "Erfassung" Button`
+    t =    37.86s         Checking existence of `"Erfassung" Button`
+    t =    37.92s Tap "Erfassung" Button
+    t =    37.92s     Wait for com.marlow.ausgaben to idle
+    t =    37.92s     Find the "Erfassung" Button
+    t =    37.96s     Check for interrupting elements affecting "plus.circle" Button
+    t =    38.00s     Synthesize event
+    t =    38.29s     Wait for com.marlow.ausgaben to idle
+    t =    39.70s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =    40.72s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =    40.72s         Checking existence of `"erfassung.betrag" TextField`
+    t =    40.77s Tap "erfassung.betrag" TextField
+    t =    40.77s     Wait for com.marlow.ausgaben to idle
+    t =    40.77s     Find the "erfassung.betrag" TextField
+    t =    40.80s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    40.83s     Synthesize event
+    t =    41.11s     Wait for com.marlow.ausgaben to idle
+    t =    41.39s Type '50,00' into "erfassung.betrag" TextField
+    t =    41.39s     Wait for com.marlow.ausgaben to idle
+    t =    41.40s     Find the "erfassung.betrag" TextField
+    t =    41.46s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    41.49s     Synthesize event
+    t =    41.78s     Wait for com.marlow.ausgaben to idle
+    t =    41.78s Waiting 2.0s for Any (First Match) to exist
+    t =    42.82s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    42.83s         Checking existence of `Any (First Match)`
+    t =    42.91s Tap Any (First Match)
+    t =    42.91s     Wait for com.marlow.ausgaben to idle
+    t =    42.91s     Find the Any (First Match)
+    t =    42.98s     Check for interrupting elements affecting "erfassung.schnellkategorie.A1554A4C-E558-4F02-B380-1D61FB8508E0" Button
+    t =    43.03s     Synthesize event
+    t =    43.33s     Wait for com.marlow.ausgaben to idle
+    t =    43.57s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =    44.62s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =    44.62s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =    44.66s Waiting 2.0s for "Ausgaben" Button to exist
+    t =    45.69s     Checking `Expect predicate `existsNoRetry == 1` for object "Ausgaben" Button`
+    t =    45.69s         Checking existence of `"Ausgaben" Button`
+    t =    45.72s Tap "Ausgaben" Button
+    t =    45.72s     Wait for com.marlow.ausgaben to idle
+    t =    45.72s     Find the "Ausgaben" Button
+    t =    45.75s     Check for interrupting elements affecting "list.bullet.rectangle" Button
+    t =    45.77s     Synthesize event
+    t =    46.06s     Wait for com.marlow.ausgaben to idle
+    t =    47.49s Waiting 3.0s for Any (First Match) to exist
+    t =    48.51s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    48.52s         Checking existence of `Any (First Match)`
+    t =    48.61s Tap Any (First Match)
+    t =    48.61s     Wait for com.marlow.ausgaben to idle
+    t =    48.62s     Find the Any (First Match)
+    t =    48.69s     Check for interrupting elements affecting "ausgabenliste.zeile" Button
+    t =    48.75s     Synthesize event
+    t =    49.04s     Wait for com.marlow.ausgaben to idle
+    t =    49.65s Waiting 3.0s for "erfassung.detail.betrag" TextField to exist
+    t =    50.69s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.betrag" TextField`
+    t =    50.69s         Checking existence of `"erfassung.detail.betrag" TextField`
+    t =    50.81s Waiting 2.0s for "Datumsauswahl" Button to exist
+    t =    51.84s     Checking `Expect predicate `existsNoRetry == 1` for object "Datumsauswahl" Button`
+    t =    51.84s         Checking existence of `"Datumsauswahl" Button`
+    t =    51.99s Tap "Datumsauswahl" Button
+    t =    51.99s     Wait for com.marlow.ausgaben to idle
+    t =    52.00s     Find the "Datumsauswahl" Button
+    t =    52.12s     Check for interrupting elements affecting "Datumsauswahl" Button
+    t =    52.18s     Synthesize event
+    t =    52.48s     Wait for com.marlow.ausgaben to idle
+    t =    53.40s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    54.42s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    54.43s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    54.55s Tap "DatePicker.PreviousMonth" Button
+    t =    54.55s     Wait for com.marlow.ausgaben to idle
+    t =    54.55s     Find the "DatePicker.PreviousMonth" Button
+    t =    54.65s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    54.74s     Synthesize event
+    t =    55.03s     Wait for com.marlow.ausgaben to idle
+    t =    55.03s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    56.07s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    56.07s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    56.20s Tap "DatePicker.PreviousMonth" Button
+    t =    56.20s     Wait for com.marlow.ausgaben to idle
+    t =    56.20s     Find the "DatePicker.PreviousMonth" Button
+    t =    56.30s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    56.39s     Synthesize event
+    t =    56.68s     Wait for com.marlow.ausgaben to idle
+    t =    56.68s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    57.71s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    57.72s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    57.84s Tap "DatePicker.PreviousMonth" Button
+    t =    57.84s     Wait for com.marlow.ausgaben to idle
+    t =    57.84s     Find the "DatePicker.PreviousMonth" Button
+    t =    57.94s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    58.03s     Synthesize event
+    t =    58.32s     Wait for com.marlow.ausgaben to idle
+    t =    58.33s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    59.36s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    59.36s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    59.49s Tap "DatePicker.PreviousMonth" Button
+    t =    59.49s     Wait for com.marlow.ausgaben to idle
+    t =    59.49s     Find the "DatePicker.PreviousMonth" Button
+    t =    59.59s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    59.68s     Synthesize event
+    t =    59.97s     Wait for com.marlow.ausgaben to idle
+    t =    59.97s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    61.02s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    61.02s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    61.15s Tap "DatePicker.PreviousMonth" Button
+    t =    61.15s     Wait for com.marlow.ausgaben to idle
+    t =    61.15s     Find the "DatePicker.PreviousMonth" Button
+    t =    61.25s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    61.34s     Synthesize event
+    t =    61.64s     Wait for com.marlow.ausgaben to idle
+    t =    61.65s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    62.69s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    62.70s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    62.83s Tap "DatePicker.PreviousMonth" Button
+    t =    62.83s     Wait for com.marlow.ausgaben to idle
+    t =    62.83s     Find the "DatePicker.PreviousMonth" Button
+    t =    62.93s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    63.01s     Synthesize event
+    t =    63.31s     Wait for com.marlow.ausgaben to idle
+    t =    63.31s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    64.33s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    64.33s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    64.46s Tap "DatePicker.PreviousMonth" Button
+    t =    64.46s     Wait for com.marlow.ausgaben to idle
+    t =    64.46s     Find the "DatePicker.PreviousMonth" Button
+    t =    64.56s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    64.65s     Synthesize event
+    t =    64.94s     Wait for com.marlow.ausgaben to idle
+    t =    64.94s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    65.97s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    65.97s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    66.08s Tap "DatePicker.PreviousMonth" Button
+    t =    66.08s     Wait for com.marlow.ausgaben to idle
+    t =    66.08s     Find the "DatePicker.PreviousMonth" Button
+    t =    66.18s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    66.26s     Synthesize event
+    t =    66.56s     Wait for com.marlow.ausgaben to idle
+    t =    66.56s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    67.62s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    67.63s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    67.75s Tap "DatePicker.PreviousMonth" Button
+    t =    67.75s     Wait for com.marlow.ausgaben to idle
+    t =    67.75s     Find the "DatePicker.PreviousMonth" Button
+    t =    67.85s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    67.94s     Synthesize event
+    t =    68.23s     Wait for com.marlow.ausgaben to idle
+    t =    68.23s Waiting 2.0s for "15" StaticText to exist
+    t =    69.29s     Checking `Expect predicate `existsNoRetry == 1` for object "15" StaticText`
+    t =    69.29s         Checking existence of `"15" StaticText`
+    t =    69.42s Tap "15" StaticText
+    t =    69.42s     Wait for com.marlow.ausgaben to idle
+    t =    69.42s     Find the "15" StaticText
+    t =    69.52s     Check for interrupting elements affecting "15" StaticText
+    t =    69.61s     Synthesize event
+    t =    69.91s     Wait for com.marlow.ausgaben to idle
+    t =    69.92s Waiting 2.0s for "PopoverDismissRegion" Button to exist
+    t =    70.94s     Checking `Expect predicate `existsNoRetry == 1` for object "PopoverDismissRegion" Button`
+    t =    70.94s         Checking existence of `"PopoverDismissRegion" Button`
+    t =    71.05s Tap "PopoverDismissRegion" Button
+    t =    71.05s     Wait for com.marlow.ausgaben to idle
+    t =    71.05s     Find the "PopoverDismissRegion" Button
+    t =    71.15s     Check for interrupting elements affecting "PopoverDismissRegion" Button
+    t =    71.24s     Synthesize event
+    t =    71.53s     Wait for com.marlow.ausgaben to idle
+    t =    72.53s Waiting 2.0s for "erfassung.detail.speichern" Button to exist
+    t =    73.56s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.speichern" Button`
+    t =    73.56s         Checking existence of `"erfassung.detail.speichern" Button`
+    t =    73.65s Tap "erfassung.detail.speichern" Button
+    t =    73.65s     Wait for com.marlow.ausgaben to idle
+    t =    73.65s     Find the "erfassung.detail.speichern" Button
+    t =    73.72s     Check for interrupting elements affecting "erfassung.detail.speichern" Button
+    t =    73.78s     Synthesize event
+    t =    74.08s     Wait for com.marlow.ausgaben to idle
+    t =    74.73s Waiting 2.0s for "Auswertungen" Button to exist
+    t =    75.76s     Checking `Expect predicate `existsNoRetry == 1` for object "Auswertungen" Button`
+    t =    75.76s         Checking existence of `"Auswertungen" Button`
+    t =    75.82s Tap "Auswertungen" Button
+    t =    75.82s     Wait for com.marlow.ausgaben to idle
+    t =    75.82s     Find the "Auswertungen" Button
+    t =    75.86s     Check for interrupting elements affecting "chart.pie" Button
+    t =    75.89s     Synthesize event
+    t =    76.19s     Wait for com.marlow.ausgaben to idle
+    t =    77.77s Waiting 2.0s for "auswertungen.zeitraum" Any to exist
+    t =    78.82s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.zeitraum" Any`
+    t =    78.82s         Checking existence of `"auswertungen.zeitraum" Any`
+    t =    78.91s Tap "auswertungen.zeitraum" Any
+    t =    78.91s     Wait for com.marlow.ausgaben to idle
+    t =    78.92s     Find the "auswertungen.zeitraum" Any
+    t =    78.96s     Check for interrupting elements affecting "auswertungen.zeitraum" Button
+    t =    78.99s     Synthesize event
+    t =    79.28s     Wait for com.marlow.ausgaben to idle
+    t =    80.53s Waiting 2.0s for Any (First Match) to exist
+    t =    81.57s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    81.58s         Checking existence of `Any (First Match)`
+    t =    81.62s Tap Any (First Match)
+    t =    81.62s     Wait for com.marlow.ausgaben to idle
+    t =    81.63s     Find the Any (First Match)
+    t =    81.66s     Check for interrupting elements affecting "Anderer Monat …" Button
+    t =    81.70s     Synthesize event
+    t =    81.99s     Wait for com.marlow.ausgaben to idle
+    t =    83.44s Waiting 2.0s for "auswertungen.zeitraum.monat_sheet.monat" Any to exist
+    t =    84.46s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.zeitraum.monat_sheet.monat" Any`
+    t =    84.46s         Checking existence of `"auswertungen.zeitraum.monat_sheet.monat" Any`
+    t =    84.55s Tap "auswertungen.zeitraum.monat_sheet.monat" Any
+    t =    84.55s     Wait for com.marlow.ausgaben to idle
+    t =    84.55s     Find the "auswertungen.zeitraum.monat_sheet.monat" Any
+    t =    84.61s     Check for interrupting elements affecting "auswertungen.zeitraum.monat_sheet.monat" Button
+    t =    84.66s     Synthesize event
+    t =    84.96s     Wait for com.marlow.ausgaben to idle
+    t =    86.25s Waiting 2.0s for Any (First Match) to exist
+    t =    87.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    87.26s         Checking existence of `Any (First Match)`
+    t =    87.32s Get number of matches for: Elements matching predicate 'label == "1"'
+    t =    87.38s Tap Any (First Match)
+    t =    87.38s     Wait for com.marlow.ausgaben to idle
+    t =    87.38s     Find the Any (First Match)
+    t =    87.41s     Check for interrupting elements affecting "1" Button
+    t =    87.47s     Synthesize event
+    t =    87.77s     Wait for com.marlow.ausgaben to idle
+    t =    89.25s Waiting 2.0s for "auswertungen.zeitraum.monat_sheet.uebernehmen" Button to exist
+    t =    90.26s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.zeitraum.monat_sheet.uebernehmen" Button`
+    t =    90.26s         Checking existence of `"auswertungen.zeitraum.monat_sheet.uebernehmen" Button`
+    t =    90.34s Tap "auswertungen.zeitraum.monat_sheet.uebernehmen" Button
+    t =    90.34s     Wait for com.marlow.ausgaben to idle
+    t =    90.34s     Find the "auswertungen.zeitraum.monat_sheet.uebernehmen" Button
+    t =    90.39s     Check for interrupting elements affecting "auswertungen.zeitraum.monat_sheet.uebernehmen" Button
+    t =    90.45s     Synthesize event
+    t =    90.74s     Wait for com.marlow.ausgaben to idle
+    t =    91.16s Waiting 3.0s for "auswertungen.vergleich" Any to exist
+    t =    92.19s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.vergleich" Any`
+    t =    92.19s         Checking existence of `"auswertungen.vergleich" Any`
+    t =    92.27s Find the "auswertungen.vergleich" Any
+    t =    92.31s Find the "auswertungen.vergleich" StaticText
+    t =    92.35s Tear Down
+Test Case '-[AusgabenUITests.AuswertungenUITests testVergleichszeitraumBeiJahreswechselIstKorrekt]' passed (92.686 seconds).
+Test Case '-[AusgabenUITests.AuswertungenUITests testVergleichszeitraumZeigtKorrektenVorherigenMonat]' started.
+    t =     0.00s Start Test at 2026-09-06 21:13:23.736
+    t =     0.03s Set Up
+    t =     0.03s Open com.marlow.ausgaben
+    t =     0.03s     Launch com.marlow.ausgaben
+    t =     0.03s         Terminate com.marlow.ausgaben:73633
+2026-09-06 21:13:24.807 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-06 21:13:24.807 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.28s         Setting up automation session
+    t =     2.16s         Wait for com.marlow.ausgaben to idle
+    t =     3.47s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =     4.49s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =     4.49s         Checking existence of `"erfassung.betrag" TextField`
+    t =     4.61s Tap "erfassung.betrag" TextField
+    t =     4.61s     Wait for com.marlow.ausgaben to idle
+    t =     4.61s     Find the "erfassung.betrag" TextField
+    t =     4.64s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =     4.67s     Synthesize event
+    t =     4.96s     Wait for com.marlow.ausgaben to idle
+    t =     5.07s Type '100,00' into "erfassung.betrag" TextField
+    t =     5.07s     Wait for com.marlow.ausgaben to idle
+    t =     5.45s     Find the "erfassung.betrag" TextField
+    t =     5.51s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =     5.54s     Synthesize event
+    t =     5.85s     Wait for com.marlow.ausgaben to idle
+    t =     5.85s Waiting 2.0s for Any (First Match) to exist
+    t =     6.87s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     6.87s         Checking existence of `Any (First Match)`
+    t =     6.95s Tap Any (First Match)
+    t =     6.95s     Wait for com.marlow.ausgaben to idle
+    t =     6.95s     Find the Any (First Match)
+    t =     7.01s     Check for interrupting elements affecting "erfassung.schnellkategorie.3EDDC15A-8D63-4C3A-8AF9-0F3CF02BA1C7" Button
+    t =     7.07s     Synthesize event
+    t =     7.35s     Wait for com.marlow.ausgaben to idle
+    t =     7.66s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =     8.70s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =     8.70s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =     8.74s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =     9.77s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =     9.77s         Checking existence of `"erfassung.betrag" TextField`
+    t =     9.81s Tap "erfassung.betrag" TextField
+    t =     9.81s     Wait for com.marlow.ausgaben to idle
+    t =     9.82s     Find the "erfassung.betrag" TextField
+    t =     9.85s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =     9.87s     Synthesize event
+    t =    10.17s     Wait for com.marlow.ausgaben to idle
+    t =    10.43s Type '50,00' into "erfassung.betrag" TextField
+    t =    10.43s     Wait for com.marlow.ausgaben to idle
+    t =    10.44s     Find the "erfassung.betrag" TextField
+    t =    10.49s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    10.53s     Synthesize event
+    t =    10.80s     Wait for com.marlow.ausgaben to idle
+    t =    10.81s Waiting 2.0s for Any (First Match) to exist
+    t =    11.83s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    11.83s         Checking existence of `Any (First Match)`
+    t =    11.91s Tap Any (First Match)
+    t =    11.91s     Wait for com.marlow.ausgaben to idle
+    t =    11.91s     Find the Any (First Match)
+    t =    11.97s     Check for interrupting elements affecting "erfassung.schnellkategorie.AA6EBA63-438A-497B-91F7-E60E0EF61C8B" Button
+    t =    12.03s     Synthesize event
+    t =    12.32s     Wait for com.marlow.ausgaben to idle
+    t =    12.58s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =    13.63s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =    13.63s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =    13.69s Waiting 2.0s for "Ausgaben" Button to exist
+    t =    14.75s     Checking `Expect predicate `existsNoRetry == 1` for object "Ausgaben" Button`
+    t =    14.75s         Checking existence of `"Ausgaben" Button`
+    t =    14.80s Tap "Ausgaben" Button
+    t =    14.80s     Wait for com.marlow.ausgaben to idle
+    t =    14.80s     Find the "Ausgaben" Button
+    t =    14.83s     Check for interrupting elements affecting "list.bullet.rectangle" Button
+    t =    14.86s     Synthesize event
+    t =    15.14s     Wait for com.marlow.ausgaben to idle
+    t =    16.66s Waiting 3.0s for Any (First Match) to exist
+    t =    17.67s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    17.67s         Checking existence of `Any (First Match)`
+    t =    17.79s Tap Any (First Match)
+    t =    17.79s     Wait for com.marlow.ausgaben to idle
+    t =    17.79s     Find the Any (First Match)
+    t =    17.87s     Check for interrupting elements affecting "ausgabenliste.zeile" Button
+    t =    17.93s     Synthesize event
+    t =    18.22s     Wait for com.marlow.ausgaben to idle
+    t =    18.32s Waiting 3.0s for "erfassung.detail.betrag" TextField to exist
+    t =    19.35s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.betrag" TextField`
+    t =    19.36s         Checking existence of `"erfassung.detail.betrag" TextField`
+    t =    19.49s Waiting 2.0s for "Datumsauswahl" Button to exist
+    t =    20.54s     Checking `Expect predicate `existsNoRetry == 1` for object "Datumsauswahl" Button`
+    t =    20.54s         Checking existence of `"Datumsauswahl" Button`
+    t =    20.69s Tap "Datumsauswahl" Button
+    t =    20.69s     Wait for com.marlow.ausgaben to idle
+    t =    20.69s     Find the "Datumsauswahl" Button
+    t =    20.82s     Check for interrupting elements affecting "Datumsauswahl" Button
+    t =    20.88s     Synthesize event
+    t =    21.17s     Wait for com.marlow.ausgaben to idle
+    t =    22.12s Waiting 2.0s for "DatePicker.PreviousMonth" Button to exist
+    t =    23.14s     Checking `Expect predicate `existsNoRetry == 1` for object "DatePicker.PreviousMonth" Button`
+    t =    23.14s         Checking existence of `"DatePicker.PreviousMonth" Button`
+    t =    23.24s Tap "DatePicker.PreviousMonth" Button
+    t =    23.24s     Wait for com.marlow.ausgaben to idle
+    t =    23.25s     Find the "DatePicker.PreviousMonth" Button
+    t =    23.35s     Check for interrupting elements affecting "DatePicker.PreviousMonth" Button
+    t =    23.43s     Synthesize event
+    t =    23.73s     Wait for com.marlow.ausgaben to idle
+    t =    23.73s Waiting 2.0s for "15" StaticText to exist
+    t =    24.76s     Checking `Expect predicate `existsNoRetry == 1` for object "15" StaticText`
+    t =    24.77s         Checking existence of `"15" StaticText`
+    t =    24.90s Tap "15" StaticText
+    t =    24.90s     Wait for com.marlow.ausgaben to idle
+    t =    24.90s     Find the "15" StaticText
+    t =    25.00s     Check for interrupting elements affecting "15" StaticText
+    t =    25.09s     Synthesize event
+    t =    25.39s     Wait for com.marlow.ausgaben to idle
+    t =    25.40s Waiting 2.0s for "PopoverDismissRegion" Button to exist
+    t =    26.43s     Checking `Expect predicate `existsNoRetry == 1` for object "PopoverDismissRegion" Button`
+    t =    26.43s         Checking existence of `"PopoverDismissRegion" Button`
+    t =    26.56s Tap "PopoverDismissRegion" Button
+    t =    26.56s     Wait for com.marlow.ausgaben to idle
+    t =    26.56s     Find the "PopoverDismissRegion" Button
+    t =    26.66s     Check for interrupting elements affecting "PopoverDismissRegion" Button
+    t =    26.75s     Synthesize event
+    t =    27.04s     Wait for com.marlow.ausgaben to idle
+    t =    28.04s Waiting 2.0s for "erfassung.detail.speichern" Button to exist
+    t =    29.07s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.detail.speichern" Button`
+    t =    29.07s         Checking existence of `"erfassung.detail.speichern" Button`
+    t =    29.14s Tap "erfassung.detail.speichern" Button
+    t =    29.14s     Wait for com.marlow.ausgaben to idle
+    t =    29.15s     Find the "erfassung.detail.speichern" Button
+    t =    29.22s     Check for interrupting elements affecting "erfassung.detail.speichern" Button
+    t =    29.29s     Synthesize event
+    t =    29.59s     Wait for com.marlow.ausgaben to idle
+    t =    30.23s Waiting 2.0s for "Auswertungen" Button to exist
+    t =    31.25s     Checking `Expect predicate `existsNoRetry == 1` for object "Auswertungen" Button`
+    t =    31.25s         Checking existence of `"Auswertungen" Button`
+    t =    31.31s Tap "Auswertungen" Button
+    t =    31.31s     Wait for com.marlow.ausgaben to idle
+    t =    31.32s     Find the "Auswertungen" Button
+    t =    31.35s     Check for interrupting elements affecting "chart.pie" Button
+    t =    31.39s     Synthesize event
+    t =    31.67s     Wait for com.marlow.ausgaben to idle
+    t =    33.26s Waiting 3.0s for "auswertungen.vergleich" Any to exist
+    t =    34.29s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.vergleich" Any`
+    t =    34.29s         Checking existence of `"auswertungen.vergleich" Any`
+    t =    34.38s Find the "auswertungen.vergleich" Any
+    t =    34.42s Find the "auswertungen.vergleich" StaticText
+    t =    34.45s Tear Down
+Test Case '-[AusgabenUITests.AuswertungenUITests testVergleichszeitraumZeigtKorrektenVorherigenMonat]' passed (34.752 seconds).
+Test Case '-[AusgabenUITests.AuswertungenUITests testZeitraumwechselAufAnderenMonatUndBenutzerdefiniertSetztDrillDownZurueck]' started.
+    t =     0.00s Start Test at 2026-09-06 21:13:58.488
+    t =     0.02s Set Up
+    t =     0.02s Open com.marlow.ausgaben
+    t =     0.03s     Launch com.marlow.ausgaben
+    t =     0.03s         Terminate com.marlow.ausgaben:73673
+2026-09-06 21:13:59.570 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-06 21:13:59.570 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.29s         Setting up automation session
+    t =     2.15s         Wait for com.marlow.ausgaben to idle
+    t =     3.47s Waiting 3.0s for "Verwaltung" Button to exist
+    t =     4.47s     Checking `Expect predicate `existsNoRetry == 1` for object "Verwaltung" Button`
+    t =     4.48s         Checking existence of `"Verwaltung" Button`
+    t =     4.60s Tap "Verwaltung" Button
+    t =     4.60s     Wait for com.marlow.ausgaben to idle
+    t =     4.61s     Find the "Verwaltung" Button
+    t =     4.64s     Check for interrupting elements affecting "Verwaltung" Button
+    t =     4.66s     Synthesize event
+    t =     4.96s     Wait for com.marlow.ausgaben to idle
+    t =     6.48s Waiting 3.0s for "verwaltung.liste" Any to exist
+    t =     7.51s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.liste" Any`
+    t =     7.52s         Checking existence of `"verwaltung.liste" Any`
+    t =     7.64s Tap Any (First Match)
+    t =     7.64s     Wait for com.marlow.ausgaben to idle
+    t =     7.64s     Find the Any (First Match)
+    t =     7.73s     Check for interrupting elements affecting "Lebensmittel" Button
+    t =     7.81s     Synthesize event
+    t =     8.10s     Wait for com.marlow.ausgaben to idle
+    t =     8.91s Waiting 3.0s for "kategorie.detail" Any to exist
+    t =     9.92s     Checking `Expect predicate `existsNoRetry == 1` for object "kategorie.detail" Any`
+    t =     9.92s         Checking existence of `"kategorie.detail" Any`
+    t =     9.96s Tap "verwaltung.unterkategorie.neu.schaltflaeche" Button
+    t =     9.96s     Wait for com.marlow.ausgaben to idle
+    t =     9.97s     Find the "verwaltung.unterkategorie.neu.schaltflaeche" Button
+    t =    10.00s     Check for interrupting elements affecting "verwaltung.unterkategorie.neu.schaltflaeche" Button
+    t =    10.04s     Synthesize event
+    t =    10.33s     Wait for com.marlow.ausgaben to idle
+    t =    10.35s Waiting 2.0s for "stammdaten.formular.name" TextField to exist
+    t =    11.38s     Checking `Expect predicate `existsNoRetry == 1` for object "stammdaten.formular.name" TextField`
+    t =    11.38s         Checking existence of `"stammdaten.formular.name" TextField`
+    t =    11.49s Tap "stammdaten.formular.name" TextField
+    t =    11.49s     Wait for com.marlow.ausgaben to idle
+    t =    11.50s     Find the "stammdaten.formular.name" TextField
+    t =    11.56s     Check for interrupting elements affecting "stammdaten.formular.name" TextField
+    t =    11.61s     Synthesize event
+    t =    11.91s     Wait for com.marlow.ausgaben to idle
+    t =    11.97s Type 'Supermarkt' into "stammdaten.formular.name" TextField
+    t =    11.97s     Wait for com.marlow.ausgaben to idle
+    t =    12.34s     Find the "stammdaten.formular.name" TextField
+    t =    12.45s     Check for interrupting elements affecting "stammdaten.formular.name" TextField
+    t =    12.52s     Synthesize event
+    t =    12.89s     Wait for com.marlow.ausgaben to idle
+    t =    12.90s Tap "stammdaten.formular.speichern" Button
+    t =    12.90s     Wait for com.marlow.ausgaben to idle
+    t =    12.90s     Find the "stammdaten.formular.speichern" Button
+    t =    12.99s     Check for interrupting elements affecting "stammdaten.formular.speichern" Button
+    t =    13.06s     Synthesize event
+    t =    13.35s     Wait for com.marlow.ausgaben to idle
+    t =    14.02s Waiting 3.0s for Any (First Match) to exist
+    t =    15.06s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    15.06s         Checking existence of `Any (First Match)`
+    t =    15.13s Tap Button (Element at index 0)
+    t =    15.13s     Wait for com.marlow.ausgaben to idle
+    t =    15.13s     Find the Button (Element at index 0)
+    t =    15.17s     Check for interrupting elements affecting "BackButton" Button
+    t =    15.20s     Synthesize event
+    t =    15.50s     Wait for com.marlow.ausgaben to idle
+    t =    16.31s Waiting 3.0s for "verwaltung.liste" Any to exist
+    t =    17.35s     Checking `Expect predicate `existsNoRetry == 1` for object "verwaltung.liste" Any`
+    t =    17.35s         Checking existence of `"verwaltung.liste" Any`
+    t =    17.44s Waiting 2.0s for "Erfassung" Button to exist
+    t =    18.47s     Checking `Expect predicate `existsNoRetry == 1` for object "Erfassung" Button`
+    t =    18.48s         Checking existence of `"Erfassung" Button`
+    t =    18.55s Tap "Erfassung" Button
+    t =    18.55s     Wait for com.marlow.ausgaben to idle
+    t =    18.56s     Find the "Erfassung" Button
+    t =    18.61s     Check for interrupting elements affecting "plus.circle" Button
+    t =    18.66s     Synthesize event
+    t =    18.96s     Wait for com.marlow.ausgaben to idle
+    t =    20.26s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =    21.27s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =    21.28s         Checking existence of `"erfassung.betrag" TextField`
+    t =    21.32s Tap "erfassung.betrag" TextField
+    t =    21.32s     Wait for com.marlow.ausgaben to idle
+    t =    21.33s     Find the "erfassung.betrag" TextField
+    t =    21.35s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    21.38s     Synthesize event
+    t =    21.67s     Wait for com.marlow.ausgaben to idle
+    t =    21.97s Type '20,00' into "erfassung.betrag" TextField
+    t =    21.97s     Wait for com.marlow.ausgaben to idle
+    t =    21.98s     Find the "erfassung.betrag" TextField
+    t =    22.04s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =    22.07s     Synthesize event
+    t =    22.35s     Wait for com.marlow.ausgaben to idle
+    t =    22.36s Waiting 2.0s for Any (First Match) to exist
+    t =    23.38s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    23.39s         Checking existence of `Any (First Match)`
+    t =    23.47s Tap Any (First Match)
+    t =    23.47s     Wait for com.marlow.ausgaben to idle
+    t =    23.47s     Find the Any (First Match)
+    t =    23.54s     Check for interrupting elements affecting "erfassung.schnellkategorie.74E6D6CA-B4B5-4B19-B0E0-0973A2489938" Button
+    t =    23.59s     Synthesize event
+    t =    23.88s     Wait for com.marlow.ausgaben to idle
+    t =    24.16s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =    25.18s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =    25.18s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =    25.22s Waiting 2.0s for "Auswertungen" Button to exist
+    t =    26.25s     Checking `Expect predicate `existsNoRetry == 1` for object "Auswertungen" Button`
+    t =    26.25s         Checking existence of `"Auswertungen" Button`
+    t =    26.30s Tap "Auswertungen" Button
+    t =    26.30s     Wait for com.marlow.ausgaben to idle
+    t =    26.30s     Find the "Auswertungen" Button
+    t =    26.34s     Check for interrupting elements affecting "chart.pie" Button
+    t =    26.36s     Synthesize event
+    t =    26.65s     Wait for com.marlow.ausgaben to idle
+    t =    28.21s Waiting 3.0s for Button (First Match) to exist
+    t =    29.27s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    29.28s         Checking existence of `Button (First Match)`
+    t =    29.37s Tap Button (First Match)
+    t =    29.37s     Wait for com.marlow.ausgaben to idle
+    t =    29.37s     Find the Button (First Match)
+    t =    29.45s     Check for interrupting elements affecting "auswertungen.kategorien.zeile" Button
+    t =    29.48s     Synthesize event
+    t =    29.50s         Scroll element to visible
+    t =    29.50s         Find the "auswertungen.kategorien.zeile" Button
+    t =    29.61s         Computed hit point {201, 427.33333333333331} after scrolling to visible
+    t =    29.89s     Wait for com.marlow.ausgaben to idle
+    t =    30.15s Waiting 3.0s for "auswertungen.kategorien.zurueck" Any to exist
+    t =    31.18s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.kategorien.zurueck" Any`
+    t =    31.19s         Checking existence of `"auswertungen.kategorien.zurueck" Any`
+    t =    31.26s Swipe down Target Application 'com.marlow.ausgaben'
+    t =    31.26s     Wait for com.marlow.ausgaben to idle
+    t =    31.26s     Find the Target Application 'com.marlow.ausgaben'
+    t =    31.29s     Check for interrupting elements affecting "Ausgaben" Application
+    t =    31.33s     Synthesize event
+    t =    31.75s     Wait for com.marlow.ausgaben to idle
+    t =    32.96s Swipe down Target Application 'com.marlow.ausgaben'
+    t =    32.96s     Wait for com.marlow.ausgaben to idle
+    t =    32.97s     Find the Target Application 'com.marlow.ausgaben'
+    t =    33.01s     Check for interrupting elements affecting "Ausgaben" Application
+    t =    33.05s     Synthesize event
+    t =    33.47s     Wait for com.marlow.ausgaben to idle
+    t =    34.41s Waiting 3.0s for "auswertungen.zeitraum" Any to exist
+    t =    35.45s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.zeitraum" Any`
+    t =    35.45s         Checking existence of `"auswertungen.zeitraum" Any`
+    t =    35.49s Tap "auswertungen.zeitraum" Any
+    t =    35.49s     Wait for com.marlow.ausgaben to idle
+    t =    35.49s     Find the "auswertungen.zeitraum" Any
+    t =    35.53s     Check for interrupting elements affecting "auswertungen.zeitraum" Button
+    t =    35.57s     Synthesize event
+    t =    35.86s     Wait for com.marlow.ausgaben to idle
+    t =    37.06s Tap Any (First Match)
+    t =    37.06s     Wait for com.marlow.ausgaben to idle
+    t =    37.07s     Find the Any (First Match)
+    t =    37.11s     Check for interrupting elements affecting "Anderer Monat …" Button
+    t =    37.16s     Synthesize event
+    t =    37.45s     Wait for com.marlow.ausgaben to idle
+    t =    38.89s Waiting 3.0s for "auswertungen.zeitraum.monat_sheet.monat" Any to exist
+    t =    39.93s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.zeitraum.monat_sheet.monat" Any`
+    t =    39.94s         Checking existence of `"auswertungen.zeitraum.monat_sheet.monat" Any`
+    t =    40.03s Tap "auswertungen.zeitraum.monat_sheet.monat" Any
+    t =    40.03s     Wait for com.marlow.ausgaben to idle
+    t =    40.03s     Find the "auswertungen.zeitraum.monat_sheet.monat" Any
+    t =    40.09s     Check for interrupting elements affecting "auswertungen.zeitraum.monat_sheet.monat" Button
+    t =    40.15s     Synthesize event
+    t =    40.44s     Wait for com.marlow.ausgaben to idle
+    t =    41.66s Tap Any (First Match)
+    t =    41.66s     Wait for com.marlow.ausgaben to idle
+    t =    41.66s     Find the Any (First Match)
+    t =    41.72s     Check for interrupting elements affecting "9" Button
+    t =    41.79s     Synthesize event
+    t =    42.08s     Wait for com.marlow.ausgaben to idle
+    t =    43.54s Tap "auswertungen.zeitraum.monat_sheet.uebernehmen" Button
+    t =    43.54s     Wait for com.marlow.ausgaben to idle
+    t =    43.55s     Find the "auswertungen.zeitraum.monat_sheet.uebernehmen" Button
+    t =    43.62s     Check for interrupting elements affecting "auswertungen.zeitraum.monat_sheet.uebernehmen" Button
+    t =    43.68s     Synthesize event
+    t =    43.97s     Wait for com.marlow.ausgaben to idle
+    t =    44.39s Waiting 3.0s for "auswertungen.kategorien.zurueck" Any to not exist
+    t =    45.42s     Checking `Expect predicate `existsNoRetry == 0` for object "auswertungen.kategorien.zurueck" Any`
+    t =    45.42s         Checking existence of `"auswertungen.kategorien.zurueck" Any`
+    t =    45.49s Waiting 3.0s for "Lebensmittel, 20,00 €" Button to exist
+    t =    46.52s     Checking `Expect predicate `existsNoRetry == 1` for object "Lebensmittel, 20,00 €" Button`
+    t =    46.52s         Checking existence of `"Lebensmittel, 20,00 €" Button`
+    t =    46.62s Waiting 3.0s for "Lebensmittel, 20,00 €" Button to exist
+    t =    47.68s     Checking `Expect predicate `existsNoRetry == 1` for object "Lebensmittel, 20,00 €" Button`
+    t =    47.68s         Checking existence of `"Lebensmittel, 20,00 €" Button`
+    t =    47.78s Tap "Lebensmittel, 20,00 €" Button
+    t =    47.78s     Wait for com.marlow.ausgaben to idle
+    t =    47.78s     Find the "Lebensmittel, 20,00 €" Button
+    t =    47.86s     Check for interrupting elements affecting "auswertungen.kategorien.zeile" Button
+    t =    47.90s     Synthesize event
+    t =    47.91s         Scroll element to visible
+    t =    47.91s         Find the "auswertungen.kategorien.zeile" Button
+    t =    48.01s         Computed hit point {201, 427.33333333333331} after scrolling to visible
+    t =    48.30s     Wait for com.marlow.ausgaben to idle
+    t =    49.10s Waiting 3.0s for "auswertungen.kategorien.zurueck" Any to exist
+    t =    50.12s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.kategorien.zurueck" Any`
+    t =    50.12s         Checking existence of `"auswertungen.kategorien.zurueck" Any`
+    t =    50.19s Swipe down Target Application 'com.marlow.ausgaben'
+    t =    50.19s     Wait for com.marlow.ausgaben to idle
+    t =    50.19s     Find the Target Application 'com.marlow.ausgaben'
+    t =    50.22s     Check for interrupting elements affecting "Ausgaben" Application
+    t =    50.26s     Synthesize event
+    t =    50.68s     Wait for com.marlow.ausgaben to idle
+    t =    51.83s Swipe down Target Application 'com.marlow.ausgaben'
+    t =    51.83s     Wait for com.marlow.ausgaben to idle
+    t =    51.84s     Find the Target Application 'com.marlow.ausgaben'
+    t =    51.88s     Check for interrupting elements affecting "Ausgaben" Application
+    t =    51.92s     Synthesize event
+    t =    52.34s     Wait for com.marlow.ausgaben to idle
+    t =    53.20s Waiting 3.0s for "auswertungen.zeitraum" Button to exist
+    t =    54.21s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.zeitraum" Button`
+    t =    54.21s         Checking existence of `"auswertungen.zeitraum" Button`
+    t =    54.28s Tap "auswertungen.zeitraum" Button
+    t =    54.28s     Wait for com.marlow.ausgaben to idle
+    t =    54.28s     Find the "auswertungen.zeitraum" Button
+    t =    54.32s     Check for interrupting elements affecting "auswertungen.zeitraum" Button
+    t =    54.36s     Synthesize event
+    t =    54.65s     Wait for com.marlow.ausgaben to idle
+    t =    55.79s Tap Any (First Match)
+    t =    55.79s     Wait for com.marlow.ausgaben to idle
+    t =    55.79s     Find the Any (First Match)
+    t =    55.83s     Check for interrupting elements affecting "Benutzerdefiniert …" Button
+    t =    55.88s     Synthesize event
+    t =    56.18s     Wait for com.marlow.ausgaben to idle
+    t =    57.63s Tap "auswertungen.zeitraum.benutzerdefiniert_sheet.uebernehmen" Button
+    t =    57.63s     Wait for com.marlow.ausgaben to idle
+    t =    57.63s     Find the "auswertungen.zeitraum.benutzerdefiniert_sheet.uebernehmen" Button
+    t =    57.71s     Check for interrupting elements affecting "auswertungen.zeitraum.benutzerdefiniert_sheet.uebernehmen" Button
+    t =    57.76s     Synthesize event
+    t =    58.06s     Wait for com.marlow.ausgaben to idle
+    t =    58.66s Waiting 3.0s for "auswertungen.kategorien.zurueck" Any to not exist
+    t =    59.68s     Checking `Expect predicate `existsNoRetry == 0` for object "auswertungen.kategorien.zurueck" Any`
+    t =    59.68s         Checking existence of `"auswertungen.kategorien.zurueck" Any`
+    t =    59.75s Tear Down
+Test Case '-[AusgabenUITests.AuswertungenUITests testZeitraumwechselAufAnderenMonatUndBenutzerdefiniertSetztDrillDownZurueck]' passed (60.066 seconds).
+Test Case '-[AusgabenUITests.AuswertungenUITests testZeitraumwechselDirektNachKategorieTapSetztDrillDownZurueck]' started.
+    t =     0.00s Start Test at 2026-09-06 21:14:58.554
+    t =     0.03s Set Up
+    t =     0.03s Open com.marlow.ausgaben
+    t =     0.03s     Launch com.marlow.ausgaben
+    t =     0.03s         Terminate com.marlow.ausgaben:73692
+2026-09-06 21:14:59.674 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-09-06 21:14:59.674 xcodebuild[72982:3538582] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.33s         Setting up automation session
+    t =     2.16s         Wait for com.marlow.ausgaben to idle
+    t =     3.47s Waiting 3.0s for "erfassung.betrag" TextField to exist
+    t =     4.53s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.betrag" TextField`
+    t =     4.54s         Checking existence of `"erfassung.betrag" TextField`
+    t =     4.66s Tap "erfassung.betrag" TextField
+    t =     4.66s     Wait for com.marlow.ausgaben to idle
+    t =     4.67s     Find the "erfassung.betrag" TextField
+    t =     4.70s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =     4.72s     Synthesize event
+    t =     5.01s     Wait for com.marlow.ausgaben to idle
+    t =     5.11s Type '90,00' into "erfassung.betrag" TextField
+    t =     5.11s     Wait for com.marlow.ausgaben to idle
+    t =     5.49s     Find the "erfassung.betrag" TextField
+    t =     5.56s     Check for interrupting elements affecting "erfassung.betrag" TextField
+    t =     5.59s     Synthesize event
+    t =     5.88s     Wait for com.marlow.ausgaben to idle
+    t =     5.88s Waiting 2.0s for Any (First Match) to exist
+    t =     6.92s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     6.92s         Checking existence of `Any (First Match)`
+    t =     7.00s Tap Any (First Match)
+    t =     7.00s     Wait for com.marlow.ausgaben to idle
+    t =     7.00s     Find the Any (First Match)
+    t =     7.07s     Check for interrupting elements affecting "erfassung.schnellkategorie.32EE7A97-6950-44F9-9082-173C28C68989" Button
+    t =     7.12s     Synthesize event
+    t =     7.41s     Wait for com.marlow.ausgaben to idle
+    t =     7.73s Waiting 2.0s for "erfassung.rueckgaengig.hinweis" Any to exist
+    t =     8.75s     Checking `Expect predicate `existsNoRetry == 1` for object "erfassung.rueckgaengig.hinweis" Any`
+    t =     8.75s         Checking existence of `"erfassung.rueckgaengig.hinweis" Any`
+    t =     8.80s Waiting 2.0s for "Auswertungen" Button to exist
+    t =     9.87s     Checking `Expect predicate `existsNoRetry == 1` for object "Auswertungen" Button`
+    t =     9.87s         Checking existence of `"Auswertungen" Button`
+    t =     9.92s Tap "Auswertungen" Button
+    t =     9.92s     Wait for com.marlow.ausgaben to idle
+    t =     9.92s     Find the "Auswertungen" Button
+    t =     9.95s     Check for interrupting elements affecting "chart.pie" Button
+    t =     9.98s     Synthesize event
+    t =    10.27s     Wait for com.marlow.ausgaben to idle
+    t =    11.51s Waiting 3.0s for Button (First Match) to exist
+    t =    12.52s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    12.53s         Checking existence of `Button (First Match)`
+    t =    12.64s Tap Button (First Match)
+    t =    12.64s     Wait for com.marlow.ausgaben to idle
+    t =    12.65s     Find the Button (First Match)
+    t =    12.72s     Check for interrupting elements affecting "auswertungen.kategorien.zeile" Button
+    t =    12.76s     Synthesize event
+    t =    12.77s         Scroll element to visible
+    t =    12.77s         Find the "auswertungen.kategorien.zeile" Button
+    t =    12.88s         Computed hit point {201, 427.33333333333331} after scrolling to visible
+    t =    13.17s     Wait for com.marlow.ausgaben to idle
+    t =    13.65s Waiting 1.0s for "auswertungen.zeitraum" Any to exist
+    t =    14.65s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.zeitraum" Any`
+    t =    14.65s         Checking existence of `"auswertungen.zeitraum" Any`
+    t =    14.73s         Capturing element debug description
+    t =    14.73s     Checking existence of `"auswertungen.zeitraum" Any`
+    t =    14.77s Collecting debug information to assist test failure triage
+    t =    14.77s     Requesting snapshot of accessibility hierarchy for app with pid 73743
+    t =    14.83s Swipe down Target Application 'com.marlow.ausgaben'
+    t =    14.83s     Wait for com.marlow.ausgaben to idle
+    t =    14.83s     Find the Target Application 'com.marlow.ausgaben'
+    t =    14.86s     Check for interrupting elements affecting "Ausgaben" Application
+    t =    14.90s     Synthesize event
+    t =    15.32s     Wait for com.marlow.ausgaben to idle
+    t =    16.02s Swipe down Target Application 'com.marlow.ausgaben'
+    t =    16.02s     Wait for com.marlow.ausgaben to idle
+    t =    16.65s     Find the Target Application 'com.marlow.ausgaben'
+    t =    16.69s     Check for interrupting elements affecting "Ausgaben" Application
+    t =    16.73s     Synthesize event
+    t =    17.15s     Wait for com.marlow.ausgaben to idle
+    t =    18.10s Waiting 3.0s for "auswertungen.zeitraum" Any to exist
+    t =    19.12s     Checking `Expect predicate `existsNoRetry == 1` for object "auswertungen.zeitraum" Any`
+    t =    19.12s         Checking existence of `"auswertungen.zeitraum" Any`
+    t =    19.18s Tap "auswertungen.zeitraum" Any
+    t =    19.18s     Wait for com.marlow.ausgaben to idle
+    t =    19.18s     Find the "auswertungen.zeitraum" Any
+    t =    19.22s     Check for interrupting elements affecting "auswertungen.zeitraum" Button
+    t =    19.26s     Synthesize event
+    t =    19.55s     Wait for com.marlow.ausgaben to idle
+    t =    20.73s Tap Any (First Match)
+    t =    20.73s     Wait for com.marlow.ausgaben to idle
+    t =    20.73s     Find the Any (First Match)
+    t =    20.77s     Check for interrupting elements affecting "Kalenderjahr" Button
+    t =    20.82s     Synthesize event
+    t =    21.11s     Wait for com.marlow.ausgaben to idle
+    t =    22.56s Waiting 3.0s for "auswertungen.kategorien.zurueck" Any to not exist
+    t =    23.61s     Checking `Expect predicate `existsNoRetry == 0` for object "auswertungen.kategorien.zurueck" Any`
+    t =    23.61s         Checking existence of `"auswertungen.kategorien.zurueck" Any`
+    t =    23.67s Tear Down
+Test Case '-[AusgabenUITests.AuswertungenUITests testZeitraumwechselDirektNachKategorieTapSetztDrillDownZurueck]' passed (23.909 seconds).
+Test Suite 'AuswertungenUITests' passed at 2026-09-06 21:15:22.464.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 634.332 (634.348) seconds
+Test Suite 'AusgabenUITests.xctest' passed at 2026-09-06 21:15:22.465.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 634.332 (634.349) seconds
+Test Suite 'Selected tests' passed at 2026-09-06 21:15:22.466.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 634.332 (634.351) seconds
+2026-09-06 21:15:22.919 xcodebuild[72982:3538582] [MT] IDETestOperationsObserverDebug: 651.621 elapsed -- Testing started completed.
+2026-09-06 21:15:22.919 xcodebuild[72982:3538582] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-09-06 21:15:22.919 xcodebuild[72982:3538582] [MT] IDETestOperationsObserverDebug: 651.621 sec, +651.621 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/marlow/Library/Developer/Xcode/DerivedData/Ausgaben-eniuaakiwtrhhnhebthwdqjmdxwp/Logs/Test/Test-Ausgaben-2026.09.06_21-04-30-+0200.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
