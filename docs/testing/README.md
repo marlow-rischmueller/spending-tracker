@@ -1480,6 +1480,50 @@ ausgeführter Test.
   sich `gefilterteZeilen(_:)`, begrenzen damit das Drift-Risiko einer künftigen Änderung, beseitigen es
   aber nicht vollständig (Opus-Review, „Verbleibendes Risiko" Punkt 3).
 
+### Phase 2 (Geräteprüfungen) – vom Benutzer beendet, mit dokumentierten Abweichungen abgeschlossen
+
+Im Anschluss an die automatisierte Abschlussmessung wurde die interaktive Gerätephase gemäß
+`docs/reviews/p9-1-schritt-11-kurzplan.md`, Abschnitt 2, durchgeführt und auf ausdrückliche Entscheidung
+des Benutzers an diesem Punkt beendet. **Dies ist keine Aussage über eine vollständig erfüllte
+Akzeptanz** – zwei Punkte (G-5, G-8) bleiben mit dokumentierten, vom Benutzer akzeptierten Abweichungen
+offen und für den späteren Stopp-E-Review sichtbar. Detailliertes, schrittweises Protokoll (technische
+Ausführung, Gerätebeobachtung und Bewertung getrennt) in
+`docs/reviews/p9-1-schritt-11-phase2-protokoll.md`; Auflösung des in Abschnitt 6 des Kurzplans offen
+gelassenen Entscheidungspunkts (Stopp B, Fall B) in Abschnitt 8 desselben Kurzplans.
+
+- **Stopp B:** Fall B – nicht mehr als echter Update-/Migrationsnachweis nachholbar, da vor Beginn
+  dieser Sitzung kein alter, migrationsfähiger Installationsbestand mehr existierte (App war bereits
+  gelöscht). Kein bestandener Migrationstest wird behauptet; Ersatzabdeckung durch die bestehenden
+  automatisierten Migrationstests T-18, T-18a, T-44, T-45, T-46 sowie den nachfolgenden G-9-Nachweis.
+- **G-0, G-1, G-2, G-3, G-4, G-9:** bestanden.
+- **G-6:** bestanden, auf Basis der mitgeteilten Beobachtung (3–5 vollständige Kaltstarts, jeweils unter
+  1 Sekunde, kein Einrichtungsbildschirm) als für den Grenzwert Median < 1,5 s ausreichend akzeptiert;
+  keine genaueren Einzelwerte erhoben oder behauptet, keine weiteren Messungen durchgeführt.
+- **G-5 – teilweise nicht bestanden:** Notizfeld, Abbrechen und Speichern bestanden; das Händlerfeld
+  bleibt bei tieferer Position nicht automatisch über der Tastatur sichtbar – bestätigte Reproduktion
+  des bereits dokumentierten Gerätebefunds D-7, kein neuer Befund, als Folgearbeit akzeptiert.
+- **G-8 – nicht vollständig bestanden, vom Benutzer verbindlich beendet:** VoiceOver in den getesteten
+  Bereichen (Schnellzugriffe, Händlerverwaltung) bestanden; größte Schriftgröße nur in der Erfassung
+  geprüft, dort Überlappungen festgestellt (nicht-prioritäre Folgearbeit); Händlerverwaltung und
+  Zuschnittsansicht für Dynamic Type ungetestet. Keine weiteren G-8-Prüfungen vorgesehen, sofern der
+  Benutzer dies nicht später neu priorisiert.
+- **Stopp C/G-7 und G-10:** bestanden für die in der Sicherung tatsächlich enthaltenen Inhalte
+  (Kategorien, Ausgaben, Zahlungsquelle samt Standardmarkierung, Händlerlogo – alle ohne Duplikate oder
+  Fehler wiederhergestellt). Die Sicherung wurde vor dem Setzen der Händler-Standardkategorie erzeugt;
+  diese war daher nicht enthalten und wurde nach dem Restore **manuell**, nicht durch den
+  Restore-Vorgang selbst, erneut gesetzt. **Verbleibende Nachweisgrenze:** ob eine bei der Sicherung
+  tatsächlich gesetzte Standardkategorie den Restore-Weg korrekt übersteht, ist dadurch nicht geprüft.
+- **Neue, außerhalb dieser Sitzung liegende Folgearbeit:** Autocomplete-Vorschlagsliste im Händlerfeld
+  hinter der Tastatur verdeckt (verwandt mit D-7); Feature-Wunsch nach einem gemeinsamen, nach
+  Nutzungshäufigkeit sortierten Top-9-Ranking für Kategorie-/Händler-Schnellzugriffe (3×3-Kachel);
+  Feature-Wunsch, die jüngsten Ausgaben in der Übersicht antippbar/bearbeitbar zu machen. Details siehe
+  Geräteprotokoll.
+
+Die Akzeptanzmatrix selbst bleibt unverändert (Version 1.2, FREIGEGEBEN). **G-9 als unmittelbare
+Voraussetzung für Stopp E ist bestanden.** Stopp E (abschließender unabhängiger Opus-Gesamtreview) ist
+**nicht** Teil dieser Sitzung und erfordert einen separaten Auftrag; die oben genannten Abweichungen
+(G-5, G-8, Nachweisgrenze Standardkategorie/Restore) bleiben dafür sichtbar dokumentiert.
+
 ## Prüfkette stellt sicher
 
 Die lokale Prüfkette `scripts/pruefen.sh` erzwingt:

@@ -538,3 +538,44 @@ Ursprünglicher Stand dieses Abschnitts (vor der Implementierung, zur Nachvollzi
 (abschließender Opus-Gesamtreview, Stopp E) bleiben offen, wie in diesem Dokument geplant, und
 erfordern weiterhin eine gesonderte Freigabe mit angeschlossenem Gerät. Kein Push, kein Gerätebuild in
 dieser Sitzung.
+
+---
+
+## 8. Phase-2-Nachtrag: Auflösung des Entscheidungspunkts aus Abschnitt 6 (Stopp B, Fall B)
+
+**Auslöser:** Freigabe von Phase 2 durch den Benutzer mit der ausdrücklichen Mitteilung, dass die App
+zum jetzigen Zeitpunkt nicht auf dem Testgerät installiert ist und bereits nach früheren Tests gelöscht
+wurde. Damit ist die in Abschnitt 2.2 vorgesehene Ermittlung des Gerätestands im Ergebnis eindeutig:
+**es existiert kein installierter Bestand, insbesondere keiner mit einem Schema vor `SchemaV6`.**
+
+**Einordnung nach Abschnitt 2.3, Fall B (wörtlich zutreffend, keine neue Bewertung):**
+
+- Der für Stopp B ursprünglich vorgesehene Update-/Migrationsnachweis (Fall A) ist **nicht mehr
+  praktisch nachholbar**, da kein alter, noch migrationsfähiger Ausgangsbestand mehr vorhanden ist,
+  auf dem ein Update ausgeführt werden könnte.
+- Diese Feststellung behauptet **keinen bestandenen Migrationstest**. Stopp B gilt nicht als
+  „bestanden" – er gilt als **nicht mehr nachholbar**, weil die dafür nötige Gerätevoraussetzung
+  (ein alter, geeigneter Bestand) nicht mehr existiert.
+- Die bereits vor dieser Sitzung erfolgte Löschung (im Rahmen früherer, informeller Tests) gilt
+  **ausdrücklich weder** als bestandener Stopp B **noch** als die für G-7 vorgesehene, innerhalb
+  dieser Phase einmal bewusst erlaubte Löschung (Abschnitt 2.7). Sie fand außerhalb dieses Plans statt,
+  ohne vorherige G-10-Sicherung und ohne Wiederherstellungsnachweis, und erfüllt damit keines der
+  beiden Kriterien. Die für G-7 vorgesehene bewusste Löschung, Neuinstallation und Wiederherstellung
+  bleibt innerhalb der jetzt beginnenden Gerätephase **genau einmal** erforderlich (Abschnitt 2.7),
+  unverändert nach der G-10-Sicherung (Abschnitt 2.6).
+- **Ersatzabdeckung (ausdrücklich als solche gekennzeichnet, kein gleichwertiger Ersatz für einen
+  echten Gerätenachweis):** die bereits bestehenden automatisierten Migrationstests T-18, T-18a, T-44,
+  T-45, T-46 sowie der nachfolgende, am Gerät durchzuführende G-9-Update-Nachweis (Abschnitt 2.8). Diese
+  Ersatzabdeckung war bereits in Abschnitt 2.3, Fall B, als Option vorgesehen und wird hiermit für
+  diesen konkreten Fall bestätigt angewendet.
+- **Die endgültige Bewertung, ob diese Ersatzabdeckung für den P9.1-Abschluss ausreicht, bleibt dem
+  späteren Stopp-E-Gesamtreview vorbehalten** (Abschnitt 3) und wird hier nicht vorweggenommen.
+
+**Konsequenz für die Reihenfolge in Abschnitt 2.1:** Abschnitt 2.3 (Stopp B) entfällt inhaltlich für
+diese Sitzung (Fall B, kein Update-Nachweis möglich). Die Gerätephase beginnt stattdessen direkt mit
+einer frischen Installation des aktuellen, committeten Stands (`main`, `57d6e3f`) und setzt sich gemäß
+Abschnitt 2.1 mit G-0, G-3–G-5, G-1, G-2, G-6, G-8, der G-10-Vorbereitung, Stopp C/G-7 und G-9 fort.
+
+**Nicht Gegenstand dieses Nachtrags:** keine Produktivcodeänderung, kein Gerätebuild, kein Commit.
+Diese Einordnung wird zusammen mit den übrigen Phase-2-Nachweisen im für Phase 2 vorgesehenen
+Dokumentationscommit festgehalten (Abschnitt 4).
