@@ -571,6 +571,13 @@ der Dokumentation. Sie steht ausschließlich in der lokalen, durch `.gitignore` 
 `Konfiguration/Signing.local.xcconfig` und wird dort einmalig von Hand eingetragen. Der Prüfschritt
 T-43 setzt das für `project.pbxproj` maschinell durch (I-16).
 
+> **Nachtrag Dezember 2026 (nachträglich ergänzt, Aussage oben unverändert):** Die Aussage traf vom
+> 05.09.2026 an nicht mehr vollständig zu. Das damals versionierte Testprotokoll
+> `p9-1-schritt-8-nachtrag-logs/uitests-import-logo-gruen.log` enthielt die Team-ID in einer Zeile der
+> Build-Ausgabe. Vor der Veröffentlichung des Repositorys wurde die Team-ID dort in der gesamten Historie
+> durch `<TEAM_ID>` ersetzt; Ablauf, Umfang und geänderte Commit-IDs stehen in
+> [historienbereinigung-team-id.md](historienbereinigung-team-id.md).
+
 Tragende Eigenschaften, die diese Lösung erst funktionsfähig machen:
 
 - **`#include?` mit Fragezeichen** ist der *optionale* Include: Fehlt die Datei, wird die Zeile
